@@ -795,7 +795,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0639';
+const APP_VERSION = 'v26.12.13-0648';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1892,12 +1892,14 @@ function drawLyrics(){
 async function loadLyrics(song){
   const cached = LS.get('lyr:' + song.id, null);
   if (cached) setLyrics(cached.text, cached.source); else setLyrics('', '');
-  if (!online() || (cached && cached.source !== 'none')) return;
+  const timed = c => c && /\[\d+:\d+/.test(c.text || '');
+  // look again when there were no lyrics, or only untimed ones and AI timed lyrics now exist
+  if (!online() || (cached && cached.source !== 'none' && (timed(cached) || !song.lyr))) return;
   if (cached === null) $('#lyr').innerHTML = `<div class="nolyr">Finding lyrics…</div>`;
   try {
-    const j = await api({ action: 'lyrics', name: artistOf(song) ? `${artistOf(song)} ${titleOf(song)}` : song.name, dur: Math.round(eng.dur) });
+    const j = await api({ action: 'lyrics', name: artistOf(song) ? `${artistOf(song)} ${titleOf(song)}` : song.name, dur: Math.round(eng.dur), lyr: song.lyr || '', file: song.name });
     if (current !== song) return;
-    const src = j.source === 'saved' ? 'your Drive' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
+    const src = j.source === 'saved' ? 'your Drive' : j.source === 'ai' ? 'AI, from the singer\'s voice' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
     LS.set('lyr:' + song.id, { text: j.text || '', source: src });
     setLyrics(j.text || '', src === 'none' ? '' : src);
   } catch (e) { if (current === song) setLyrics('', ''); }
