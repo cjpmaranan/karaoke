@@ -337,6 +337,22 @@ button:active{transform:scale(.97)}
   #stage .stop{padding:0 8px}
 }
 
+/* sign in + account */
+#signin{z-index:40}
+.signbox{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:20px 0}
+.signlogo{width:84px;height:84px;border-radius:22px;align-self:center;margin-bottom:14px;box-shadow:0 18px 40px -14px #000c}
+.signbox h2{margin:0 0 6px}
+.signbox h2 span{color:var(--wipe)}
+.signbox label.f{text-align:left}
+.signbox .actions{margin-top:20px}
+.signbox .link{align-self:center;padding:8px}
+.acct{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--r2);background:var(--s1);border:1px solid var(--line)}
+.acct .name{font-weight:700;font-size:17px}
+.acct .pill{flex:none;padding:10px 16px}
+.sh{font-family:var(--disp);font-weight:700;font-size:19px;margin:28px 0 4px}
+.adv{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.adv summary{cursor:pointer;color:var(--mut);font-weight:600}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -479,25 +495,58 @@ button:active{transform:scale(.97)}
   <div class="actions"><button class="pill" id="lyrSave">Save lyrics to Drive</button></div>
 </div>
 
+<!-- Sign in -->
+<div class="sheet pad" id="signin">
+  <div class="signbox">
+    <img src="icon-192.png" alt="" class="signlogo">
+    <h2>My Karaoke<span>.</span></h2>
+    <div class="sub wrap" id="siNote">Sign in to open your songs.</div>
+    <form id="siForm" autocomplete="on">
+      <div id="siUP">
+        <label class="f" for="siUser">Username</label>
+        <input class="inp" id="siUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label class="f" for="siPass">Password</label>
+        <input class="inp" id="siPass" name="password" type="password" autocomplete="current-password">
+      </div>
+      <div id="siTK" hidden>
+        <label class="f" for="siToken">Token</label>
+        <input class="inp" id="siToken" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="From the Apps Script setup log">
+      </div>
+      <div class="actions"><button class="pill" id="siGo" type="submit">Sign in</button></div>
+    </form>
+    <button class="link" id="siMode" type="button">Use my token instead</button>
+  </div>
+</div>
+
 <!-- Settings -->
 <div class="sheet pad" id="settings">
   <button class="sheetx" id="setClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <h2 style="margin:0 0 4px">Settings</h2>
-  <div class="sub wrap">Paste the Web App URL and token from your Apps Script setup. You only do this once on each device.</div>
-  <label class="f">Apps Script Web App URL</label>
-  <input class="inp" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
-  <label class="f">Token</label>
-  <input class="inp" id="cfgToken" placeholder="Token from the setup log" autocomplete="off">
-  <label class="f">Keep recent songs offline</label>
+  <h2 style="margin:0 0 14px">Settings</h2>
+  <div class="acct"><div class="t"><div class="sub">Signed in as</div><div class="name" id="acUser"></div></div><button class="pill alt" id="signOut">Sign out</button></div>
+  <h3 class="sh">Username and password</h3>
+  <div class="sub wrap">Use these to sign in on your other phones and laptops.</div>
+  <label class="f" for="cfgUser">Username</label>
+  <input class="inp" id="cfgUser" autocomplete="username" autocapitalize="none" spellcheck="false">
+  <label class="f" for="cfgPass">New password</label>
+  <input class="inp" id="cfgPass" type="password" autocomplete="new-password" placeholder="At least 6 characters">
+  <div class="actions"><button class="pill alt" id="saveLogin">Save username and password</button></div>
+  <h3 class="sh">This device</h3>
+  <label class="f" for="cfgKeep">Keep recent songs offline</label>
   <select class="inp" id="cfgKeep">
     <option value="5">Last 5 songs</option><option value="10">Last 10 songs</option>
     <option value="20">Last 20 songs</option><option value="40">Last 40 songs</option>
   </select>
   <label class="sw"><span>Hear my voice live<br><span class="sub">Use earphones, or you'll get feedback</span></span><input type="checkbox" id="cfgMonitor"></label>
   <div class="note" id="storageInfo"></div>
+  <div class="actions"><button class="pill" id="saveCfg">Save and sync</button></div>
+  <div class="actions"><button class="pill alt" id="clearCache">Clear saved songs</button></div>
+  <details class="adv"><summary>Server and token</summary>
+    <label class="f" for="cfgUrl">Apps Script Web App URL</label>
+    <input class="inp" id="cfgUrl" autocomplete="off">
+    <label class="f" for="cfgToken">Token</label>
+    <input class="inp" id="cfgToken" autocomplete="off">
+  </details>
   <div class="note">App version: <b id="appVer"></b></div>
-  <div class="actions"><button class="pill" id="saveCfg">Save &amp; Sync</button></div>
-  <div class="actions"><button class="pill alt" id="clearCache">Clear offline songs</button></div>
   <div class="note"><b>AI</b> songs use the clean instrumental from the Colab notebook. <b>Basic</b> songs remove the voice on this device, so some singing may remain. Scores, the pitch guide and duet need AI songs.</div>
 </div>
 
@@ -516,7 +565,7 @@ button:active{transform:scale(.97)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0100';
+const APP_VERSION = 'v26.12.12-2210';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -530,7 +579,8 @@ const icon = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" aria-hidden="tru
 const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // ================= state =================
-const cfg = { url: LS.get('url', ''), token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
+const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQXoOptShqQj4KE8XxAJ7D_CLlMRiD56Cskue-ejmHfK1rNjWGKkg/exec';
+const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
               lane: LS.get('lane', true), duet: false };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
@@ -686,14 +736,14 @@ const songCover = (s, cls) => cover(titleOf(s), cls, s.cover);
 // ================= sync =================
 async function sync(quiet){
   if (!online()) { if (!quiet) toast("You're offline"); return; }
-  if (!cfg.url) { openSettings(); return; }
+  if (!cfg.token) { openSignin(); return; }
   $('#syncBtn').classList.add('spin');
   try {
     library = await api({ action: 'library' });
     LS.set('library', library); indexLibrary(); render();
     const all = Object.values(songsById), ai = all.filter(hasAI).length;
     if (!quiet) toast(`${all.length} songs · ${ai} with AI instrumental`);
-  } catch (e) { toast('Sync failed: ' + e.message); }
+  } catch (e) { toast('Sync failed: ' + e.message); if (/wrong token/.test(e.message)) openSignin('Please sign in again.'); }
   finally { $('#syncBtn').classList.remove('spin'); }
 }
 
@@ -717,9 +767,9 @@ function render(){
   const v = $('#view');
   if (!library || !library.playlists) {
     v.innerHTML = `<div class="empty"><div class="emptyart">${cover('My Karaoke', 'xl')}</div>
-      ${cfg.url ? '<b>No songs yet</b><p>Put MP3s in Drive › My Karaoke › Songs, then tap sync at the top.</p>'
-               : '<b>Connect your songs</b><p>Paste your server URL and token once, and your Drive songs show up here.</p><button class="pill" id="emptySet">Open Settings</button>'}</div>`;
-    const es = $('#emptySet'); if (es) es.onclick = openSettings;
+      ${cfg.token ? '<b>No songs yet</b><p>Put MP3s in Drive › My Karaoke › Songs, then tap sync at the top.</p>'
+               : '<b>Sign in to see your songs</b><p>Your songs stay private in your Google Drive.</p><button class="pill" id="emptySet">Sign in</button>'}</div>`;
+    const es = $('#emptySet'); if (es) es.onclick = openSignin;
     return;
   }
   if (nav.view === 'home') renderHome(v);
@@ -1479,19 +1529,81 @@ async function saveLyrics(text, source){
 }
 $('#lyrSave').onclick = () => saveLyrics($('#lyrText').value, 'your Drive');
 
+// sign in
+let siToken = false;
+function setSiMode(tok){
+  siToken = tok;
+  $('#siUP').hidden = tok; $('#siTK').hidden = !tok;
+  $('#siMode').textContent = tok ? 'Use my username and password' : 'Use my token instead';
+}
+async function openSignin(note){
+  $('#signin').classList.add('show');
+  $('#siNote').textContent = note || 'Sign in to open your songs.';
+  setSiMode(false);
+  if (online()) {
+    try {
+      const r = await timedFetch(cfg.url + '?action=loginInfo', null, 20000); const j = await r.json();
+      if (!j.hasLogin) { setSiMode(true); $('#siNote').textContent = 'First time: sign in with the token from your Apps Script setup. Then create a username and password in Settings.'; }
+    } catch (e) {}
+  }
+}
+$('#siMode').onclick = () => setSiMode(!siToken);
+$('#siForm').onsubmit = async e => {
+  e.preventDefault();
+  if (!online()) return toast("You're offline. Connect to sign in.");
+  const btn = $('#siGo'); btn.textContent = 'Signing in…'; btn.disabled = true;
+  try {
+    if (siToken) {
+      const tok = $('#siToken').value.trim(); if (!tok) throw new Error('Enter your token');
+      const r = await timedFetch(cfg.url + '?' + new URLSearchParams({ action: 'library', token: tok }), null, 45000);
+      const j = await r.json(); if (j.error) throw new Error(j.error === 'unauthorized' ? 'That token is not right. Check the Apps Script setup log.' : j.error);
+      cfg.token = tok; LS.set('token', tok); LS.set('user', ''); library = j; LS.set('library', j); indexLibrary();
+    } else {
+      const user = $('#siUser').value.trim(), pass = $('#siPass').value;
+      if (!user || !pass) throw new Error('Enter your username and password');
+      const r = await timedFetch(cfg.url, { method: 'POST', body: JSON.stringify({ action: 'login', user, pass }) }, 45000);
+      const j = await r.json(); if (j.error) throw new Error(j.error);
+      cfg.token = j.token; LS.set('token', j.token); LS.set('user', j.user);
+    }
+    $('#siPass').value = ''; $('#siToken').value = '';
+    $('#signin').classList.remove('show');
+    toast('Signed in'); render(); sync(true);
+  } catch (err) { toast(err.message); }
+  finally { btn.textContent = 'Sign in'; btn.disabled = false; }
+};
+async function signOut(){
+  cfg.token = ''; LS.set('token', ''); LS.set('user', '');
+  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); current = null; reserve = [];
+  library = null; LS.set('library', null); indexLibrary();
+  await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); recs = null;
+  $('#settings').classList.remove('show'); setTab('home'); openSignin('Signed out. Sign in to open your songs.');
+}
+$('#signOut').onclick = signOut;
+
 // settings
 function openSettings(){
+  const u = LS.get('user', '');
+  $('#acUser').textContent = u || 'Token (no username yet)';
+  $('#cfgUser').value = u; $('#cfgPass').value = '';
   $('#cfgUrl').value = cfg.url; $('#cfgToken').value = cfg.token; $('#cfgKeep').value = String(cfg.keep); $('#cfgMonitor').checked = cfg.monitor;
   const n = Object.keys(cacheMeta).length, mb = Object.values(cacheMeta).reduce((a, m) => a + (m.size || 0), 0) / 1048576;
   $('#storageInfo').textContent = `Saved on this device: ${plural(n, 'song')} · ${mb.toFixed(1)} MB`;
   $('#settings').classList.add('show');
 }
-$('#setBtn').onclick = openSettings;
+$('#setBtn').onclick = () => cfg.token ? openSettings() : openSignin();
 $('#setClose').onclick = () => $('#settings').classList.remove('show');
 $('#cfgMonitor').onchange = () => { cfg.monitor = $('#cfgMonitor').checked; LS.set('monitor', cfg.monitor); applyMicSettings(); };
+$('#saveLogin').onclick = async () => {
+  const user = $('#cfgUser').value.trim(), pass = $('#cfgPass').value;
+  if (!user || !pass) return toast('Enter a username and a new password');
+  const b = $('#saveLogin'); b.textContent = 'Saving…';
+  try { const j = await apiPost({ action: 'setLogin', user, pass }); LS.set('user', j.user); $('#acUser').textContent = j.user; $('#cfgPass').value = ''; toast('Saved. Use it to sign in on your other devices.'); }
+  catch (e) { toast(e.message); }
+  b.textContent = 'Save username and password';
+};
 $('#saveCfg').onclick = () => {
-  cfg.url = $('#cfgUrl').value.trim(); cfg.token = $('#cfgToken').value.trim(); cfg.keep = +$('#cfgKeep').value;
-  LS.set('url', cfg.url); LS.set('token', cfg.token); LS.set('keep', cfg.keep);
+  cfg.url = $('#cfgUrl').value.trim() || DEFAULT_URL; cfg.token = $('#cfgToken').value.trim(); cfg.keep = +$('#cfgKeep').value;
+  LS.set('url', cfg.url === DEFAULT_URL ? '' : cfg.url); LS.set('token', cfg.token); LS.set('keep', cfg.keep);
   $('#settings').classList.remove('show'); render(); sync(false);
 };
 $('#clearCache').onclick = async () => { await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); openSettings(); render(); toast('Saved songs cleared'); };
@@ -1521,7 +1633,7 @@ eng.guide = LS.get('guide', 0); $('#echo').value = LS.get('echo', 30);
 updatePads(); applyMicSettings(); updateUpNext(); netState();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if (!cfg.url) openSettings(); else sync(true);
+if (!cfg.token) openSignin(); else sync(true);
 window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch };
 </script>
 </body>
