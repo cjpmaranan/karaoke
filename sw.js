@@ -1,5 +1,5 @@
 // My Music — service worker: keeps the app itself available offline.
-const CACHE = 'karaoke-v26.12.12-1930';
+const CACHE = 'karaoke-v26.12.12-2050';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './soundtouch.js'];
 
 self.addEventListener('install', e => {

@@ -82,8 +82,8 @@ input[type=range]{width:100%;accent-color:var(--acc);margin:0}
 .ctrls .ctl{width:52px;height:52px;font-size:24px}
 .ctrls .play{width:66px;height:66px;border-radius:50%;background:var(--txt);color:var(--bg);font-size:28px}
 .pads{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
-.pad{background:#ffffff0d;border-radius:14px;padding:8px 10px}
-.pad .lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;display:flex;justify-content:space-between}
+.ctlpad{background:#ffffff0d;border-radius:14px;padding:8px 10px}
+.ctlpad .lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;display:flex;justify-content:space-between}
 .stepper{display:flex;align-items:center;justify-content:space-between}
 .stepper button{width:38px;height:32px;border-radius:9px;background:#ffffff14;font-size:18px}
 .stepper b{font-size:17px}
@@ -147,13 +147,13 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
     <button class="ctl" id="nextBtn" title="Next reserved song">⏭</button>
   </div>
   <div class="pads">
-    <div class="pad"><div class="lbl">Key</div>
+    <div class="ctlpad"><div class="lbl">Key</div>
       <div class="stepper"><button id="keyDn">♭</button><b id="keyVal">0</b><button id="keyUp">♯</button></div></div>
-    <div class="pad"><div class="lbl">Tempo</div>
+    <div class="ctlpad"><div class="lbl">Tempo</div>
       <div class="stepper"><button id="tmpDn">−</button><b id="tmpVal">100%</b><button id="tmpUp">+</button></div></div>
-    <div class="pad"><div class="lbl"><span>Guide vocal</span><span id="guideVal">0%</span></div>
+    <div class="ctlpad"><div class="lbl"><span>Guide vocal</span><span id="guideVal">0%</span></div>
       <input type="range" id="guide" min="0" max="100" value="0"></div>
-    <div class="pad"><div class="lbl"><span>Mic echo</span><span id="echoVal">30%</span></div>
+    <div class="ctlpad"><div class="lbl"><span>Mic echo</span><span id="echoVal">30%</span></div>
       <input type="range" id="echo" min="0" max="100" value="30"></div>
   </div>
   <div class="btnrow">
@@ -214,7 +214,7 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-1930';
+const APP_VERSION = 'v26.12.12-2050';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
