@@ -531,6 +531,17 @@ html,body,button,a,input,label{touch-action:manipulation}
 .pill,.big,.ctl,.card,.row .main,.qbtn,.hero{transition:transform .12s ease,background .2s}
 button:active{transform:scale(.96)}
 
+/* ====== v8 speed: fewer live blurs and repaints (much smoother on iPhone) ====== */
+#stageBg{filter:saturate(1.25);inset:-20px;will-change:opacity}
+#lane{backdrop-filter:none;-webkit-backdrop-filter:none;background:#070b1fe0}
+#loading{backdrop-filter:none;-webkit-backdrop-filter:none;background:#060a1cf2}
+@media (min-width:900px){.dock{backdrop-filter:none;-webkit-backdrop-filter:none;background:#070b1fd9}}
+.ln.on{transform:none}
+.ln.on::after{will-change:opacity}
+.ln{contain:layout style}
+#lyr{contain:layout style}
+.row{content-visibility:auto;contain-intrinsic-size:auto 64px}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -784,7 +795,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0041';
+const APP_VERSION = 'v26.12.13-0639';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1287,16 +1298,19 @@ async function loadSong(song){
     let files, blobs = [];
     if (mode === 'ai') {
       files = [song.inst, song.voc];
-      blobs.push(await fetchFile(song.inst, song.instSize, p => tok === loadTok && setLoading('Getting the instrumental', p * 0.6)));
-      if (tok !== loadTok) return;
-      blobs.push(await fetchFile(song.voc, song.vocSize, p => tok === loadTok && setLoading('Getting the guide vocal', 0.6 + p * 0.35)));
+      // both files download at the same time
+      const pr = [0, 0], w = [song.instSize || 2, song.vocSize || 1], show = () => tok === loadTok && setLoading('Getting the song', (pr[0] * w[0] + pr[1] * w[1]) / (w[0] + w[1]) * 0.95);
+      blobs = await Promise.all([
+        fetchFile(song.inst, song.instSize, p => { pr[0] = p; show(); }),
+        fetchFile(song.voc, song.vocSize, p => { pr[1] = p; show(); })
+      ]);
     } else {
       files = [song.id];
       blobs.push(await fetchFile(song.id, song.size, p => tok === loadTok && setLoading('Getting the song', p * 0.95)));
     }
     if (tok !== loadTok) return;
     setLoading('Getting ready', 0.97);
-    const a = await decode(blobs[0]); const b = blobs[1] ? await decode(blobs[1], true).catch(() => null) : null;
+    const [a, b] = await Promise.all([decode(blobs[0]), blobs[1] ? decode(blobs[1], true).catch(() => null) : null]);
     if (tok !== loadTok) return;
     rememberSong(song, files, blobs.reduce((x, y) => x + y.size, 0));
     eng.a = a; eng.b = b; eng.mode = b ? mode : 'basic'; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
@@ -1336,6 +1350,16 @@ function onSongEnd(){
   if (rec.active) { stopRecording(false); return; }        // the review screen shows the score and continues the queue
   if (showScore()) return;
   continueQueue();
+}
+// Download the next reserved song in the background, so it starts right away
+let prefetching = null;
+function prefetchNext(){
+  const s = reserve[0];
+  if (!s || prefetching === s.id || !online() || !eng.playing) return;
+  prefetching = s.id;
+  const ids = hasAI(s) ? [[s.inst, s.instSize], [s.voc, s.vocSize]] : [[s.id, s.size]];
+  ids.reduce((p, [id, sz]) => p.then(() => fetchFile(id, sz)), Promise.resolve())
+    .then(() => rememberSong(s, ids.map(x => x[0]), 0)).catch(() => { prefetching = null; });
 }
 function continueQueue(){
   if (reserve.length) { const s = reserve.shift(); updateUpNext(); toast('Next: ' + titleOf(s)); setTimeout(() => loadSong(s), 900); }
@@ -1938,6 +1962,21 @@ function setLoading(msg, p){
   $('#loadMsg').textContent = msg + (p > 0 && p < 1 ? ' · ' + Math.round(p * 100) + '%' : '…');
   $('#ldBar').style.width = Math.round((p || 0) * 100) + '%';
 }
+const softCache = new Map();
+function softImage(u){
+  if (softCache.has(u)) return softCache.get(u);
+  const p = new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const step = (src, n) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, n, n); return c; };
+        ok(step(step(step(im, 12), 48), 160).toDataURL('image/jpeg', 0.8));
+      } catch (e) { ok(u); }
+    };
+    im.onerror = () => ok(null); im.src = u;
+  });
+  softCache.set(u, p); return p;
+}
 function showSongInfo(s){
   const stg = $('#stage');
   stg.style.setProperty('--h1', hue(titleOf(s)));
@@ -1949,7 +1988,7 @@ function showSongInfo(s){
   else { chip.className = 'chip'; chip.textContent = ''; }
   updateBest(); updateFav();
   const bg = $('#stageBg'); bg.classList.remove('show'); bg.style.backgroundImage = '';
-  if (s.cover) imgUrl(s.cover).then(u => { if (u && current === s) { bg.style.backgroundImage = `url("${u}")`; bg.classList.add('show'); } });
+  if (s.cover) imgUrl(s.cover).then(u => u && softImage(u)).then(u => { if (u && current === s) { bg.style.backgroundImage = `url("${u}")`; bg.classList.add('show'); } });
   $('#mini').classList.add('show');
   $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = artistOf(s) || s.pl || '';
   $('#miniArt').innerHTML = songCover(s, 'xs'); hydrate($('#miniArt'));
@@ -2032,17 +2071,28 @@ function micLevel(){
   lvl += (v - lvl) * (v > lvl ? 0.45 : 0.12);
   if (Math.abs(lvl - (micLevel.last || 0)) < 0.015) return;
   micLevel.last = lvl;
-  const s = lvl.toFixed(3); $('#lyr').style.setProperty('--lvl', s); $('#micBtn').style.setProperty('--lvl', s);
+  const s = lvl.toFixed(3), on = $('#lyr .ln.on'); if (on) on.style.setProperty('--lvl', s); $('#micBtn').style.setProperty('--lvl', s);
 }
+const UI = {};
+let lastSec = -1, lastSeekPx = -1, tickN = 0;
 function tick(){
   if (filter) {
-    const t = songTime();
-    if (!seeking) { $('#seek').max = eng.dur || 100; $('#seek').value = t; }
-    $('#tCur').textContent = fmt(t); $('#tDur').textContent = fmt(eng.dur);
-    $('#mini').style.setProperty('--mp', eng.dur ? (t / eng.dur * 100) + '%' : '0%');
-    $('#recChip').textContent = rec.active ? '● REC ' + fmt((performance.now() - recStart) / 1000) : '';
+    if (!UI.seek) ['seek', 'tCur', 'tDur', 'mini', 'recChip', 'stage'].forEach(id => UI[id] = document.getElementById(id));
+    const t = songTime(), onStage = UI.stage.classList.contains('show');
+    tickN++;
+    if (!seeking && onStage) {
+      const px = Math.round(t / (eng.dur || 1) * 600);
+      if (px !== lastSeekPx) { lastSeekPx = px; if (+UI.seek.max !== (eng.dur || 100)) UI.seek.max = eng.dur || 100; UI.seek.value = t; }
+    }
+    const sec = Math.floor(t);
+    if (sec !== lastSec) {
+      lastSec = sec; UI.tCur.textContent = fmt(t); UI.tDur.textContent = fmt(eng.dur);
+      UI.recChip.textContent = rec.active ? '● REC ' + fmt((performance.now() - recStart) / 1000) : '';
+      if (sec % 5 === 0) prefetchNext();
+    }
+    if (!onStage && tickN % 6 === 0) UI.mini.style.setProperty('--mp', eng.dur ? (t / eng.dur * 100).toFixed(2) + '%' : '0%');
     updateLyrics(t);
-    if ($('#stage').classList.contains('show')) { drawLane(); micLevel(); if (eng.playing) musicGlow(t); }
+    if (onStage) { drawLane(); micLevel(); if (eng.playing) musicGlow(t); }
   }
   requestAnimationFrame(tick);
 }
