@@ -692,7 +692,7 @@ html,body{height:100%}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2340';
+const APP_VERSION = 'v26.12.12-2245';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1238,7 +1238,7 @@ async function micOn(){
     catch (e1) { if (e1.name === 'NotAllowedError' || e1.name === 'SecurityError') throw e1; mic.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   } catch (e) {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (e.name === 'NotAllowedError' || e.name === 'SecurityError') showMicHelp(ios);
+    if (e.name === 'NotAllowedError' || e.name === 'SecurityError') showMicHelp(ios ? (/CriOS/.test(navigator.userAgent) ? 'chrome-ios' : /FxiOS|EdgiOS/.test(navigator.userAgent) ? 'other-ios' : 'safari') : 'desktop');
     else if (e.name === 'NotFoundError') toast('No microphone found. Connect one and try again.');
     else toast('The microphone could not start (' + e.name + '). Try again.');
     return false;
@@ -1263,10 +1263,14 @@ async function micOn(){
   applyMicSettings(); updateLane();
   return true;
 }
-function showMicHelp(ios){
-  $('#micHelpText').innerHTML = ios
-    ? 'Safari blocked the microphone for this site.<br><br><b>To allow it:</b><br>1. Tap <b>aA</b> (or the ⋯ menu) next to the address bar.<br>2. Tap <b>Website Settings</b>.<br>3. Set <b>Microphone</b> to <b>Allow</b> (or Ask).<br>4. Come back and tap <b>Mic</b> again.<br><br>If it is still blocked: iPhone <b>Settings › Apps › Safari › Microphone</b> → Allow.'
-    : 'The browser blocked the microphone for this site.<br><br><b>To allow it:</b> click the lock or settings icon next to the address, set <b>Microphone</b> to <b>Allow</b>, then tap <b>Mic</b> again.';
+function showMicHelp(kind){
+  const T = {
+    'safari': 'Safari blocked the microphone for this site.<br><br><b>To allow it:</b><br>1. Tap <b>aA</b> (or the ⋯ menu) next to the address bar.<br>2. Tap <b>Website Settings</b>.<br>3. Set <b>Microphone</b> to <b>Allow</b>.<br>4. Come back and tap <b>Mic</b> again.<br><br>Still blocked? iPhone <b>Settings › Apps › Safari › Microphone</b> → Allow.',
+    'chrome-ios': 'Chrome blocked the microphone.<br><br><b>To allow it:</b><br>1. Open iPhone <b>Settings › Apps › Chrome</b> and turn on <b>Microphone</b>.<br>2. Come back to Chrome and <b>reload</b> this page.<br>3. Tap <b>Mic</b> and choose <b>Allow</b>.<br><br>Still blocked? Tap the icon left of the address › <b>Permissions</b> › <b>Microphone</b> › Allow.',
+    'other-ios': 'Your browser blocked the microphone.<br><br><b>To allow it:</b><br>1. Open iPhone <b>Settings › Apps</b>, choose your browser, and turn on <b>Microphone</b>.<br>2. Reload this page and tap <b>Mic</b> again.<br><br>Tip: Safari works best on iPhone.',
+    'desktop': 'The browser blocked the microphone for this site.<br><br><b>To allow it:</b> click the lock or settings icon next to the address, set <b>Microphone</b> to <b>Allow</b>, then tap <b>Mic</b> again.'
+  };
+  $('#micHelpText').innerHTML = T[kind] || T.desktop;
   $('#micHelp').classList.add('show');
 }
 function micOff(){
