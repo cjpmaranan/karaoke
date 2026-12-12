@@ -540,12 +540,6 @@ button:active{transform:scale(.97)}
   <div class="note" id="storageInfo"></div>
   <div class="actions"><button class="pill" id="saveCfg">Save and sync</button></div>
   <div class="actions"><button class="pill alt" id="clearCache">Clear saved songs</button></div>
-  <details class="adv"><summary>Server and token</summary>
-    <label class="f" for="cfgUrl">Apps Script Web App URL</label>
-    <input class="inp" id="cfgUrl" autocomplete="off">
-    <label class="f" for="cfgToken">Token</label>
-    <input class="inp" id="cfgToken" autocomplete="off">
-  </details>
   <div class="note">App version: <b id="appVer"></b></div>
   <div class="note"><b>AI</b> songs use the clean instrumental from the Colab notebook. <b>Basic</b> songs remove the voice on this device, so some singing may remain. Scores, the pitch guide and duet need AI songs.</div>
 </div>
@@ -565,7 +559,7 @@ button:active{transform:scale(.97)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2210';
+const APP_VERSION = 'v26.12.12-2215';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1544,6 +1538,7 @@ async function openSignin(note){
     try {
       const r = await timedFetch(cfg.url + '?action=loginInfo', null, 20000); const j = await r.json();
       if (!j.hasLogin) { setSiMode(true); $('#siNote').textContent = 'First time: sign in with the token from your Apps Script setup. Then create a username and password in Settings.'; }
+      $('#siMode').hidden = !!j.hasLogin;            // once a username exists, the token is no longer offered
     } catch (e) {}
   }
 }
@@ -1583,9 +1578,9 @@ $('#signOut').onclick = signOut;
 // settings
 function openSettings(){
   const u = LS.get('user', '');
-  $('#acUser').textContent = u || 'Token (no username yet)';
+  $('#acUser').textContent = u || 'No username yet. Create one below.';
   $('#cfgUser').value = u; $('#cfgPass').value = '';
-  $('#cfgUrl').value = cfg.url; $('#cfgToken').value = cfg.token; $('#cfgKeep').value = String(cfg.keep); $('#cfgMonitor').checked = cfg.monitor;
+  $('#cfgKeep').value = String(cfg.keep); $('#cfgMonitor').checked = cfg.monitor;
   const n = Object.keys(cacheMeta).length, mb = Object.values(cacheMeta).reduce((a, m) => a + (m.size || 0), 0) / 1048576;
   $('#storageInfo').textContent = `Saved on this device: ${plural(n, 'song')} · ${mb.toFixed(1)} MB`;
   $('#settings').classList.add('show');
@@ -1602,8 +1597,7 @@ $('#saveLogin').onclick = async () => {
   b.textContent = 'Save username and password';
 };
 $('#saveCfg').onclick = () => {
-  cfg.url = $('#cfgUrl').value.trim() || DEFAULT_URL; cfg.token = $('#cfgToken').value.trim(); cfg.keep = +$('#cfgKeep').value;
-  LS.set('url', cfg.url === DEFAULT_URL ? '' : cfg.url); LS.set('token', cfg.token); LS.set('keep', cfg.keep);
+  cfg.keep = +$('#cfgKeep').value; LS.set('keep', cfg.keep);
   $('#settings').classList.remove('show'); render(); sync(false);
 };
 $('#clearCache').onclick = async () => { await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); openSettings(); render(); toast('Saved songs cleared'); };
