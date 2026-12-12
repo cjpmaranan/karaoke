@@ -353,6 +353,64 @@ button:active{transform:scale(.97)}
 .adv{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 .adv summary{cursor:pointer;color:var(--mut);font-weight:600}
 
+/* ====== v4: lyrics that move with the song ====== */
+#lyr{--ls:1;--lvl:0;--glow:#ffc93c}
+.ln{font-family:var(--disp);font-size:calc(30px * var(--ls));font-weight:800;font-stretch:85%;line-height:1.18;padding:10px 0;color:var(--paper);opacity:.3;transform:scale(.8);transform-origin:center;transition:transform .55s var(--ease),opacity .55s,filter .4s;will-change:transform,opacity}
+.ln.next{opacity:.62;transform:scale(.86)}
+.ln.past{opacity:.2;transform:scale(.78)}
+.ln.on{opacity:1;font-size:calc(30px * var(--ls));color:var(--paper);background:none;transform:scale(calc(1 + var(--lvl) * .05));filter:drop-shadow(0 2px 0 #050a1f) drop-shadow(0 0 calc(var(--lvl) * 24px) var(--glow))}
+.ln .lt{display:inline}
+.ln .w{display:inline-block;transition:transform .28s var(--ease)}
+.ln.on .w{color:transparent;background:linear-gradient(90deg,var(--wipe) var(--p,0%),var(--paper) var(--p,0%));-webkit-background-clip:text;background-clip:text}
+.ln.on .w.done{--p:100%}
+.ln.on .w.lit{transform:translateY(-4px) scale(1.08)}
+.ln.singer{color:#bfeaff}
+.ln.singer.on .w{background:linear-gradient(90deg,#7fd8ff var(--p,0%),var(--paper) var(--p,0%));-webkit-background-clip:text;background-clip:text}
+.ln.brk .w{letter-spacing:8px;font-size:.7em}
+.ln.cd3::before,.ln.cd2::before,.ln.cd1::before{display:block;color:var(--wipe);font-size:16px;letter-spacing:12px;margin-bottom:8px;animation:cdpulse 1s ease-in-out infinite}
+.ln.cd3::before{content:"● ● ●"}.ln.cd2::before{content:"● ●"}.ln.cd1::before{content:"●"}
+@keyframes cdpulse{50%{opacity:.35}}
+#lyr.plain .ln{opacity:1;transform:none;font-size:calc(20px * var(--ls));filter:none}
+#stage.tv .ln{font-size:clamp(34px,6.2vw,88px)}
+/* live feedback */
+#fb{grid-area:lyr;align-self:start;justify-self:center;margin-top:6px;pointer-events:none;z-index:2;opacity:0}
+#fb.pop{animation:fbpop 1.1s var(--ease) forwards}
+@keyframes fbpop{0%{opacity:0;transform:scale(.6) translateY(8px)}18%{opacity:1;transform:scale(1.12)}32%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.fbw{font-family:var(--disp);font-weight:800;font-stretch:80%;font-size:30px;letter-spacing:.01em;text-shadow:0 4px 20px #0008}
+.fbw small{font-size:.6em;opacity:.9}
+.fbw.perfect{color:var(--wipe)}.fbw.great{color:var(--ok)}.fbw.good{color:#7fd8ff}
+/* skip intro, pitch lane over the lyrics, tap-along bar */
+#skipIntro{grid-area:lyr;align-self:end;justify-self:end;margin:0 4px 12px;display:none;padding:10px 18px;z-index:2}
+#skipIntro.show{display:inline-flex;animation:rise .35s var(--ease)}
+#stage.haslane #skipIntro{margin-bottom:86px}
+#laneWrap{grid-area:lyr;align-self:end;width:100%;margin-bottom:6px;z-index:2}
+#lane{background:#070b1fb3;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#tapsync{display:none;grid-area:dock;align-self:end;z-index:3;background:var(--s1);border:1px solid var(--line2);border-radius:var(--r3);padding:16px;text-align:center}
+#stage.tapping #tapsync{display:block;animation:rise .3s var(--ease)}
+#stage.tapping .dock{visibility:hidden}
+.tsline{font-family:var(--disp);font-weight:800;font-size:22px;margin:8px 0 14px}
+.tsbtns{display:flex;gap:8px}.tsbtns .pill{padding:12px 8px}
+#tsNow{flex:1.6;font-size:18px}
+/* mic sound presets + level ring */
+.ctlpad.wide{grid-column:1/-1}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:8px 0;border-radius:999px;background:#ffffff12;font-size:13px;font-weight:600}
+.seg button.on{background:var(--wipe);color:var(--bg)}
+#micBtn.on{box-shadow:0 0 0 calc(var(--lvl,0) * 10px) #ffc93c40;transition:box-shadow .08s}
+.upnext:empty{display:none}
+@media (min-width:900px){
+  .ln,.ln.on{font-size:calc(46px * var(--ls))}
+  #stage.haslane #skipIntro{margin-bottom:90px}
+  #tapsync{grid-area:dock;align-self:center}
+}
+/* toast: top of the screen, fully hidden when not showing */
+#toast{top:calc(env(safe-area-inset-top) + 64px);bottom:auto;left:50%;transform:translate(-50%,-16px);opacity:0;pointer-events:none;transition:transform .35s var(--ease),opacity .3s}
+#toast.show{transform:translate(-50%,0);opacity:1}
+@media (min-width:900px){#toast{left:calc(50% + 116px);bottom:auto}}
+.ln.on{filter:drop-shadow(0 2px 0 #050a1f) drop-shadow(0 0 calc(var(--lvl) * 14px) color-mix(in srgb, var(--glow) 45%, transparent))}
+.big.on,.big.on:hover{background:var(--paper);color:var(--bg)}
+.big.rec.on,.big.rec.on:hover{background:var(--hot);color:#fff}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -425,9 +483,13 @@ button:active{transform:scale(.97)}
     <button class="ctl" id="lyrBtn" title="Lyrics" aria-label="Lyrics"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg></button>
   </div>
   <div id="lyr"></div>
+  <div id="fb" aria-live="polite"></div>
+  <button id="skipIntro" class="pill alt">Skip intro</button>
+  <div id="laneWrap"><canvas id="lane" height="64"></canvas><div class="lanehint" id="laneHint"></div></div>
+  <div id="tapsync"><div class="sub">Tap <b>Now</b> the moment the singer starts:</div><div class="tsline" id="tsLine"></div>
+    <div class="tsbtns"><button class="pill" id="tsNow">Now</button><button class="pill alt" id="tsSkip">Next line</button><button class="pill alt" id="tsDone">Done</button></div></div>
   <div id="loading"><div class="ldbox"><div id="ldCover"></div><div id="loadMsg">Getting the song…</div><div class="ldbar"><i id="ldBar"></i></div></div></div>
   <div class="dock">
-    <div id="laneWrap"><canvas id="lane" height="72"></canvas><div class="lanehint" id="laneHint">Turn on the mic to see your voice and get a score</div></div>
     <div class="prog">
       <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Song position">
       <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
@@ -447,8 +509,10 @@ button:active{transform:scale(.97)}
         <div class="stepper"><button id="tmpDn" aria-label="Slower">−</button><b id="tmpVal">100%</b><button id="tmpUp" aria-label="Faster">+</button></div></div>
       <div class="ctlpad"><div class="lbl"><span>Guide vocal</span><span id="guideVal">0%</span></div>
         <input type="range" id="guide" min="0" max="100" value="0" aria-label="Guide vocal"></div>
-      <div class="ctlpad"><div class="lbl"><span>Mic echo</span><span id="echoVal">30%</span></div>
+      <div class="ctlpad"><div class="lbl"><span>Mic effect</span><span id="echoVal">30%</span></div>
         <input type="range" id="echo" min="0" max="100" value="30" aria-label="Mic echo"></div>
+      <div class="ctlpad wide"><div class="lbl">Mic sound</div><div class="seg" id="micFx">
+        <button data-fx="clean">Clean</button><button data-fx="studio">Studio</button><button data-fx="hall">Hall</button><button data-fx="stadium">Stadium</button></div></div>
       <label class="ctlpad tog"><span><b>Pitch guide</b><small>See the melody and your voice</small></span><input type="checkbox" id="laneTog"></label>
       <label class="ctlpad tog"><span><b>Duet</b><small>You and the singer take turns</small></span><input type="checkbox" id="duetTog"></label>
     </div>
@@ -487,6 +551,9 @@ button:active{transform:scale(.97)}
   <div class="sub" id="lyrSrc"></div>
   <label class="f">Timing (if lyrics are early or late)</label>
   <div class="stepper"><button id="offDn">−0.5s</button><b id="offVal">0.0s</b><button id="offUp">+0.5s</button></div>
+  <div class="actions"><button class="pill alt" id="tapSyncBtn">Sync by tapping along</button></div>
+  <label class="f">Lyrics size</label>
+  <div class="stepper"><button id="lsDn">A−</button><b id="lsVal">100%</b><button id="lsUp">A+</button></div>
   <label class="f">Search for other lyrics</label>
   <div class="searchrow"><input class="inp" id="lyrQ" autocomplete="off"><button class="pill" id="lyrGo">Search</button></div>
   <div id="lyrRes" style="margin-top:8px"></div>
@@ -552,7 +619,7 @@ button:active{transform:scale(.97)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2220';
+const APP_VERSION = 'v26.12.12-2300';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -568,7 +635,7 @@ const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { 
 // ================= state =================
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQXoOptShqQj4KE8XxAJ7D_CLlMRiD56Cskue-ejmHfK1rNjWGKkg/exec';
 const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
-              lane: LS.get('lane', true), duet: false };
+              lane: LS.get('lane', true), duet: false, fx: LS.get('micFx', 'studio'), ls: LS.get('lsize', 1) };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
 let favs = new Set(LS.get('favs', []));
@@ -925,6 +992,18 @@ const BS = 4096;
 let ctx, master, recDest, node, filter, st, micAnalyser;
 const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, playing: false, t: 0, dur: 0, sr: 44100 };
 let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
+// Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
+const anchors = [];
+function songTime(){
+  if (!anchors.length || !ctx || typeof anchors[0].pt !== 'number' || isNaN(anchors[0].pt)) return Math.max(0, eng.t - (anchors.length ? (BS / eng.sr) * (st ? st.tempo : 1) : 0));
+  const lat = ctx.outputLatency || ctx.baseLatency || 0;
+  const now = ctx.currentTime - lat;
+  for (let i = anchors.length - 1; i >= 0; i--) {
+    const a = anchors[i];
+    if (a.pt <= now) return a.t0 + Math.min(now - a.pt, a.n / eng.sr) * a.tempo;
+  }
+  return anchors[0].t0;
+}
 
 function ensureCtx(){
   if (!ctx) {
@@ -936,10 +1015,12 @@ function ensureCtx(){
     node.onaudioprocess = e => {
       const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
       if (!eng.playing || !filter) { L.fill(0); R.fill(0); return; }
+      const t0 = eng.t;
       const n = filter.extract(buf, BS);
       for (let i = 0; i < n; i++) { L[i] = buf[2*i]; R[i] = buf[2*i+1]; }
       for (let i = n; i < BS; i++) { L[i] = 0; R[i] = 0; }
       eng.t += n / eng.sr * st.tempo;
+      if (n) { anchors.push({ pt: e.playbackTime, t0, tempo: st.tempo, n }); if (anchors.length > 12) anchors.shift(); }
       if (n === 0) { eng.playing = false; setTimeout(onSongEnd, 0); }
     };
     node.connect(master);
@@ -990,7 +1071,7 @@ async function loadSong(song){
   ensureCtx();
   const tok = ++loadTok;
   stopRecording(true); closeScore();
-  eng.playing = false; eng.a = eng.b = null; filter = null;
+  eng.playing = false; eng.a = eng.b = null; filter = null; venv = null; anchors.length = 0;
   current = song; resetScore(); showSongInfo(song);
   setLoading('Getting the song', 0);
   try {
@@ -1011,7 +1092,8 @@ async function loadSong(song){
     const a = await decode(blobs[0]); const b = blobs[1] ? await decode(blobs[1]).catch(() => null) : null;
     if (tok !== loadTok) return;
     rememberSong(song, files, blobs.reduce((x, y) => x + y.size, 0));
-    eng.a = a; eng.b = b; eng.mode = b ? mode : 'basic'; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide;
+    eng.a = a; eng.b = b; eng.mode = b ? mode : 'basic'; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
+    buildEnvelope();
     lp1 = [0, 0]; lp2 = [0, 0]; lpA = 1 - Math.exp(-2 * Math.PI * 160 / eng.sr);
     st = new SoundTouch(); st.tempo = songPref('tempo', 1); st.pitchSemitones = songPref('key', 0);
     filter = new SimpleFilter(source, st, () => {});
@@ -1031,7 +1113,7 @@ async function loadSong(song){
 function seekTo(sec){
   if (!filter) return;
   sec = Math.max(0, Math.min(eng.dur - 0.05, sec));
-  filter.sourcePosition = Math.floor(sec * eng.sr); eng.t = sec;
+  filter.sourcePosition = Math.floor(sec * eng.sr); eng.t = sec; anchors.length = 0;
   lastLine = -2;
 }
 function togglePlay(){
@@ -1076,10 +1158,11 @@ async function micOn(){
   const delay = ctx.createDelay(1); delay.delayTime.value = 0.16;
   const fb = ctx.createGain(); fb.gain.value = 0.32;
   const conv = ctx.createConvolver(); conv.buffer = makeImpulse(1.8, 3);
+  mic.delay = delay; mic.fb = fb; mic.conv = conv; mic.revWet = ctx.createGain();
   mic.wet = ctx.createGain();
   src.connect(pre); pre.connect(mic.out);
   pre.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(mic.wet);
-  pre.connect(conv); conv.connect(mic.wet);
+  pre.connect(conv); conv.connect(mic.revWet); mic.revWet.connect(mic.out);
   mic.wet.connect(mic.out);
   mic.out.connect(recDest);
   mic.monitor = ctx.createGain(); mic.out.connect(mic.monitor); mic.monitor.connect(ctx.destination);
@@ -1095,9 +1178,17 @@ function micOff(){
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   updateLane();
 }
+const FX = { clean: { d: 0.08, fb: 0, rev: 0.4, rw: 0.15, ew: 0 }, studio: { d: 0.12, fb: 0.18, rev: 1.2, rw: 0.55, ew: 0.35 },
+             hall: { d: 0.2, fb: 0.3, rev: 2.4, rw: 0.85, ew: 0.6 }, stadium: { d: 0.33, fb: 0.42, rev: 3.6, rw: 1.0, ew: 0.9 } };
 function applyMicSettings(){
-  const echo = +$('#echo').value / 100;
-  if (mic.wet) mic.wet.gain.value = echo * 0.9;
+  const echo = +$('#echo').value / 100, f = FX[cfg.fx] || FX.studio;
+  if (mic.delay) {
+    mic.delay.delayTime.value = f.d; mic.fb.gain.value = f.fb;
+    if (mic.revLen !== f.rev) { mic.conv.buffer = makeImpulse(f.rev, 3); mic.revLen = f.rev; }
+    mic.revWet.gain.value = echo * f.rw;
+  }
+  document.querySelectorAll('#micFx button').forEach(b => b.classList.toggle('on', b.dataset.fx === cfg.fx));
+  if (mic.wet) mic.wet.gain.value = echo * f.ew;
   if (mic.monitor) mic.monitor.gain.value = cfg.monitor ? 1 : 0;
   $('#echoVal').textContent = Math.round(echo * 100) + '%';
 }
@@ -1107,7 +1198,20 @@ const FRAME = 0.05;                 // one pitch reading every 50 ms
 let refPitch = new Float32Array(0); // melody of the original singer (Hz, 0 = silent, NaN = not read yet)
 const hist = [];                    // recent {t, ref, me}
 const score = { refFrames: 0, micFrames: 0, hits: 0, lastT: -1 };
-function resetScore(){ score.refFrames = score.micFrames = score.hits = 0; score.lastT = -1; hist.length = 0; }
+function resetScore(){ score.refFrames = score.micFrames = score.hits = 0; score.lastT = -1; hist.length = 0; rate.length = 0; combo = 0; }
+const rate = []; let rateTick = 0, combo = 0;
+// Every second while you sing: Perfect / Great / Good, with a combo for streaks
+function judge(){
+  const sung = rate.filter(v => v !== null && v >= 0), ref = rate.filter(v => v !== null);
+  if (!mic.stream || ref.length < 8 || sung.length < 6) return;
+  const r = sung.reduce((a, b) => a + b, 0) / ref.length;
+  const word = r >= 0.7 ? 'Perfect' : r >= 0.45 ? 'Great' : r >= 0.25 ? 'Good' : '';
+  combo = r >= 0.45 ? combo + 1 : 0;
+  if (!word) return;
+  const fb = $('#fb');
+  fb.innerHTML = `<span class="fbw ${word.toLowerCase()}">${word}${combo >= 3 ? ` <small>x${combo}</small>` : ''}</span>`;
+  fb.classList.remove('pop'); void fb.offsetWidth; fb.classList.add('pop');
+}
 // Autocorrelation pitch finder on a small window. Returns Hz or 0.
 function findPitch(x, sr, minRms){
   const n = x.length; let rms = 0;
@@ -1160,7 +1264,12 @@ function pitchStep(){
     if (ref) { score.refFrames++; if (me) { const d = semis(me, ref); score.hits += d <= 1 ? 1 : d <= 2 ? 0.5 : 0; } }
     if (me) score.micFrames++;
   }
-  hist.push({ t, ref, me, hit: ref && me ? semis(me, ref) <= 1 : false });
+  const hit = ref && me ? semis(me, ref) <= 1 : false;
+  hist.push({ t, ref, me, hit });
+  rate.push(ref ? (me ? (semis(me, ref) <= 1 ? 1 : semis(me, ref) <= 2 ? 0.5 : 0) : -1) : null);
+  if (rate.length > 20) rate.shift();
+  $('#lyr').style.setProperty('--glow', hit ? '#57e3a5' : '#ffc93c');
+  if (++rateTick >= 20) { rateTick = 0; judge(); }
   while (hist.length && hist[0].t < t - 5) hist.shift();
 }
 setInterval(pitchStep, FRAME * 1000);
@@ -1207,6 +1316,50 @@ function updateLane(){
   const on = cfg.lane && eng.mode === 'ai' && !!filter;
   $('#laneWrap').classList.toggle('show', on);
   $('#laneHint').textContent = on && !mic.stream ? 'Turn on the mic to see your voice and get a score' : '';
+  $('#stage').classList.toggle('haslane', on);
+}
+
+// ================= voice track analysis (auto-sync + word timing) =================
+const EF = 0.02;              // 20 ms frames
+let venv = null, vthr = 0, vons = null;
+function buildEnvelope(){
+  venv = null; vons = null;
+  const B = eng.b; if (!B) return;
+  const L = B.getChannelData(0), R = B.numberOfChannels > 1 ? B.getChannelData(1) : L;
+  const hop = Math.round(EF * eng.sr), n = Math.floor(L.length / hop), e = new Float32Array(n);
+  for (let k = 0; k < n; k++) { let s = 0, c = 0; const o = k * hop; for (let i = 0; i < hop; i += 4) { const v = L[o + i] + R[o + i]; s += v * v; c++; } e[k] = Math.sqrt(s / c) / 2; }
+  const sorted = Array.from(e).sort((a, b) => a - b), q = p => sorted[Math.floor(p * (sorted.length - 1))] || 0;
+  vthr = q(0.2) + (q(0.95) - q(0.2)) * 0.15;
+  const le = e.map(v => Math.log(v + 1e-4)), on = new Float32Array(n);
+  for (let k = 3; k < n - 3; k++) on[k] = Math.max(0, (le[k + 1] + le[k + 2]) - (le[k - 2] + le[k - 1])) * (e[k + 2] > vthr ? 1 : 0.2);
+  venv = e; vons = on;
+}
+// Finds how far the lyrics are from the singer and fixes it (only if you haven't set the timing yourself).
+function autoSync(){
+  if (!vons || !lyr.synced || songPref('offsetSet', false) || songPref('autoDone', false)) return;
+  const lines = lyr.lines.filter(l => l.text);
+  if (lines.length < 4) return;
+  const score = off => { let s = 0; for (const l of lines) { const k = Math.round((l.t + off) / EF); let m = 0; for (let d = -5; d <= 5; d++) { const v = (vons[k + d] || 0) * (1 - Math.abs(d) / 6); if (v > m) m = v; } s += m; } return s; };
+  const s0 = score(0); let best = 0, bs = s0;
+  for (let off = -12; off <= 12; off += 0.04) { const v = score(off); if (v > bs) { bs = v; best = off; } }
+  setSongPref('autoDone', true);
+  if (Math.abs(best) >= 0.2 && bs > s0 * 1.12) {
+    best = Math.round(best * 10) / 10;
+    setOffset(best, false);
+    toast(`Lyrics matched to the singer (${best > 0 ? '+' : ''}${best.toFixed(1)}s)`);
+  }
+}
+// When the line really ends: last moment the singer is heard before the next line.
+function lineEnd(i){
+  const L = lyr.lines, t = L[i].t, next = i + 1 < L.length ? L[i + 1].t : t + 6;
+  let end = next - 0.12;
+  if (venv) {
+    let k = Math.floor((next + lyrOffset) / EF) - 1; const k0 = Math.ceil((t + lyrOffset) / EF);
+    while (k > k0 && venv[k] < vthr) k--;
+    const ve = k * EF - lyrOffset + 0.12;
+    if (ve > t + 0.5) end = Math.min(end, ve);
+  } else end = Math.min(end, t + Math.max(1.6, L[i].text.length * 0.16));
+  return Math.max(t + 0.5, end);
 }
 
 // ================= score screen =================
@@ -1231,9 +1384,25 @@ function showScore(){
   };
   requestAnimationFrame(anim);
   updateBest();
+  if (n >= 70) applause(n >= 90 ? 1 : n >= 80 ? 0.7 : 0.4);
   return true;
 }
 function closeScore(){ $('#scoreSheet').classList.remove('show'); }
+// Crowd applause made on the device (no sound files needed)
+function applause(strength){
+  if (!ctx) return;
+  const sec = 3.2, sr = ctx.sampleRate, buf = ctx.createBuffer(2, Math.floor(sr * sec), sr);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c), claps = Math.floor(90 * strength);
+    for (let k = 0; k < claps; k++) {
+      const t = Math.pow(Math.random(), 0.8) * (sec - 0.3), at = Math.floor(t * sr), amp = (0.25 + Math.random() * 0.35) * (1 - t / sec * 0.7);
+      for (let i = 0; i < sr * 0.025; i++) d[at + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / (sr * 0.006));
+    }
+  }
+  const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+  bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.6; g.gain.value = 0.9;
+  s.buffer = buf; s.connect(bp); bp.connect(g); g.connect(master); s.start();
+}
 $('#scoreClose').onclick = () => closeScore();
 $('#scNext').onclick = () => { closeScore(); continueQueue(); };
 $('#scAgain').onclick = () => { closeScore(); seekTo(0); resetScore(); eng.playing = true; updatePlay(); };
@@ -1287,6 +1456,7 @@ function setLyrics(text, source){
   lastLine = -2;
   drawLyrics();
   $('#lyrSrc').textContent = source ? 'Source: ' + source : '';
+  autoSync();
 }
 function drawLyrics(){
   const box = $('#lyr'), duet = cfg.duet && eng.mode === 'ai' && lyr.synced;
@@ -1294,7 +1464,16 @@ function drawLyrics(){
   if (!lyr.lines.length) {
     box.innerHTML = `<div class="nolyr">No lyrics for this song yet.<br>Tap the lyrics button at the top right to search or paste them.</div>`;
   } else {
-    box.innerHTML = lyr.lines.map((l, i) => `<div class="ln${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}${l.text ? esc(l.text) : '♪ ♪ ♪'}</div>`).join('');
+    box.innerHTML = lyr.lines.map((l, i) => {
+      const words = l.text ? l.text.split(/\s+/).map(w => `<span class="w">${esc(w)}</span>`).join(' ') : '<span class="w brkw">♪ ♪ ♪</span>';
+      return `<div class="ln${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}<span class="lt">${words}</span></div>`;
+    }).join('');
+    // word weights for the fill (longer words take longer to sing)
+    lyr.lines.forEach((l, i) => {
+      const el = box.children[i]; if (!el) return;
+      const ws = [...el.querySelectorAll('.w')], wt = ws.map(w => w.textContent.length + 1), tot = wt.reduce((a, b) => a + b, 0) || 1;
+      let acc = 0; l.ws = ws.map((w, k) => { const a = acc / tot; acc += wt[k]; return { el: w, a, b: acc / tot, st: -1 }; });
+    });
     box.scrollTop = 0;
   }
   lastLine = -2;
@@ -1312,26 +1491,56 @@ async function loadLyrics(song){
     setLyrics(j.text || '', src === 'none' ? '' : src);
   } catch (e) { if (current === song) setLyrics('', ''); }
 }
+let cdLine = -1;
 function updateLyrics(t){
+  updateSkip(t);
   if (!lyr.synced || !lyr.lines.length) { duetGain = 0; return; }
   t -= lyrOffset;
   const L = lyr.lines;
   let i = -1;
   for (let k = 0; k < L.length; k++) { if (L[k].t <= t) i = k; else break; }
-  duetGain = i >= 0 && L[i].part === 'singer' ? 1 : 0;
   const box = $('#lyr');
+  const end = i >= 0 && L[i].text ? (L[i].end || (L[i].end = lineEnd(i))) : 0;
+  const singing = i >= 0 && L[i].text && t < end + 0.3;
+  duetGain = i >= 0 && L[i].part === 'singer' ? 1 : 0;
   if (i !== lastLine) {
     const els = box.children;
-    for (let k = 0; k < els.length; k++) { els[k].classList.toggle('on', k === i); els[k].classList.toggle('past', k < i); }
+    for (let k = 0; k < els.length; k++) {
+      els[k].classList.toggle('on', k === i); els[k].classList.toggle('past', k < i); els[k].classList.toggle('next', k === i + 1);
+      if (k !== i && L[k] && L[k].ws) for (const w of L[k].ws) if (w.st !== (k < i ? 2 : 0)) { w.st = k < i ? 2 : 0; w.el.className = 'w' + (k < i ? ' done' : ''); w.el.style.removeProperty('--p'); }
+    }
     const el = els[Math.max(0, i)];
-    if (el && $('#stage').classList.contains('show')) box.scrollTo({ top: el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2, behavior: lastLine === -2 ? 'auto' : 'smooth' });
+    if (el && $('#stage').classList.contains('show')) box.scrollTo({ top: el.offsetTop - box.clientHeight * 0.42 + el.clientHeight / 2, behavior: lastLine === -2 ? 'auto' : 'smooth' });
     lastLine = i;
   }
-  if (i >= 0) {
-    const end = i + 1 < L.length ? L[i + 1].t : L[i].t + 4;
-    const p = Math.min(1, (t - L[i].t) / Math.max(0.3, (end - L[i].t) * 0.92));
-    const el = box.children[i]; if (el) el.style.setProperty('--p', (p * 100).toFixed(1) + '%');
+  // word-by-word fill
+  if (i >= 0 && L[i].ws && L[i].text) {
+    const p = Math.max(0, Math.min(1, (t - L[i].t) / Math.max(0.4, end - L[i].t)));
+    for (const w of L[i].ws) {
+      const pw = Math.max(0, Math.min(1, (p - w.a) / Math.max(0.0001, w.b - w.a)));
+      const stt = pw >= 1 ? 2 : pw > 0 ? 1 : 0;
+      if (stt !== w.st) { w.st = stt; w.el.className = 'w' + (stt === 1 ? ' lit' : stt === 2 ? ' done' : ''); if (stt !== 1) w.el.style.removeProperty('--p'); }
+      if (stt === 1) w.el.style.setProperty('--p', (pw * 100).toFixed(1) + '%');
+    }
   }
+  box.classList.toggle('singing', !!singing);
+  // videoke countdown dots before a line that comes after a long pause
+  let j = i + 1; while (j < L.length && !L[j].text) j++;
+  let cd = 0;
+  if (j < L.length) {
+    const gapStart = i >= 0 ? (L[i].text ? end : L[i].t) : 0, wait = L[j].t - t;
+    if (L[j].t - gapStart >= 4.5 && wait > 0 && wait <= 3) cd = Math.ceil(wait);
+  }
+  if (cdLine >= 0 && (cdLine !== j || !cd)) { const o = box.children[cdLine]; if (o) o.classList.remove('cd1', 'cd2', 'cd3'); cdLine = -1; }
+  if (cd) { const o = box.children[j]; if (o) { o.classList.remove('cd1', 'cd2', 'cd3'); o.classList.add('cd' + cd); cdLine = j; } }
+}
+// "Skip intro" when the singing starts more than 8 seconds from now
+function updateSkip(t){
+  const b = $('#skipIntro');
+  const first = lyr.synced ? lyr.lines.find(l => l.text) : null;
+  const show = !!first && eng.playing && t < first.t + lyrOffset - 8;
+  b.classList.toggle('show', show);
+  if (show) b.dataset.to = Math.max(0, first.t + lyrOffset - 3);
 }
 
 // ================= UI =================
@@ -1385,14 +1594,20 @@ function updatePads(){
 }
 function updateSoundSum(){
   const k = songPref('key', 0);
-  $('#soundSum').textContent = [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${Math.round(songPref('tempo', 1) * 100)}%`, cfg.duet ? 'Duet on' : `Guide ${Math.round(eng.guide * 100)}%`, `Echo ${$('#echo').value}%`].join(' · ');
+  $('#soundSum').textContent = [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${Math.round(songPref('tempo', 1) * 100)}%`, cfg.duet ? 'Duet on' : `Guide ${Math.round(eng.guide * 100)}%`, `Mic ${(cfg.fx || 'studio').replace(/^./, c => c.toUpperCase())}`].join(' · ');
 }
 function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; }
 function updateRecBtn(){ const on = !!recorder; $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop recording' : 'Record'; }
-function updateUpNext(){ $('#upNext').textContent = reserve.length ? `Up next: ${titleOf(reserve[0])}${reserve.length > 1 ? ` (+${reserve.length - 1} more)` : ''}` : 'Tip: minimize this screen, then tap + on songs to reserve them'; if (nav.view === 'home') render(); }
+function updateUpNext(){ $('#upNext').textContent = reserve.length ? `Up next: ${titleOf(reserve[0])}${reserve.length > 1 ? ` (+${reserve.length - 1} more)` : ''}` : ''; if (nav.view === 'home') render(); }
 
-let seeking = false;
-const songTime = () => Math.max(0, eng.t - (BS / eng.sr) * (st ? st.tempo : 1));
+let seeking = false, lvl = 0;
+const lvlBuf = new Float32Array(1024);
+function micLevel(){
+  let v = 0;
+  if (micAnalyser && eng.playing) { micAnalyser.getFloatTimeDomainData(lvlBuf); let s = 0; for (let i = 0; i < lvlBuf.length; i++) s += lvlBuf[i] * lvlBuf[i]; v = Math.min(1, Math.sqrt(s / lvlBuf.length) * 7); }
+  lvl += (v - lvl) * (v > lvl ? 0.45 : 0.12);
+  const s = lvl.toFixed(3); $('#lyr').style.setProperty('--lvl', s); $('#micBtn').style.setProperty('--lvl', s);
+}
 function tick(){
   if (filter) {
     const t = songTime();
@@ -1400,7 +1615,7 @@ function tick(){
     $('#tCur').textContent = fmt(t); $('#tDur').textContent = fmt(eng.dur);
     $('#mini').style.setProperty('--mp', eng.dur ? (t / eng.dur * 100) + '%' : '0%');
     updateLyrics(t);
-    if ($('#stage').classList.contains('show')) drawLane();
+    if ($('#stage').classList.contains('show')) { drawLane(); micLevel(); }
   }
   requestAnimationFrame(tick);
 }
@@ -1489,8 +1704,32 @@ $('#lyrBtn').onclick = () => {
   updatePads(); $('#lyrSheet').classList.add('show');
 };
 $('#lyrClose').onclick = () => $('#lyrSheet').classList.remove('show');
-function changeOffset(d){ const o = Math.round((songPref('offset', 0) + d) * 10) / 10; setSongPref('offset', o); lyrOffset = o; lastLine = -2; updatePads(); }
+function setOffset(o, manual){ o = Math.round(o * 10) / 10; setSongPref('offset', o); if (manual) setSongPref('offsetSet', true); lyrOffset = o; lyr.lines.forEach(l => delete l.end); lastLine = -2; updatePads(); }
+function changeOffset(d){ setOffset(songPref('offset', 0) + d, true); }
 $('#offDn').onclick = () => changeOffset(-0.5); $('#offUp').onclick = () => changeOffset(0.5);
+// Tap along: tap "Now" when the singer starts the shown line
+let tsIdx = -1;
+function tsPick(from){
+  const t = songTime() - lyrOffset, L = lyr.lines;
+  let k = from != null ? from : L.findIndex(l => l.text && l.t > t + 0.8);
+  while (k >= 0 && k < L.length && !L[k].text) k++;
+  if (k < 0 || k >= L.length) { tsIdx = -1; $('#tsLine').textContent = 'No more lines. Tap Done.'; return; }
+  tsIdx = k; $('#tsLine').textContent = '“' + L[k].text + '”';
+}
+$('#tapSyncBtn').onclick = () => {
+  if (!lyr.synced) return toast('Tap-along needs synced lyrics');
+  $('#lyrSheet').classList.remove('show'); $('#stage').classList.add('tapping');
+  if (!eng.playing) togglePlay();
+  tsPick();
+};
+$('#tsNow').onclick = () => { if (tsIdx < 0) return; setOffset(songTime() - lyr.lines[tsIdx].t, true); toast(`Timing set (${lyrOffset > 0 ? '+' : ''}${lyrOffset.toFixed(1)}s). Tap again on the next line to fine-tune.`); tsPick(tsIdx + 1); };
+$('#tsSkip').onclick = () => tsPick(tsIdx + 1);
+$('#tsDone').onclick = () => $('#stage').classList.remove('tapping');
+// lyrics size
+function setLs(v){ cfg.ls = Math.max(0.7, Math.min(1.5, Math.round(v * 10) / 10)); LS.set('lsize', cfg.ls); $('#lyr').style.setProperty('--ls', cfg.ls); $('#lsVal').textContent = Math.round(cfg.ls * 100) + '%'; lastLine = -2; }
+$('#lsDn').onclick = () => setLs(cfg.ls - 0.1); $('#lsUp').onclick = () => setLs(cfg.ls + 0.1);
+$('#skipIntro').onclick = () => { seekTo(+$('#skipIntro').dataset.to || 0); };
+document.querySelectorAll('#micFx button').forEach(b => b.onclick = () => { cfg.fx = b.dataset.fx; LS.set('micFx', cfg.fx); applyMicSettings(); updateSoundSum(); });
 $('#lyrGo').onclick = async () => {
   if (!online()) return toast("You're offline");
   $('#lyrRes').innerHTML = '<div class="sub">Searching…</div>';
@@ -1593,7 +1832,7 @@ if ('mediaSession' in navigator) {
 }
 
 // start
-$('#appVer').textContent = APP_VERSION;
+$('#appVer').textContent = APP_VERSION; setLs(cfg.ls);
 eng.guide = LS.get('guide', 0); $('#echo').value = LS.get('echo', 30);
 updatePads(); applyMicSettings(); updateUpNext(); netState();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
