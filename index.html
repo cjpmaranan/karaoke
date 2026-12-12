@@ -502,19 +502,12 @@ button:active{transform:scale(.97)}
     <h2>My Karaoke<span>.</span></h2>
     <div class="sub wrap" id="siNote">Sign in to open your songs.</div>
     <form id="siForm" autocomplete="on">
-      <div id="siUP">
-        <label class="f" for="siUser">Username</label>
-        <input class="inp" id="siUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
-        <label class="f" for="siPass">Password</label>
-        <input class="inp" id="siPass" name="password" type="password" autocomplete="current-password">
-      </div>
-      <div id="siTK" hidden>
-        <label class="f" for="siToken">Token</label>
-        <input class="inp" id="siToken" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="From the Apps Script setup log">
-      </div>
+      <label class="f" for="siUser">Username</label>
+      <input class="inp" id="siUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label class="f" for="siPass">Password</label>
+      <input class="inp" id="siPass" name="password" type="password" autocomplete="current-password">
       <div class="actions"><button class="pill" id="siGo" type="submit">Sign in</button></div>
     </form>
-    <button class="link" id="siMode" type="button">Use my token instead</button>
   </div>
 </div>
 
@@ -559,7 +552,7 @@ button:active{transform:scale(.97)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2215';
+const APP_VERSION = 'v26.12.12-2220';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -633,7 +626,7 @@ function timedFetch(url, opts, ms){
     .catch(e => { throw new Error(e.name === 'AbortError' ? 'the server took too long. Check your internet and try again' : 'cannot reach the server. Check your internet'); })
     .finally(() => clearTimeout(t));
 }
-const errText = e => e === 'unauthorized' ? 'wrong token. Check it in Settings' : e;
+const errText = e => e === 'unauthorized' ? 'wrong token. Please sign in again' : e;
 async function api(params){
   if (!cfg.url) throw new Error('Set up the Apps Script URL in Settings');
   const r = await timedFetch(cfg.url + '?' + new URLSearchParams({ ...params, token: cfg.token }), null, 45000);
@@ -737,7 +730,7 @@ async function sync(quiet){
     LS.set('library', library); indexLibrary(); render();
     const all = Object.values(songsById), ai = all.filter(hasAI).length;
     if (!quiet) toast(`${all.length} songs · ${ai} with AI instrumental`);
-  } catch (e) { toast('Sync failed: ' + e.message); if (/wrong token/.test(e.message)) openSignin('Please sign in again.'); }
+  } catch (e) { toast('Sync failed: ' + e.message); if (/wrong token/.test(e.message)) { cfg.token = ''; LS.set('token', ''); openSignin('Please sign in again.'); } }
   finally { $('#syncBtn').classList.remove('spin'); }
 }
 
@@ -1523,44 +1516,22 @@ async function saveLyrics(text, source){
 }
 $('#lyrSave').onclick = () => saveLyrics($('#lyrText').value, 'your Drive');
 
-// sign in
-let siToken = false;
-function setSiMode(tok){
-  siToken = tok;
-  $('#siUP').hidden = tok; $('#siTK').hidden = !tok;
-  $('#siMode').textContent = tok ? 'Use my username and password' : 'Use my token instead';
-}
-async function openSignin(note){
+// sign in (username + password)
+function openSignin(note){
   $('#signin').classList.add('show');
   $('#siNote').textContent = note || 'Sign in to open your songs.';
-  setSiMode(false);
-  if (online()) {
-    try {
-      const r = await timedFetch(cfg.url + '?action=loginInfo', null, 20000); const j = await r.json();
-      if (!j.hasLogin) { setSiMode(true); $('#siNote').textContent = 'First time: sign in with the token from your Apps Script setup. Then create a username and password in Settings.'; }
-      $('#siMode').hidden = !!j.hasLogin;            // once a username exists, the token is no longer offered
-    } catch (e) {}
-  }
 }
-$('#siMode').onclick = () => setSiMode(!siToken);
 $('#siForm').onsubmit = async e => {
   e.preventDefault();
   if (!online()) return toast("You're offline. Connect to sign in.");
+  const user = $('#siUser').value.trim(), pass = $('#siPass').value;
+  if (!user || !pass) return toast('Enter your username and password');
   const btn = $('#siGo'); btn.textContent = 'Signing in…'; btn.disabled = true;
   try {
-    if (siToken) {
-      const tok = $('#siToken').value.trim(); if (!tok) throw new Error('Enter your token');
-      const r = await timedFetch(cfg.url + '?' + new URLSearchParams({ action: 'library', token: tok }), null, 45000);
-      const j = await r.json(); if (j.error) throw new Error(j.error === 'unauthorized' ? 'That token is not right. Check the Apps Script setup log.' : j.error);
-      cfg.token = tok; LS.set('token', tok); LS.set('user', ''); library = j; LS.set('library', j); indexLibrary();
-    } else {
-      const user = $('#siUser').value.trim(), pass = $('#siPass').value;
-      if (!user || !pass) throw new Error('Enter your username and password');
-      const r = await timedFetch(cfg.url, { method: 'POST', body: JSON.stringify({ action: 'login', user, pass }) }, 45000);
-      const j = await r.json(); if (j.error) throw new Error(j.error);
-      cfg.token = j.token; LS.set('token', j.token); LS.set('user', j.user);
-    }
-    $('#siPass').value = ''; $('#siToken').value = '';
+    const r = await timedFetch(cfg.url, { method: 'POST', body: JSON.stringify({ action: 'login', user, pass }) }, 45000);
+    const j = await r.json(); if (j.error) throw new Error(j.error);
+    cfg.token = j.token; LS.set('token', j.token); LS.set('user', j.user);
+    $('#siPass').value = '';
     $('#signin').classList.remove('show');
     toast('Signed in'); render(); sync(true);
   } catch (err) { toast(err.message); }
@@ -1578,7 +1549,7 @@ $('#signOut').onclick = signOut;
 // settings
 function openSettings(){
   const u = LS.get('user', '');
-  $('#acUser').textContent = u || 'No username yet. Create one below.';
+  $('#acUser').textContent = u || 'your account';
   $('#cfgUser').value = u; $('#cfgPass').value = '';
   $('#cfgKeep').value = String(cfg.keep); $('#cfgMonitor').checked = cfg.monitor;
   const n = Object.keys(cacheMeta).length, mb = Object.values(cacheMeta).reduce((a, m) => a + (m.size || 0), 0) / 1048576;
