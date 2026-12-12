@@ -784,7 +784,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0028';
+const APP_VERSION = 'v26.12.13-0033';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1993,7 +1993,28 @@ function musicGlow(t){
   glow += (e - glow) * (e > glow ? 0.35 : 0.08);
   $('#stageGlow').style.opacity = (0.15 + glow * 0.55).toFixed(3);
 }
+// Whistle guard: a whistle is one sharp tone that keeps ringing. If "Hear my voice" is causing it, turn that off right away.
+const howl = { t: 0, bin: -1, n: 0, spec: null };
+function checkHowl(){
+  if (!micAnalyser || !mic.monitor || !cfg.monitor) { howl.n = 0; return; }
+  const now = performance.now(); if (now - howl.t < 60) return; howl.t = now;
+  const N = micAnalyser.frequencyBinCount; if (!howl.spec || howl.spec.length !== N) howl.spec = new Float32Array(N);
+  micAnalyser.getFloatFrequencyData(howl.spec);
+  const hz = ctx.sampleRate / micAnalyser.fftSize, a = Math.floor(400 / hz), b = Math.min(N - 1, Math.ceil(6000 / hz));
+  let pk = -Infinity, pb = -1, sum = 0, c = 0;
+  for (let i = a; i <= b; i++) { const v = howl.spec[i]; if (v > pk) { pk = v; pb = i; } sum += v; c++; }
+  const mean = sum / c;
+  const sharp = pk > -38 && pk - mean > 32 && (howl.spec[pb - 3] || -200) < pk - 15 && (howl.spec[pb + 3] || -200) < pk - 15;
+  if (sharp && Math.abs(pb - howl.bin) <= 1) howl.n++; else { howl.n = sharp ? 1 : 0; howl.bin = pb; }
+  if (howl.n >= 6) {             // ringing for about 0.4 s
+    howl.n = 0; cfg.monitor = false; LS.set('monitor', false); LS.set('outMode', 'spk');
+    mic.monitor.gain.setTargetAtTime(0, ctx.currentTime, 0.01); applyMicSettings();
+    $('#cfgMonitor').checked = false;
+    toast('Whistling stopped: "Hear my voice" is now off. Turn it on only with earphones.');
+  }
+}
 function micLevel(){
+  checkHowl();
   let v = 0;
   if (micAnalyser && eng.playing) { micAnalyser.getFloatTimeDomainData(lvlBuf); let s = 0; for (let i = 0; i < lvlBuf.length; i++) s += lvlBuf[i] * lvlBuf[i]; v = Math.min(1, Math.sqrt(s / lvlBuf.length) * 7); }
   lvl += (v - lvl) * (v > lvl ? 0.45 : 0.12);
