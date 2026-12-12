@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="My Karaoke">
 <meta name="theme-color" content="#0b1331">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="favicon-64.png">
 <title>My Karaoke</title>
 <style>
 @font-face{font-family:"Bricolage";src:url(fonts/bricolage.woff2) format("woff2-variations"),url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap}
@@ -411,6 +411,65 @@ button:active{transform:scale(.97)}
 .big.on,.big.on:hover{background:var(--paper);color:var(--bg)}
 .big.rec.on,.big.rec.on:hover{background:var(--hot);color:#fff}
 
+/* ====== v5: layout for phones in Safari, sound sheet, calmer lyric motion ====== */
+html,body{height:100%}
+#stage{height:100dvh}
+#stageGlow{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.2;transition:opacity .12s linear;
+  background:radial-gradient(70% 45% at 50% 42%,hsl(var(--h1) 85% 60% / .5),transparent 70%)}
+#stage > #stageGlow{position:absolute}
+/* lyrics: smooth fill, no bouncing words; speed follows the song */
+.ln{transition:transform var(--dur,.5s) var(--ease),opacity var(--dur,.5s)}
+.ln.on .w.lit{transform:none}
+.ln .w{transition:none}
+.ln.on{filter:drop-shadow(0 2px 0 #050a1f)}
+.ln.on .lt{position:relative}
+.ln.on::after{content:"";position:absolute;left:8%;right:8%;top:10%;bottom:10%;z-index:-1;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--wipe) 55%,transparent),transparent);opacity:calc(var(--lvl,0) * .9);transition:opacity .1s;pointer-events:none}
+#lyr.onpitch .ln.on::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--ok) 60%,transparent),transparent)}
+.ln{position:relative}
+#lyr{isolation:isolate}
+/* bottom row: Mic, Record, Sound */
+.btnrow .big{flex:1;min-width:0;padding:0 10px}
+.big.snd.on{background:#ffffff26}
+.big span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* sound panel: sheet on phones */
+#soundScrim{position:absolute;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .3s;z-index:5}
+#soundPanel{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:78%;overflow-y:auto;background:var(--s1);border-top:1px solid var(--line2);border-radius:24px 24px 0 0;
+  padding:14px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .38s var(--ease);box-shadow:0 -20px 50px -20px #000c}
+#stage.sndopen #soundPanel{transform:none}
+#stage.sndopen #soundScrim{opacity:1;pointer-events:auto}
+.sphead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sphead b{font-family:var(--disp);font-size:22px}
+.sphead .sum{flex:1;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sphead .sheetx{margin:0}
+#soundPanel .pads{display:grid}
+.soundbtn{display:none}
+/* header logo */
+.hlogo{width:34px;height:34px;border-radius:9px;vertical-align:-6px;margin-right:10px}
+.brandlogo{width:38px;height:38px;border-radius:10px;vertical-align:-9px;margin-right:10px}
+.signlogo{border-radius:24px}
+.helpicon{width:72px;height:72px;border-radius:50%;background:#ffc93c22;color:var(--wipe);display:grid;place-items:center;align-self:center;margin-bottom:12px}
+.helpicon .i{width:34px;height:34px}
+.note.left{text-align:left;font-size:15px;color:var(--paper);line-height:1.6}
+#micHelp{z-index:45}
+/* toasts: compact */
+#toast{font-size:13px;padding:9px 16px;max-width:min(86vw,420px)}
+/* small phones */
+@media (max-height:700px){
+  .ctrls .play{width:60px;height:60px}.ctrls .ctl{width:46px;height:46px}
+  .big{height:44px}
+  .ln,.ln.on{font-size:calc(26px * var(--ls))}
+}
+@media (min-width:900px){
+  #stage{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "lyr dock" "lyr snd"}
+  #soundPanel{position:relative;grid-area:snd;transform:none;max-height:none;border-radius:var(--r3);border:1px solid var(--line);background:#070b1fa8;box-shadow:none;margin-top:12px;padding:16px}
+  #soundScrim,.big.snd,#soundClose{display:none}
+  .dock{align-self:end}
+}
+#stage > #soundPanel,#stage > #soundScrim{position:absolute}
+@media (min-width:900px){#stage > #soundPanel{position:relative}}
+#stage{overflow:hidden}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -445,7 +504,7 @@ button:active{transform:scale(.97)}
 </svg>
 <div id="app">
   <header>
-    <h1>My Karaoke<span>.</span></h1>
+    <h1><img src="logo-256.png" alt="" class="hlogo">My Karaoke<span>.</span></h1>
     <button class="icon-btn" id="syncBtn" title="Sync songs" aria-label="Sync songs"><span><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg></span></button>
     <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </header>
@@ -454,7 +513,7 @@ button:active{transform:scale(.97)}
 </div>
 
 <nav id="tabs" aria-label="Main">
-  <div class="brand">My Karaoke<span>.</span></div>
+  <div class="brand"><img src="logo-256.png" alt="" class="brandlogo">My Karaoke<span>.</span></div>
   <button data-tab="home" class="on"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></button>
   <button data-tab="search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><span>Search</span></button>
   <button data-tab="favs"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg><span>Favorites</span></button>
@@ -470,7 +529,7 @@ button:active{transform:scale(.97)}
 
 <!-- Karaoke stage -->
 <div class="sheet" id="stage">
-  <div id="stageBg" aria-hidden="true"></div>
+  <div id="stageBg" aria-hidden="true"></div><div id="stageGlow" aria-hidden="true"></div>
   <div class="stop">
     <button class="ctl" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="t">
@@ -501,7 +560,16 @@ button:active{transform:scale(.97)}
       <button class="ctl" id="fwdBtn" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg class="i" aria-hidden="true"><use href="#i-fwd"/></svg></button>
       <button class="ctl" id="nextBtn" title="Next reserved song" aria-label="Next reserved song"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
-    <button class="soundbtn" id="soundBtn" aria-expanded="false" aria-controls="pads"><span>Sound</span><span class="sum" id="soundSum"></span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+    <div class="btnrow">
+      <button class="big" id="micBtn"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>Mic off</span></button>
+      <button class="big rec" id="recBtn"><svg class="i" aria-hidden="true"><use href="#i-rec"/></svg><span>Record</span></button>
+      <button class="big snd" id="soundBtn" aria-expanded="false" aria-controls="soundPanel"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>Sound</span></button>
+    </div>
+    <div class="upnext" id="upNext"></div>
+  </div>
+  <div id="soundScrim"></div>
+  <div id="soundPanel" role="dialog" aria-label="Sound">
+    <div class="sphead"><b>Sound</b><span class="sum" id="soundSum"></span><button class="sheetx" id="soundClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <div class="pads" id="pads">
       <div class="ctlpad"><div class="lbl">Key</div>
         <div class="stepper"><button id="keyDn" aria-label="Lower key">♭</button><b id="keyVal">0</b><button id="keyUp" aria-label="Raise key">♯</button></div></div>
@@ -516,11 +584,6 @@ button:active{transform:scale(.97)}
       <label class="ctlpad tog"><span><b>Pitch guide</b><small>See the melody and your voice</small></span><input type="checkbox" id="laneTog"></label>
       <label class="ctlpad tog"><span><b>Duet</b><small>You and the singer take turns</small></span><input type="checkbox" id="duetTog"></label>
     </div>
-    <div class="btnrow">
-      <button class="big" id="micBtn"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>Mic off</span></button>
-      <button class="big rec" id="recBtn"><svg class="i" aria-hidden="true"><use href="#i-rec"/></svg><span>Record</span></button>
-    </div>
-    <div class="upnext" id="upNext"></div>
   </div>
   <div id="tvbar">
     <button class="ctl" id="tvPlay" aria-label="Play or pause"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
@@ -565,7 +628,7 @@ button:active{transform:scale(.97)}
 <!-- Sign in -->
 <div class="sheet pad" id="signin">
   <div class="signbox">
-    <img src="icon-192.png" alt="" class="signlogo">
+    <img src="logo-256.png" alt="My Karaoke logo" class="signlogo">
     <h2>My Karaoke<span>.</span></h2>
     <div class="sub wrap" id="siNote">Sign in to open your songs.</div>
     <form id="siForm" autocomplete="on">
@@ -614,12 +677,22 @@ button:active{transform:scale(.97)}
   <div class="actions"><button class="pill alt" id="recDiscard">Discard</button></div>
 </div>
 
+<!-- Microphone help -->
+<div class="sheet pad" id="micHelp">
+  <div class="signbox">
+    <div class="helpicon"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></div>
+    <h2>Allow the microphone</h2>
+    <div class="note left" id="micHelpText"></div>
+    <div class="actions"><button class="pill" id="micHelpOk">OK</button></div>
+  </div>
+</div>
+
 <audio id="recPlayer" playsinline></audio>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2300';
+const APP_VERSION = 'v26.12.12-2340';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -995,8 +1068,10 @@ let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 // Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
 const anchors = [];
 function songTime(){
-  if (!anchors.length || !ctx || typeof anchors[0].pt !== 'number' || isNaN(anchors[0].pt)) return Math.max(0, eng.t - (anchors.length ? (BS / eng.sr) * (st ? st.tempo : 1) : 0));
-  const lat = ctx.outputLatency || ctx.baseLatency || 0;
+  const last = anchors[anchors.length - 1];
+  const lat = ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0;
+  if (!last || !ctx || typeof last.pt !== 'number' || isNaN(last.pt) || (eng.playing && last.pt < ctx.currentTime - 1))
+    return Math.max(0, eng.t - (anchors.length ? (BS / eng.sr) * (st ? st.tempo : 1) + lat : 0));
   const now = ctx.currentTime - lat;
   for (let i = anchors.length - 1; i >= 0; i--) {
     const a = anchors[i];
@@ -1030,26 +1105,27 @@ function ensureCtx(){
 }
 
 // Mixes instrumental + guide vocal (AI) or removes the centre vocal (basic).
+const S = 1 / 32768;
 const source = {
   extract(target, n, pos){
     const A = eng.a; if (!A) return 0;
-    const len = A.length, end = Math.min(n, len - pos);
+    const end = Math.min(n, A.length - pos);
     if (end <= 0) return 0;
-    const L = A.getChannelData(0), R = A.numberOfChannels > 1 ? A.getChannelData(1) : L;
+    const L = A.L, R = A.R;
     const gTarget = eng.mode === 'ai' && cfg.duet ? duetGain : eng.guide;
     let g = eng.g; const step = 1 / 2048;
     if (eng.mode === 'ai') {
-      const B = eng.b, vL = B ? B.getChannelData(0) : null, vR = B ? (B.numberOfChannels > 1 ? B.getChannelData(1) : vL) : null, vn = B ? B.length : 0;
+      const B = eng.b, V = B ? B.L : null, vn = B ? B.length : 0;
       for (let i = 0; i < end; i++) {
         g += g < gTarget ? Math.min(step, gTarget - g) : -Math.min(step, g - gTarget);
-        const p = pos + i, v = p < vn;
-        target[2*i] = L[p] + (v ? g * vL[p] : 0);
-        target[2*i+1] = R[p] + (v ? g * vR[p] : 0);
+        const p = pos + i, v = p < vn ? g * V[p] * S : 0;
+        target[2*i] = L[p] * S + v;
+        target[2*i+1] = R[p] * S + v;
       }
     } else {
       g = gTarget;
       for (let i = 0; i < end; i++) {
-        const p = pos + i, l = L[p], r = R[p], mid = (l + r) * .5, side = (l - r) * .5;
+        const p = pos + i, l = L[p] * S, r = R[p] * S, mid = (l + r) * .5, side = (l - r) * .5;
         lp1[0] += lpA * (mid - lp1[0]); lp2[0] += lpA * (lp1[0] - lp2[0]);
         const bass = lp2[0], kl = side + bass, kr = -side + bass;
         target[2*i] = kl + g * (l - kl);
@@ -1061,9 +1137,17 @@ const source = {
   }
 };
 
-async function decode(blob){
-  const ab = await blob.arrayBuffer();
-  return await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+async function decode(blob, mono){
+  let ab = await blob.arrayBuffer();
+  const buf = await new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
+  ab = null;
+  // 16-bit copy uses half the memory of the decoded audio (long live songs can be 8+ minutes)
+  const n = buf.length, ch = buf.numberOfChannels, L = buf.getChannelData(0), R = ch > 1 ? buf.getChannelData(1) : L;
+  const q = v => (v > 1 ? 32767 : v < -1 ? -32767 : v * 32767) | 0;
+  let a, b;
+  if (mono || ch === 1) { a = new Int16Array(n); for (let i = 0; i < n; i++) a[i] = q((L[i] + R[i]) * 0.5); b = a; }
+  else { a = new Int16Array(n); b = new Int16Array(n); for (let i = 0; i < n; i++) { a[i] = q(L[i]); b[i] = q(R[i]); } }
+  return { L: a, R: b, length: n, sampleRate: buf.sampleRate, duration: buf.duration, channels: mono ? 1 : ch };
 }
 
 let loadTok = 0;
@@ -1089,7 +1173,7 @@ async function loadSong(song){
     }
     if (tok !== loadTok) return;
     setLoading('Getting ready', 0.97);
-    const a = await decode(blobs[0]); const b = blobs[1] ? await decode(blobs[1]).catch(() => null) : null;
+    const a = await decode(blobs[0]); const b = blobs[1] ? await decode(blobs[1], true).catch(() => null) : null;
     if (tok !== loadTok) return;
     rememberSong(song, files, blobs.reduce((x, y) => x + y.size, 0));
     eng.a = a; eng.b = b; eng.mode = b ? mode : 'basic'; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
@@ -1103,7 +1187,7 @@ async function loadSong(song){
     setLoading(null);
     loadLyrics(song);
     eng.playing = true; updatePlay(); render();
-    if (eng.mode === 'basic' && a.numberOfChannels < 2) toast('This song is mono, so the basic vocal remover won\'t work well');
+    if (eng.mode === 'basic' && a.channels < 2) toast('This song is mono, so the basic vocal remover won\'t work well');
   } catch (e) {
     if (tok !== loadTok) return;
     setLoading(null);
@@ -1148,9 +1232,17 @@ function makeImpulse(sec, decay){
 }
 async function micOn(){
   ensureCtx();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('This browser cannot use the microphone. Open the app in Safari or Chrome.'); return false; }
   try {
-    mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  } catch (e) { toast('Microphone not allowed. Allow it in your browser settings.'); return false; }
+    try { mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch (e1) { if (e1.name === 'NotAllowedError' || e1.name === 'SecurityError') throw e1; mic.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  } catch (e) {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (e.name === 'NotAllowedError' || e.name === 'SecurityError') showMicHelp(ios);
+    else if (e.name === 'NotFoundError') toast('No microphone found. Connect one and try again.');
+    else toast('The microphone could not start (' + e.name + '). Try again.');
+    return false;
+  }
   try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
   const src = ctx.createMediaStreamSource(mic.stream);
   const pre = ctx.createGain(); pre.gain.value = 1.2;
@@ -1170,6 +1262,12 @@ async function micOn(){
   mic.src = src;
   applyMicSettings(); updateLane();
   return true;
+}
+function showMicHelp(ios){
+  $('#micHelpText').innerHTML = ios
+    ? 'Safari blocked the microphone for this site.<br><br><b>To allow it:</b><br>1. Tap <b>aA</b> (or the ⋯ menu) next to the address bar.<br>2. Tap <b>Website Settings</b>.<br>3. Set <b>Microphone</b> to <b>Allow</b> (or Ask).<br>4. Come back and tap <b>Mic</b> again.<br><br>If it is still blocked: iPhone <b>Settings › Apps › Safari › Microphone</b> → Allow.'
+    : 'The browser blocked the microphone for this site.<br><br><b>To allow it:</b> click the lock or settings icon next to the address, set <b>Microphone</b> to <b>Allow</b>, then tap <b>Mic</b> again.';
+  $('#micHelp').classList.add('show');
 }
 function micOff(){
   if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
@@ -1235,11 +1333,10 @@ function refAt(t){
   if (k < 0 || k >= refPitch.length) return 0;
   if (!isNaN(refPitch[k])) return refPitch[k];
   const B = eng.b; if (!B) return (refPitch[k] = 0);
-  const L = B.getChannelData(0), R = B.numberOfChannels > 1 ? B.getChannelData(1) : L;
-  const start = Math.floor(k * FRAME * eng.sr);
+  const V = B.L, start = Math.floor(k * FRAME * eng.sr);
   for (let i = 0; i < small.length; i++) {
-    let s = 0; for (let j = 0; j < DS; j++) { const p = start + i * DS + j; s += p < L.length ? (L[p] + R[p]) : 0; }
-    small[i] = s / (2 * DS);
+    let s = 0; for (let j = 0; j < DS; j++) { const p = start + i * DS + j; s += p < V.length ? V[p] : 0; }
+    small[i] = s * S / DS;
   }
   return (refPitch[k] = findPitch(small, eng.sr / DS, 0.02));
 }
@@ -1268,7 +1365,7 @@ function pitchStep(){
   hist.push({ t, ref, me, hit });
   rate.push(ref ? (me ? (semis(me, ref) <= 1 ? 1 : semis(me, ref) <= 2 ? 0.5 : 0) : -1) : null);
   if (rate.length > 20) rate.shift();
-  $('#lyr').style.setProperty('--glow', hit ? '#57e3a5' : '#ffc93c');
+  if (hit !== pitchStep.hit) { pitchStep.hit = hit; $('#lyr').classList.toggle('onpitch', hit); }
   if (++rateTick >= 20) { rateTick = 0; judge(); }
   while (hist.length && hist[0].t < t - 5) hist.shift();
 }
@@ -1322,12 +1419,17 @@ function updateLane(){
 // ================= voice track analysis (auto-sync + word timing) =================
 const EF = 0.02;              // 20 ms frames
 let venv = null, vthr = 0, vons = null;
+let menv = null, mnorm = 1;
+function energy(X){
+  const hop = Math.round(EF * eng.sr), n = Math.floor(X.length / hop), e = new Float32Array(n);
+  for (let k = 0; k < n; k++) { let s = 0, c = 0; const o = k * hop; for (let i = 0; i < hop; i += 4) { const v = X[o + i] * S; s += v * v; c++; } e[k] = Math.sqrt(s / c); }
+  return e;
+}
 function buildEnvelope(){
-  venv = null; vons = null;
+  venv = null; vons = null; menv = null;
+  if (eng.a) { menv = energy(eng.a.L); const so = Array.from(menv).sort((a, b) => a - b); mnorm = so[Math.floor(so.length * 0.95)] || 1; }
   const B = eng.b; if (!B) return;
-  const L = B.getChannelData(0), R = B.numberOfChannels > 1 ? B.getChannelData(1) : L;
-  const hop = Math.round(EF * eng.sr), n = Math.floor(L.length / hop), e = new Float32Array(n);
-  for (let k = 0; k < n; k++) { let s = 0, c = 0; const o = k * hop; for (let i = 0; i < hop; i += 4) { const v = L[o + i] + R[o + i]; s += v * v; c++; } e[k] = Math.sqrt(s / c) / 2; }
+  const e = energy(B.L), n = e.length;
   const sorted = Array.from(e).sort((a, b) => a - b), q = p => sorted[Math.floor(p * (sorted.length - 1))] || 0;
   vthr = q(0.2) + (q(0.95) - q(0.2)) * 0.15;
   const le = e.map(v => Math.log(v + 1e-4)), on = new Float32Array(n);
@@ -1348,6 +1450,20 @@ function autoSync(){
     setOffset(best, false);
     toast(`Lyrics matched to the singer (${best > 0 ? '+' : ''}${best.toFixed(1)}s)`);
   }
+}
+function lineProgress(i, t, end){
+  const l = lyr.lines[i], lin = Math.max(0, Math.min(1, (t - l.t) / Math.max(0.4, end - l.t)));
+  if (!venv) return lin;
+  if (!l.vf) {
+    const k0 = Math.ceil((l.t + lyrOffset) / EF), k1 = Math.floor((end + lyrOffset) / EF), arr = new Uint16Array(Math.max(1, k1 - k0 + 1));
+    let c = 0; for (let k = k0; k <= k1; k++) { if (venv[k] >= vthr) c++; arr[k - k0] = c; }
+    l.vf = { k0, arr, tot: c };
+  }
+  const v = l.vf; if (v.tot < 6) return lin;
+  const x = (t + lyrOffset) / EF - v.k0, k = Math.floor(x);
+  if (k < 0) return 0; if (k >= v.arr.length - 1) return 1;
+  const c = v.arr[k] + (v.arr[k + 1] - v.arr[k]) * (x - k);
+  return 0.7 * (c / v.tot) + 0.3 * lin;
 }
 // When the line really ends: last moment the singer is heard before the next line.
 function lineEnd(i){
@@ -1475,6 +1591,9 @@ function drawLyrics(){
       let acc = 0; l.ws = ws.map((w, k) => { const a = acc / tot; acc += wt[k]; return { el: w, a, b: acc / tot, st: -1 }; });
     });
     box.scrollTop = 0;
+    const gaps = []; for (let k = 1; k < lyr.lines.length; k++) if (lyr.synced) gaps.push(lyr.lines[k].t - lyr.lines[k - 1].t);
+    gaps.sort((a, b) => a - b); const med = gaps.length ? gaps[gaps.length >> 1] : 3;
+    box.style.setProperty('--dur', Math.max(0.3, Math.min(0.9, med * 0.16)).toFixed(2) + 's');
   }
   lastLine = -2;
 }
@@ -1513,9 +1632,9 @@ function updateLyrics(t){
     if (el && $('#stage').classList.contains('show')) box.scrollTo({ top: el.offsetTop - box.clientHeight * 0.42 + el.clientHeight / 2, behavior: lastLine === -2 ? 'auto' : 'smooth' });
     lastLine = i;
   }
-  // word-by-word fill
+  // word-by-word fill (moves while the singer is singing, waits during their breaths)
   if (i >= 0 && L[i].ws && L[i].text) {
-    const p = Math.max(0, Math.min(1, (t - L[i].t) / Math.max(0.4, end - L[i].t)));
+    const p = lineProgress(i, t, end);
     for (const w of L[i].ws) {
       const pw = Math.max(0, Math.min(1, (p - w.a) / Math.max(0.0001, w.b - w.a)));
       const stt = pw >= 1 ? 2 : pw > 0 ? 1 : 0;
@@ -1602,10 +1721,19 @@ function updateUpNext(){ $('#upNext').textContent = reserve.length ? `Up next: $
 
 let seeking = false, lvl = 0;
 const lvlBuf = new Float32Array(1024);
+let glow = 0;
+function musicGlow(t){
+  if (!menv) return;
+  const k = Math.floor(t / EF), e = Math.min(1.2, (menv[k] || 0) / mnorm);
+  glow += (e - glow) * (e > glow ? 0.35 : 0.08);
+  $('#stageGlow').style.opacity = (0.15 + glow * 0.55).toFixed(3);
+}
 function micLevel(){
   let v = 0;
   if (micAnalyser && eng.playing) { micAnalyser.getFloatTimeDomainData(lvlBuf); let s = 0; for (let i = 0; i < lvlBuf.length; i++) s += lvlBuf[i] * lvlBuf[i]; v = Math.min(1, Math.sqrt(s / lvlBuf.length) * 7); }
   lvl += (v - lvl) * (v > lvl ? 0.45 : 0.12);
+  if (Math.abs(lvl - (micLevel.last || 0)) < 0.015) return;
+  micLevel.last = lvl;
   const s = lvl.toFixed(3); $('#lyr').style.setProperty('--lvl', s); $('#micBtn').style.setProperty('--lvl', s);
 }
 function tick(){
@@ -1615,7 +1743,7 @@ function tick(){
     $('#tCur').textContent = fmt(t); $('#tDur').textContent = fmt(eng.dur);
     $('#mini').style.setProperty('--mp', eng.dur ? (t / eng.dur * 100) + '%' : '0%');
     updateLyrics(t);
-    if ($('#stage').classList.contains('show')) { drawLane(); micLevel(); }
+    if ($('#stage').classList.contains('show')) { drawLane(); micLevel(); if (eng.playing) musicGlow(t); }
   }
   requestAnimationFrame(tick);
 }
@@ -1626,7 +1754,7 @@ async function keepAwake(on){
   try { if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
 }
 function openStage(){ $('#stage').classList.add('show'); lastLine = -2; keepAwake(true); updateUpNext(); }
-function closeStage(){ exitTv(); $('#stage').classList.remove('show'); keepAwake(false); }
+function closeStage(){ soundPanel(false); exitTv(); $('#stage').classList.remove('show'); keepAwake(false); }
 
 // TV mode: full screen, giant lyrics, controls hide by themselves
 let tvT;
@@ -1667,7 +1795,11 @@ function changeTempo(d){ if (!st) return; const t = Math.round(Math.max(0.7, Mat
 $('#keyDn').onclick = () => changeKey(-1); $('#keyUp').onclick = () => changeKey(1);
 $('#tmpDn').onclick = () => changeTempo(-0.05); $('#tmpUp').onclick = () => changeTempo(0.05);
 $('#guide').oninput = () => { eng.guide = +$('#guide').value / 100; LS.set('guide', eng.guide); $('#guideVal').textContent = $('#guide').value + '%'; updateSoundSum(); };
-$('#soundBtn').onclick = () => { const o = $('.dock').classList.toggle('open'); $('#soundBtn').setAttribute('aria-expanded', o); };
+function soundPanel(open){ $('#stage').classList.toggle('sndopen', open); $('#soundBtn').setAttribute('aria-expanded', open); $('#soundBtn').classList.toggle('on', open); }
+$('#soundBtn').onclick = () => soundPanel(!$('#stage').classList.contains('sndopen'));
+$('#soundClose').onclick = () => soundPanel(false);
+$('#soundScrim').onclick = () => soundPanel(false);
+$('#micHelpOk').onclick = () => $('#micHelp').classList.remove('show');
 $('#echo').oninput = () => { LS.set('echo', +$('#echo').value); applyMicSettings(); updateSoundSum(); };
 $('#laneTog').onchange = () => { cfg.lane = $('#laneTog').checked; LS.set('lane', cfg.lane); updateLane(); };
 $('#duetTog').onchange = () => {
@@ -1704,7 +1836,7 @@ $('#lyrBtn').onclick = () => {
   updatePads(); $('#lyrSheet').classList.add('show');
 };
 $('#lyrClose').onclick = () => $('#lyrSheet').classList.remove('show');
-function setOffset(o, manual){ o = Math.round(o * 10) / 10; setSongPref('offset', o); if (manual) setSongPref('offsetSet', true); lyrOffset = o; lyr.lines.forEach(l => delete l.end); lastLine = -2; updatePads(); }
+function setOffset(o, manual){ o = Math.round(o * 10) / 10; setSongPref('offset', o); if (manual) setSongPref('offsetSet', true); lyrOffset = o; lyr.lines.forEach(l => { delete l.end; delete l.vf; }); lastLine = -2; updatePads(); }
 function changeOffset(d){ setOffset(songPref('offset', 0) + d, true); }
 $('#offDn').onclick = () => changeOffset(-0.5); $('#offUp').onclick = () => changeOffset(0.5);
 // Tap along: tap "Now" when the singer starts the shown line
