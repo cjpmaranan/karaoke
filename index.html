@@ -784,7 +784,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2345';
+const APP_VERSION = 'v26.12.12-2355';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1138,6 +1138,7 @@ async function playRec(r){
   const pl = $('#recPlayer');
   if (recPlaying === r.id) { pl.pause(); recPlaying = null; return render(); }
   if (eng.playing) { eng.playing = false; updatePlay(); }
+  if (mic.stream) { micOff(); updateMicBtn(); }
   toast('Loading recording…');
   try {
     const b = await recBlob(r);
@@ -1147,7 +1148,7 @@ async function playRec(r){
 }
 async function shareRec(r){
   try {
-    const b = await recBlob(r), ext = /mp4|aac|m4a/.test(r.type) ? 'm4a' : 'webm';
+    const b = await recBlob(r), ext = /wav/.test(r.type) ? 'wav' : /mp4|aac|m4a/.test(r.type) ? 'm4a' : 'webm';
     shareBlob(b, `${r.name}.${ext}`);
   } catch (e) { toast('Could not share: ' + e.message); }
 }
@@ -1161,7 +1162,7 @@ async function shareBlob(blob, name){
 
 // ================= audio engine =================
 const BS = 4096;
-let ctx, master, recDest, node, filter, st, micAnalyser, comp, musicGain;
+let ctx, master, recDest, recMix, node, filter, st, micAnalyser, comp, musicGain;
 const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, playing: false, t: 0, dur: 0, sr: 44100 };
 let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 // Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
@@ -1185,7 +1186,23 @@ function ensureCtx(){
     master = ctx.createGain();
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
     musicGain = ctx.createGain(); musicGain.connect(comp); comp.connect(master); master.connect(ctx.destination);
-    recDest = ctx.createMediaStreamDestination(); master.connect(recDest);
+    recDest = ctx.createMediaStreamDestination();
+    recMix = ctx.createGain(); recMix.gain.value = 0.8; master.connect(recMix);
+    const recLim = ctx.createDynamicsCompressor(); recLim.threshold.value = -6; recLim.knee.value = 0; recLim.ratio.value = 20; recLim.attack.value = 0.002; recLim.release.value = 0.15;
+    recMix.connect(recLim); recLim.connect(recDest);      // keeps loud singing from cracking in the recording
+    // backup recorder: copies the exact sound you hear + your voice, so a take is never silent
+    const tap = ctx.createScriptProcessor(BS, 1, 1), hush = ctx.createGain(); hush.gain.value = 0;
+    tap.onaudioprocess = e => {
+      if (!pcm.on) return;
+      const x = e.inputBuffer.getChannelData(0), f = pcm.f, out = new Int16Array(Math.floor(x.length / f));
+      for (let i = 0, o = 0; o < out.length; o++, i += f) {
+        let v = 0; for (let k = 0; k < f; k++) v += x[i + k]; v /= f;
+        const a = v < 0 ? -v : v; if (a > pcm.peak) pcm.peak = a;
+        out[o] = Math.max(-32768, Math.min(32767, v * 32767));
+      }
+      pcm.chunks.push(out);
+    };
+    recLim.connect(tap); tap.connect(hush); hush.connect(ctx.destination);
     node = ctx.createScriptProcessor(BS, 2, 2);
     const buf = new Float32Array(BS * 2);
     node.onaudioprocess = e => {
@@ -1314,7 +1331,7 @@ function togglePlay(){
 }
 function onSongEnd(){
   updatePlay();
-  if (recorder) { stopRecording(false); return; }        // the review screen shows the score and continues the queue
+  if (rec.active) { stopRecording(false); return; }        // the review screen shows the score and continues the queue
   if (showScore()) return;
   continueQueue();
 }
@@ -1368,7 +1385,7 @@ async function micOn(){
   pre.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(mic.wet);
   pre.connect(conv); conv.connect(mic.revWet); mic.revWet.connect(mic.out);
   mic.wet.connect(mic.out);
-  mic.out.connect(recDest);
+  mic.out.connect(recMix);
   mic.monitor = ctx.createGain(); mic.out.connect(mic.monitor); mic.monitor.connect(ctx.destination);
   micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 2048; src.connect(micAnalyser);
   mic.src = src;
@@ -1565,6 +1582,76 @@ function buildEnvelope(){
   const le = e.map(v => Math.log(v + 1e-4)), on = new Float32Array(n);
   for (let k = 3; k < n - 3; k++) on[k] = Math.max(0, (le[k + 1] + le[k + 2]) - (le[k - 2] + le[k - 1])) * (e[k + 2] > vthr ? 1 : 0.2);
   venv = e; vons = on;
+  const so = Array.from(on).filter(v => v > 0).sort((a, b) => a - b); onMax = so[Math.floor(so.length * 0.98)] || 1;
+}
+let onMax = 1;
+// Exact timing for one lyric line, read from the singer's own voice track:
+// the line starts on the singer's first sound, and each word starts on a real sung attack.
+function lineTiming(i){
+  const L = lyr.lines, l = L[i];
+  if (l.tm) return l.tm;
+  const off = lyrOffset, F = t => (t + off) / EF;
+  let s = l.t;
+  if (vons) {
+    const kc = Math.round(F(l.t)); let bk = -1, bv = onMax * 0.12;
+    for (let d = -25; d <= 30; d++) { const v = (vons[kc + d] || 0) * (1 - Math.abs(d) / 45); if (v > bv) { bv = v; bk = kc + d; } }
+    const prevEnd = i > 0 && L[i - 1].text ? L[i - 1].t + 0.3 : -1e9;
+    if (bk >= 0) s = Math.max(prevEnd, bk * EF - off - 0.03);
+  }
+  const e = Math.max(s + 0.5, l.end || (l.end = lineEnd(i)));
+  const ws = l.ws || [], N = ws.length;
+  let cum = null, k0 = 0;
+  if (venv) {
+    k0 = Math.floor(F(s)); const k1 = Math.ceil(F(e)); cum = new Uint16Array(Math.max(2, k1 - k0 + 2));
+    let c = 0; for (let k = k0; k <= k1; k++) { if (venv[k] >= vthr) c++; cum[k - k0 + 1] = c; }
+  }
+  const tot = cum ? cum[cum.length - 1] : 0;
+  const atFrac = f => {            // time where the singer has sung this share of the line
+    if (!cum || tot < 6) return s + f * (e - s);
+    const want = f * tot; let k = 1; while (k < cum.length && cum[k] < want) k++;
+    return Math.min(e, s + (k - 1) * EF);
+  };
+  // sung attacks inside the line
+  const peaks = [];
+  if (vons) {
+    const a = Math.ceil(F(s + 0.08)), b = Math.floor(F(e - 0.08));
+    for (let k = a; k <= b; k++) {
+      const v = vons[k] || 0;
+      if (v < onMax * 0.08 || v < (vons[k - 1] || 0) || v < (vons[k + 1] || 0)) continue;
+      if (peaks.length && k - peaks[peaks.length - 1] < 5) { if (v > vons[peaks[peaks.length - 1]]) peaks[peaks.length - 1] = k; }
+      else peaks.push(k);
+    }
+  }
+  // match words to attacks in order (each attack used once; a word with no attack keeps its estimated spot)
+  const exp = ws.map((w, q) => q === 0 ? s : atFrac(w.a)), win = Math.max(0.3, (e - s) / Math.max(1, N) * 0.7), PEN = win;
+  const pt = peaks.map(k => k * EF - off - 0.02), P = pt.length, M = N - 1;
+  const cost = Array.from({ length: M + 1 }, () => new Float64Array(P + 1).fill(Infinity)), pick = Array.from({ length: M + 1 }, () => new Int16Array(P + 1).fill(-2));
+  if (M < 0) { l.tm = { s, e, w: [], cum, k0 }; return l.tm; }
+  for (let p = 0; p <= P; p++) cost[M][p] = 0;
+  for (let q = M - 1; q >= 0; q--) for (let p = P; p >= 0; p--) {
+    let best = PEN + cost[q + 1][p], bp = -1;
+    for (let r = p; r < P; r++) { const d = Math.abs(pt[r] - exp[q + 1]); if (d < win && pt[r] > s + 0.1) { const c = d + cost[q + 1][r + 1]; if (c < best) { best = c; bp = r; } } }
+    cost[q][p] = best; pick[q][p] = bp;
+  }
+  const words = [{ s }]; let p = 0, prev = s;
+  for (let q = 0; q < M; q++) {
+    const r = pick[q][p]; let t0 = r >= 0 ? pt[r] : exp[q + 1];
+    if (r >= 0) p = r + 1;
+    t0 = Math.max(t0, prev + 0.06); words.push({ s: t0 }); prev = t0;
+  }
+  for (let q = 0; q < N; q++) words[q].e = Math.max(words[q].s + 0.08, q + 1 < N ? words[q + 1].s : e);
+  l.tm = { s, e, w: words, cum, k0 };
+  return l.tm;
+}
+// how much of one word is sung at time t (follows the voice, pauses on held breaths)
+function wordFill(tm, r, t){
+  if (t <= r.s) return 0; if (t >= r.e) return 1;
+  const lin = (t - r.s) / (r.e - r.s);
+  if (!tm.cum) return lin;
+  const c = x => { const p = (x + lyrOffset) / EF - tm.k0 + 1, k = Math.max(0, Math.min(tm.cum.length - 2, Math.floor(p))); return tm.cum[k] + (tm.cum[k + 1] - tm.cum[k]) * Math.max(0, Math.min(1, p - k)); };
+  const a = c(r.s), b = c(r.e);
+  if (b - a < 3) return lin;
+  return Math.max(0, Math.min(1, 0.85 * (c(t) - a) / (b - a) + 0.15 * lin));
 }
 // Finds how far the lyrics are from the singer and fixes it (only if you haven't set the timing yourself).
 function autoSync(){
@@ -1581,26 +1668,13 @@ function autoSync(){
     toast(`Lyrics matched to the singer (${best > 0 ? '+' : ''}${best.toFixed(1)}s)`);
   }
 }
-function lineProgress(i, t, end){
-  const l = lyr.lines[i], lin = Math.max(0, Math.min(1, (t - l.t) / Math.max(0.4, end - l.t)));
-  if (!venv) return lin;
-  if (!l.vf) {
-    const k0 = Math.ceil((l.t + lyrOffset) / EF), k1 = Math.floor((end + lyrOffset) / EF), arr = new Uint16Array(Math.max(1, k1 - k0 + 1));
-    let c = 0; for (let k = k0; k <= k1; k++) { if (venv[k] >= vthr) c++; arr[k - k0] = c; }
-    l.vf = { k0, arr, tot: c };
-  }
-  const v = l.vf; if (v.tot < 6) return lin;
-  const x = (t + lyrOffset) / EF - v.k0, k = Math.floor(x);
-  if (k < 0) return 0; if (k >= v.arr.length - 1) return 1;
-  const c = v.arr[k] + (v.arr[k + 1] - v.arr[k]) * (x - k);
-  return 0.7 * (c / v.tot) + 0.3 * lin;
-}
 // When the line really ends: last moment the singer is heard before the next line.
 function lineEnd(i){
   const L = lyr.lines, t = L[i].t, next = i + 1 < L.length ? L[i + 1].t : t + 6;
   let end = next - 0.12;
   if (venv) {
     let k = Math.floor((next + lyrOffset) / EF) - 1; const k0 = Math.ceil((t + lyrOffset) / EF);
+    if (venv[k] >= vthr) { let m = k; while (m > k0 && k - m < 30 && venv[m] >= vthr) m--; if (venv[m] < vthr) k = m; }   // the next line may start a bit early
     while (k > k0 && venv[k] < vthr) k--;
     const ve = k * EF - lyrOffset + 0.12;
     if (ve > t + 0.5) end = Math.min(end, ve);
@@ -1655,10 +1729,31 @@ $('#scAgain').onclick = () => { closeScore(); seekTo(0); resetScore(); eng.playi
 
 // ================= recording =================
 // Flow: tap Record → (mic setup once) → 3-2-1 → song starts from the top and records → stop or song ends → review → save/share/discard
+const pcm = { on: false, chunks: [], peak: 0, f: 1 };
+function pcmWav(){
+  const sr = Math.round(ctx.sampleRate / pcm.f), n = pcm.chunks.reduce((a, c) => a + c.length, 0);
+  const buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf), s = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+  s(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); s(36, 'data'); dv.setUint32(40, n * 2, true);
+  let o = 44; for (const c of pcm.chunks) { new Int16Array(buf, o, c.length).set(c); o += c.length * 2; }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+// Use the small compressed file when it really has sound; otherwise use the backup copy.
+async function pickTake(mrBlob, secs){
+  if (!pcm.chunks.length) return mrBlob;
+  if (!mrBlob || !mrBlob.size) return pcmWav();
+  try {
+    const ab = await mrBlob.arrayBuffer();
+    const b = await new Promise((ok, no) => { const p = ctx.decodeAudioData(ab, ok, no); if (p && p.catch) p.catch(no); });
+    let pk = 0; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i += 7) { const a = Math.abs(d[i]); if (a > pk) pk = a; } }
+    if (pk > Math.max(0.003, pcm.peak * 0.15) && b.duration > secs * 0.7) return mrBlob;
+  } catch (e) {}
+  return pcmWav();
+}
+const rec = { active: false, stop: null };
 let recorder = null, recChunks = [], recBlobNew = null, recStart = 0, recCounting = false, recScore = null;
 async function startRecording(){
   if (!current || !filter) return toast('Start a song first');
-  if (!window.MediaRecorder) return toast('Recording is not supported on this browser');
   if (needSetup(startRecording)) return;
   if (!mic.stream && !(await micOn())) return;
   updateMicBtn();
@@ -1667,27 +1762,39 @@ async function startRecording(){
   recCounting = true; const box = $('#recCount');
   for (const n of ['3', '2', '1']) { box.textContent = n; box.className = 'show'; void box.offsetWidth; box.className = 'show tick'; await new Promise(r => setTimeout(r, 800)); if (!recCounting) { box.className = ''; return; } }
   box.className = ''; recCounting = false;
-  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  const type = window.MediaRecorder ? ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '' : '';
   recChunks = [];
-  try { recorder = new MediaRecorder(recDest.stream, type ? { mimeType: type } : undefined); }
-  catch (e) { return toast('Recording could not start (' + e.name + ')'); }
-  recorder.ondataavailable = e => e.data.size && recChunks.push(e.data);
-  recorder.onstop = () => {
-    const discard = recorder._discard; recorder = null; updateRecBtn();
-    if (discard || !recChunks.length) return;
-    recBlobNew = new Blob(recChunks, { type: recChunks[0].type || type || 'audio/mp4' });
+  pcm.chunks = []; pcm.peak = 0; pcm.f = ctx.sampleRate >= 44100 ? 2 : 1; pcm.on = true;
+  recorder = null;
+  try { if (window.MediaRecorder) { recorder = new MediaRecorder(recDest.stream, type ? { mimeType: type } : undefined); recorder.ondataavailable = e => e.data.size && recChunks.push(e.data); } }
+  catch (e) { recorder = null; }
+  rec.active = true; rec.stop = async discard => {
+    rec.active = false; pcm.on = false;
+    const secs = (performance.now() - recStart) / 1000;
+    let mr = null;
+    if (recorder && recorder.state !== 'inactive') {
+      mr = await new Promise(ok => { recorder.onstop = () => ok(recChunks.length ? new Blob(recChunks, { type: recChunks[0].type || type || 'audio/mp4' }) : null); recorder.stop(); });
+    }
+    recorder = null; updateRecBtn();
+    if (discard) { pcm.chunks = []; return; }
+    setLoading('Saving your take', 0.5);
+    recBlobNew = await pickTake(mr, secs);
+    pcm.chunks = [];
+    setLoading(null);
     recBlobNew._song = current ? titleOf(current) : 'Karaoke';
-    recBlobNew._secs = (performance.now() - recStart) / 1000;
+    recBlobNew._secs = secs;
     openReview();
   };
-  recorder.start(1000); recStart = performance.now();
+  if (recorder) recorder.start(1000);
+  recStart = performance.now();
   eng.playing = true; updatePlay(); updateRecBtn();
 }
 function stopRecording(discard){
   if (recCounting) { recCounting = false; $('#recCount').className = ''; return; }
-  if (recorder && recorder.state !== 'inactive') { recScore = finalScore(); recorder._discard = discard; recorder.stop(); if (!discard) { eng.playing = false; updatePlay(); } }
+  if (rec.active) { recScore = finalScore(); if (!discard) { eng.playing = false; updatePlay(); } rec.stop(discard); }
 }
 function openReview(){
+  if (mic.stream) { micOff(); updateMicBtn(); }
   const s = current, d = new Date();
   $('#rvCover').innerHTML = s ? songCover(s, '') : ''; hydrate($('#rvCover'));
   $('#rvTitle').textContent = recScore != null ? praise(recScore) : 'Nice take!';
@@ -1769,7 +1876,8 @@ function updateLyrics(t){
   t -= lyrOffset;
   const L = lyr.lines;
   let i = -1;
-  for (let k = 0; k < L.length; k++) { if (L[k].t <= t) i = k; else break; }
+  const LEAD = 0.04;               // colour lands right as the word is heard
+  for (let k = 0; k < L.length; k++) { const st = L[k].text ? Math.min(L[k].t, lineTiming(k).s) : L[k].t; if (st <= t + LEAD) i = k; else if (L[k].t > t + 1) break; }
   const box = $('#lyr');
   const end = i >= 0 && L[i].text ? (L[i].end || (L[i].end = lineEnd(i))) : 0;
   const singing = i >= 0 && L[i].text && t < end + 0.3;
@@ -1786,13 +1894,13 @@ function updateLyrics(t){
   }
   // word-by-word fill (moves while the singer is singing, waits during their breaths)
   if (i >= 0 && L[i].ws && L[i].text) {
-    const p = lineProgress(i, t, end);
-    for (const w of L[i].ws) {
-      const pw = Math.max(0, Math.min(1, (p - w.a) / Math.max(0.0001, w.b - w.a)));
+    const tm = lineTiming(i);
+    L[i].ws.forEach((w, q) => {
+      const pw = wordFill(tm, tm.w[q], t + LEAD);
       const stt = pw >= 1 ? 2 : pw > 0 ? 1 : 0;
       if (stt !== w.st) { w.st = stt; w.el.className = 'w' + (stt === 1 ? ' lit' : stt === 2 ? ' done' : ''); if (stt !== 1) w.el.style.removeProperty('--p'); }
       if (stt === 1) w.el.style.setProperty('--p', (pw * 100).toFixed(1) + '%');
-    }
+    });
   }
   box.classList.toggle('singing', !!singing);
   // videoke countdown dots before a line that comes after a long pause
@@ -1868,7 +1976,7 @@ function updateSoundSum(){
   $('#soundSum').textContent = [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${Math.round(songPref('tempo', 1) * 100)}%`, cfg.duet ? 'Duet on' : `Guide ${Math.round(eng.guide * 100)}%`, `Mic ${(cfg.fx || 'studio').replace(/^./, c => c.toUpperCase())}`].join(' · ');
 }
 function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; }
-function updateRecBtn(){ const on = !!recorder; $('#stage').classList.toggle('recording', on); $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop' : 'Record'; }
+function updateRecBtn(){ const on = rec.active; $('#stage').classList.toggle('recording', on); $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop' : 'Record'; }
 function updateUpNext(){ $('#miniNext').hidden = !reserve.length; $('#upNext').textContent = reserve.length ? `Up next: ${titleOf(reserve[0])}${reserve.length > 1 ? ` (+${reserve.length - 1} more)` : ''}` : ''; if (nav.view === 'home') render(); }
 
 let seeking = false, lvl = 0;
@@ -1894,7 +2002,7 @@ function tick(){
     if (!seeking) { $('#seek').max = eng.dur || 100; $('#seek').value = t; }
     $('#tCur').textContent = fmt(t); $('#tDur').textContent = fmt(eng.dur);
     $('#mini').style.setProperty('--mp', eng.dur ? (t / eng.dur * 100) + '%' : '0%');
-    $('#recChip').textContent = recorder ? '● REC ' + fmt((performance.now() - recStart) / 1000) : '';
+    $('#recChip').textContent = rec.active ? '● REC ' + fmt((performance.now() - recStart) / 1000) : '';
     updateLyrics(t);
     if ($('#stage').classList.contains('show')) { drawLane(); micLevel(); if (eng.playing) musicGlow(t); }
   }
@@ -1978,7 +2086,7 @@ document.querySelectorAll('#micSetup .choice').forEach(b => b.onclick = () => {
   const n = afterSetup; afterSetup = null; if (n) n();
 });
 async function toggleMic(){
-  if (mic.stream) { if (recorder) return toast('Stop the recording first'); micOff(); updateMicBtn(); return; }
+  if (mic.stream) { if (rec.active) return toast('Stop the recording first'); micOff(); updateMicBtn(); return; }
   if (needSetup(toggleMic)) return;
   await micOn(); updateMicBtn();
 }
@@ -1988,7 +2096,7 @@ $('#monTog').onchange = () => {
   if (cfg.monitor) toast('Use earphones, or the phone will whistle');
   applyMicSettings();
 };
-$('#recBtn').onclick = () => recorder ? stopRecording(false) : startRecording();
+$('#recBtn').onclick = () => rec.active ? stopRecording(false) : startRecording();
 $('#favBtn').onclick = () => {
   if (!current) return;
   if (favs.has(current.id)) { favs.delete(current.id); toast('Removed from favorites'); } else { favs.add(current.id); toast('Added to favorites'); }
@@ -2031,7 +2139,7 @@ $('#lyrBtn').onclick = () => {
   updatePads(); $('#lyrSheet').classList.add('show');
 };
 $('#lyrClose').onclick = () => $('#lyrSheet').classList.remove('show');
-function setOffset(o, manual){ o = Math.round(o * 10) / 10; setSongPref('offset', o); if (manual) setSongPref('offsetSet', true); lyrOffset = o; lyr.lines.forEach(l => { delete l.end; delete l.vf; }); lastLine = -2; updatePads(); }
+function setOffset(o, manual){ o = Math.round(o * 10) / 10; setSongPref('offset', o); if (manual) setSongPref('offsetSet', true); lyrOffset = o; lyr.lines.forEach(l => { delete l.end; delete l.vf; delete l.tm; }); lastLine = -2; updatePads(); }
 function changeOffset(d){ setOffset(songPref('offset', 0) + d, true); }
 $('#offDn').onclick = () => changeOffset(-0.5); $('#offUp').onclick = () => changeOffset(0.5);
 // Tap along: tap "Now" when the singer starts the shown line
@@ -2165,7 +2273,7 @@ updatePads(); applyMicSettings(); updateUpNext(); netState();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (!cfg.token) openSignin(); else sync(true);
-window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch };
+window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime() };
 </script>
 </body>
 </html>
