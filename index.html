@@ -784,7 +784,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2348';
+const APP_VERSION = 'v26.12.13-0028';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1162,7 +1162,7 @@ async function shareBlob(blob, name){
 
 // ================= audio engine =================
 const BS = 4096;
-let ctx, master, recDest, recMix, node, filter, st, micAnalyser, comp, musicGain;
+let ctx, master, recDest, recMix, recMusic, node, filter, st, micAnalyser, comp, musicGain;
 const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, playing: false, t: 0, dur: 0, sr: 44100 };
 let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 // Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
@@ -1187,7 +1187,9 @@ function ensureCtx(){
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
     musicGain = ctx.createGain(); musicGain.connect(comp); comp.connect(master); master.connect(ctx.destination);
     recDest = ctx.createMediaStreamDestination();
-    recMix = ctx.createGain(); recMix.gain.value = 0.8; master.connect(recMix);
+    recMix = ctx.createGain(); recMix.gain.value = 0.9;
+    // the recording gets its own balance: music a bit lower, your voice brought forward
+    recMusic = ctx.createGain(); recMusic.gain.value = 0.5; recMusic.connect(recMix);
     const recLim = ctx.createDynamicsCompressor(); recLim.threshold.value = -6; recLim.knee.value = 0; recLim.ratio.value = 20; recLim.attack.value = 0.002; recLim.release.value = 0.15;
     recMix.connect(recLim); recLim.connect(recDest);      // keeps loud singing from cracking in the recording
     // backup recorder: copies the exact sound you hear + your voice, so a take is never silent
@@ -1216,7 +1218,7 @@ function ensureCtx(){
       if (n) { anchors.push({ pt: e.playbackTime, t0, tempo: st.tempo, n }); if (anchors.length > 12) anchors.shift(); }
       if (n === 0) { eng.playing = false; setTimeout(onSongEnd, 0); }
     };
-    node.connect(musicGain);
+    node.connect(musicGain); node.connect(recMusic);
   }
   if (ctx.state !== 'running') ctx.resume();
   setSession(mic.stream || micStarting ? 'play-and-record' : 'playback');
@@ -1385,7 +1387,10 @@ async function micOn(){
   pre.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(mic.wet);
   pre.connect(conv); conv.connect(mic.revWet); mic.revWet.connect(mic.out);
   mic.wet.connect(mic.out);
-  mic.out.connect(recMix);
+  // your voice in the recording: evened out and lifted so it sits on top of the music
+  const vComp = ctx.createDynamicsCompressor(); vComp.threshold.value = -32; vComp.knee.value = 10; vComp.ratio.value = 3; vComp.attack.value = 0.003; vComp.release.value = 0.25;
+  mic.recV = ctx.createGain(); mic.recV.gain.value = 1.5;
+  mic.out.connect(vComp); vComp.connect(mic.recV); mic.recV.connect(recMix);
   mic.monitor = ctx.createGain(); mic.out.connect(mic.monitor); mic.monitor.connect(ctx.destination);
   micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 2048; src.connect(micAnalyser);
   mic.src = src;
@@ -1404,7 +1409,7 @@ function showMicHelp(kind){
 }
 function micOff(){
   if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
-  try { mic.src && mic.src.disconnect(); mic.out && mic.out.disconnect(); } catch (e) {}
+  try { mic.src && mic.src.disconnect(); mic.out && mic.out.disconnect(); mic.recV && mic.recV.disconnect(); } catch (e) {}
   mic.stream = null; micAnalyser = null;
   setSession('playback'); applyMicSettings();
   updateLane();
@@ -2273,7 +2278,7 @@ updatePads(); applyMicSettings(); updateUpNext(); netState();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (!cfg.token) openSignin(); else sync(true);
-window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime() };
+window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), bus: () => ({ recMusic, recV: mic.recV, ctx }) };
 </script>
 </body>
 </html>
