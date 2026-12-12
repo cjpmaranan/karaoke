@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -469,6 +469,33 @@ html,body{height:100%}
 #stage > #soundPanel,#stage > #soundScrim{position:absolute}
 @media (min-width:900px){#stage > #soundPanel{position:relative}}
 #stage{overflow:hidden}
+/* ====== v6: no accidental zoom, recording flow, mic setup ====== */
+html,body,button,a,input,label{touch-action:manipulation}
+#recCount{position:absolute;inset:0;z-index:7;display:none;place-items:center;pointer-events:none;font-family:var(--disp);font-weight:800;font-stretch:80%;font-size:160px;color:var(--wipe);text-shadow:0 10px 50px #000a;background:#060a1c88}
+#stage > #recCount{position:absolute}
+#recCount.show{display:grid}
+#recCount.tick{animation:tick .8s var(--ease)}
+@keyframes tick{0%{transform:scale(1.5);opacity:0}25%{transform:scale(1);opacity:1}80%{opacity:1}100%{opacity:.2;transform:scale(.9)}}
+.chip.recchip{background:var(--hot);color:#fff;font-variant-numeric:tabular-nums}
+#stage.recording #stageGlow{background:radial-gradient(70% 45% at 50% 42%,#ff5a4e55,transparent 70%)}
+.recbox{display:flex;flex-direction:column;align-items:stretch;text-align:center;max-width:440px;width:100%;margin:0 auto}
+#rvCover{align-self:center}#rvCover .cov{width:120px;height:120px;border-radius:18px}#rvCover .cov span{font-size:100px}
+.recbox h2{margin:14px 0 4px}
+.rvscore{display:flex;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 4px}
+.rvscore b{font-family:var(--disp);font-weight:800;font-size:56px;color:var(--wipe);line-height:1}
+.rvscore span{color:var(--wipe);letter-spacing:3px}
+.rvscore:empty{display:none}
+#recAudio{width:100%;margin:14px 0 4px}
+.recbox label.f{text-align:left}
+.actions.two .pill{flex:1}
+#recSheet.saved .recbox > .actions{display:none}
+.rvdone{margin-top:16px;padding:16px;border-radius:var(--r2);background:#57e3a514;border:1px solid #57e3a540}
+.okmark{width:44px;height:44px;border-radius:50%;background:var(--ok);color:var(--bg);display:grid;place-items:center;font-size:24px;font-weight:800;margin:0 auto 8px}
+.choice{display:block;width:100%;text-align:left;padding:16px;margin-top:12px;border-radius:var(--r2);background:var(--s1);border:1px solid var(--line2)}
+.choice b{display:block;font-size:17px;margin-bottom:4px}
+.choice span{color:var(--mut);font-size:14px;line-height:1.45}
+#micSetup{z-index:44}
+#laneWrap{transition:opacity .3s}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -535,7 +562,7 @@ html,body{height:100%}
     <div class="t">
       <h2 class="name" id="stTitle"></h2>
       <div class="sub name" id="stSub"></div>
-      <div class="chips"><span class="chip" id="stChip"></span><span class="chip best" id="stBest"></span></div>
+      <div class="chips"><span class="chip" id="stChip"></span><span class="chip best" id="stBest"></span><span class="chip recchip" id="recChip"></span></div>
     </div>
     <button class="ctl" id="favBtn" title="Favorite" aria-label="Add to favorites" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button>
     <button class="ctl" id="tvBtn" title="TV mode" aria-label="TV mode"><svg class="i" aria-hidden="true"><use href="#i-tv"/></svg></button>
@@ -567,6 +594,7 @@ html,body{height:100%}
     </div>
     <div class="upnext" id="upNext"></div>
   </div>
+  <div id="recCount" aria-live="assertive"></div>
   <div id="soundScrim"></div>
   <div id="soundPanel" role="dialog" aria-label="Sound">
     <div class="sphead"><b>Sound</b><span class="sum" id="soundSum"></span><button class="sheetx" id="soundClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -581,6 +609,7 @@ html,body{height:100%}
         <input type="range" id="echo" min="0" max="100" value="30" aria-label="Mic echo"></div>
       <div class="ctlpad wide"><div class="lbl">Mic sound</div><div class="seg" id="micFx">
         <button data-fx="clean">Clean</button><button data-fx="studio">Studio</button><button data-fx="hall">Hall</button><button data-fx="stadium">Stadium</button></div></div>
+      <label class="ctlpad tog wide"><span><b>Hear my voice</b><small>Only with earphones. On the phone speaker it causes whistling.</small></span><input type="checkbox" id="monTog"></label>
       <label class="ctlpad tog"><span><b>Pitch guide</b><small>See the melody and your voice</small></span><input type="checkbox" id="laneTog"></label>
       <label class="ctlpad tog"><span><b>Duet</b><small>You and the singer take turns</small></span><input type="checkbox" id="duetTog"></label>
     </div>
@@ -667,14 +696,36 @@ html,body{height:100%}
   <div class="note"><b>AI</b> songs use the clean instrumental from the Colab notebook. <b>Basic</b> songs remove the voice on this device, so some singing may remain. Scores, the pitch guide and duet need AI songs.</div>
 </div>
 
-<!-- Recording done -->
+<!-- Recording review -->
 <div class="sheet pad" id="recSheet">
   <button class="sheetx" id="recClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
-  <h2 style="margin:0">Your recording</h2>
-  <audio id="recAudio" controls playsinline style="width:100%;margin:16px 0"></audio>
-  <div class="actions"><button class="pill" id="recSave">Save to Drive</button></div>
-  <div class="actions"><button class="pill alt" id="recShare">Share or save to phone</button></div>
-  <div class="actions"><button class="pill alt" id="recDiscard">Discard</button></div>
+  <div class="recbox">
+    <div id="rvCover"></div>
+    <h2 id="rvTitle">Nice take!</h2>
+    <div class="sub wrap" id="rvInfo"></div>
+    <div class="rvscore" id="rvScore"></div>
+    <audio id="recAudio" controls playsinline></audio>
+    <label class="f" for="recName">Name</label>
+    <input class="inp" id="recName" autocomplete="off">
+    <div class="actions"><button class="pill" id="recSave">Save to Drive</button></div>
+    <div class="actions two"><button class="pill alt" id="recShare">Share</button><button class="pill alt" id="recDiscard">Discard</button></div>
+    <div class="rvdone" id="rvDone" hidden>
+      <div class="okmark">✓</div><b>Saved to your Recordings</b>
+      <div class="actions two"><button class="pill alt" id="rvOpen">Open Recordings</button><button class="pill" id="rvNext">Done</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Mic setup -->
+<div class="sheet pad" id="micSetup">
+  <div class="signbox">
+    <div class="helpicon"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg></div>
+    <h2>How are you listening?</h2>
+    <div class="note left">This stops whistling (feedback) and sets the best sound.</div>
+    <button class="choice" data-out="ear"><b>Earphones or headphones</b><span>You also hear your own voice with the effect. Best karaoke sound.</span></button>
+    <button class="choice" data-out="spk"><b>Phone speaker or Bluetooth speaker</b><span>Your voice is not played back, so there is no whistling. It is still recorded and scored.</span></button>
+    <div class="note">You can change this anytime in Sound.</div>
+  </div>
 </div>
 
 <!-- Microphone help -->
@@ -692,7 +743,7 @@ html,body{height:100%}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2250';
+const APP_VERSION = 'v26.12.12-2310';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1062,7 +1113,7 @@ async function shareBlob(blob, name){
 
 // ================= audio engine =================
 const BS = 4096;
-let ctx, master, recDest, node, filter, st, micAnalyser;
+let ctx, master, recDest, node, filter, st, micAnalyser, comp, musicGain;
 const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, playing: false, t: 0, dur: 0, sr: 44100 };
 let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 // Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
@@ -1083,7 +1134,9 @@ function songTime(){
 function ensureCtx(){
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain(); master.connect(ctx.destination);
+    master = ctx.createGain();
+    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
+    musicGain = ctx.createGain(); musicGain.connect(comp); comp.connect(master); master.connect(ctx.destination);
     recDest = ctx.createMediaStreamDestination(); master.connect(recDest);
     node = ctx.createScriptProcessor(BS, 2, 2);
     const buf = new Float32Array(BS * 2);
@@ -1098,7 +1151,7 @@ function ensureCtx(){
       if (n) { anchors.push({ pt: e.playbackTime, t0, tempo: st.tempo, n }); if (anchors.length > 12) anchors.shift(); }
       if (n === 0) { eng.playing = false; setTimeout(onSongEnd, 0); }
     };
-    node.connect(master);
+    node.connect(musicGain);
   }
   if (ctx.state !== 'running') ctx.resume();
   setSession(mic.stream || micStarting ? 'play-and-record' : 'playback');
@@ -1212,7 +1265,8 @@ function togglePlay(){
   if (eng.playing) { const pl = $('#recPlayer'); if (!pl.paused) { pl.pause(); recPlaying = null; if (nav.view === 'recs') render(); } }
 }
 function onSongEnd(){
-  updatePlay(); stopRecording(false);
+  updatePlay();
+  if (recorder) { stopRecording(false); return; }        // the review screen shows the score and continues the queue
   if (showScore()) return;
   continueQueue();
 }
@@ -1270,7 +1324,7 @@ async function micOn(){
   mic.monitor = ctx.createGain(); mic.out.connect(mic.monitor); mic.monitor.connect(ctx.destination);
   micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 2048; src.connect(micAnalyser);
   mic.src = src;
-  applyMicSettings(); updateLane();
+  applyMicSettings(); updateLane(); resetScore();
   return true;
 }
 function showMicHelp(kind){
@@ -1287,13 +1341,15 @@ function micOff(){
   if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
   try { mic.src && mic.src.disconnect(); mic.out && mic.out.disconnect(); } catch (e) {}
   mic.stream = null; micAnalyser = null;
-  setSession('playback');
+  setSession('playback'); applyMicSettings();
   updateLane();
 }
 const FX = { clean: { d: 0.08, fb: 0, rev: 0.4, rw: 0.15, ew: 0 }, studio: { d: 0.12, fb: 0.18, rev: 1.2, rw: 0.55, ew: 0.35 },
              hall: { d: 0.2, fb: 0.3, rev: 2.4, rw: 0.85, ew: 0.6 }, stadium: { d: 0.33, fb: 0.42, rev: 3.6, rw: 1.0, ew: 0.9 } };
 function applyMicSettings(){
   const echo = +$('#echo').value / 100, f = FX[cfg.fx] || FX.studio;
+  if (musicGain) musicGain.gain.setTargetAtTime(mic.stream ? 1.7 : 1, ctx.currentTime, 0.05);   // makes up for iOS lowering the music while the mic is on
+  $('#monTog').checked = !!cfg.monitor;
   if (mic.delay) {
     mic.delay.delayTime.value = f.d; mic.fb.gain.value = f.fb;
     if (mic.revLen !== f.rev) { mic.conv.buffer = makeImpulse(f.rev, 3); mic.revLen = f.rev; }
@@ -1393,40 +1449,52 @@ function finalScore(){
 // pitch guide drawing
 const lane = $('#lane'), lctx = lane.getContext('2d');
 function midi(f){ return 69 + 12 * Math.log2(f / 440); }
+// Melody as clean note bars: smoothed, rounded to the nearest note, short blips dropped
+function refNote(k){
+  const v = [];
+  for (let d = -2; d <= 2; d++) { const f = refPitch[k + d]; if (f > 0) v.push(midi(f)); }
+  if (v.length < 3) return 0;
+  v.sort((a, b) => a - b); return Math.round(v[v.length >> 1]);
+}
 function drawLane(){
   if (!$('#laneWrap').classList.contains('show')) return;
   const dpr = window.devicePixelRatio || 1, W = lane.clientWidth, H = lane.clientHeight;
   if (lane.width !== Math.round(W * dpr)) { lane.width = Math.round(W * dpr); lane.height = Math.round(H * dpr); }
   lctx.setTransform(dpr, 0, 0, dpr, 0, 0); lctx.clearRect(0, 0, W, H);
-  const t = songTime(), past = 4, ahead = 2.5, px = W / (past + ahead), x0 = past * px;
-  // pitch range from the melody around now
-  let lo = 200, hi = 0;
-  for (let s = t - past; s <= t + ahead; s += FRAME) { const k = Math.round(s / FRAME); const f = refPitch[k]; if (f > 0) { const m = midi(f); lo = Math.min(lo, m); hi = Math.max(hi, m); } }
-  if (hi === 0) { lo = 52; hi = 72; }
-  const mid = (lo + hi) / 2, span = Math.max(14, hi - lo + 6);
-  const y = m => H - 8 - ((m - (mid - span / 2)) / span) * (H - 16);
-  // melody
-  lctx.lineCap = 'round'; lctx.lineWidth = 6; lctx.strokeStyle = '#ffc93c';
-  lctx.beginPath(); let pen = false;
-  for (let s = t - past; s <= t + ahead; s += FRAME) {
-    const k = Math.round(s / FRAME); const f = refPitch[k];
-    if (f > 0) { const xx = x0 + (s - t) * px, yy = y(midi(f)); pen ? lctx.lineTo(xx, yy) : lctx.moveTo(xx, yy); pen = true; } else pen = false;
+  const t = songTime(), past = 3, ahead = 3, px = W / (past + ahead), x0 = past * px;
+  const k0 = Math.floor((t - past) / FRAME), k1 = Math.ceil((t + ahead) / FRAME);
+  const notes = []; let cur = null;
+  for (let k = k0; k <= k1; k++) {
+    const n = k >= 0 ? refNote(k) : 0;
+    if (n && cur && Math.abs(n - cur.n) <= 0) { cur.e = k; continue; }
+    if (cur && cur.e - cur.s >= 2) notes.push(cur);
+    cur = n ? { n, s: k, e: k } : null;
   }
-  lctx.globalAlpha = 0.85; lctx.stroke(); lctx.globalAlpha = 1;
-  // your voice (folded to the nearest octave of the melody)
+  if (cur && cur.e - cur.s >= 2) notes.push(cur);
+  let lo = 200, hi = 0; for (const q of notes) { lo = Math.min(lo, q.n); hi = Math.max(hi, q.n); }
+  if (!notes.length) { lo = 55; hi = 69; }
+  const mid = (lo + hi) / 2, span = Math.max(12, hi - lo + 4), rowH = (H - 16) / span;
+  const y = m => H - 8 - ((m - (mid - span / 2)) / span) * (H - 16);
+  for (const q of notes) {
+    const xa = x0 + (q.s * FRAME - t) * px, xb = x0 + ((q.e + 1) * FRAME - t) * px, yy = y(q.n) - rowH / 2;
+    const now = q.s * FRAME <= t && (q.e + 1) * FRAME >= t;
+    lctx.fillStyle = now ? '#ffc93c' : xb < x0 ? '#ffc93c55' : '#ffc93caa';
+    const h = Math.max(5, Math.min(9, rowH)), r = h / 2;
+    lctx.beginPath(); lctx.roundRect ? lctx.roundRect(xa, y(q.n) - r, Math.max(h, xb - xa - 2), h, r) : lctx.rect(xa, y(q.n) - r, Math.max(h, xb - xa - 2), h); lctx.fill();
+  }
   for (const h of hist) {
     if (!h.me) continue;
     let m = midi(h.me); const r = h.ref ? midi(h.ref) : mid;
     while (m - r > 6) m -= 12; while (r - m > 6) m += 12;
-    lctx.fillStyle = h.hit ? '#57e3a5' : '#f6f1e3';
-    lctx.beginPath(); lctx.arc(x0 + (h.t - t) * px, y(m), 3.2, 0, Math.PI * 2); lctx.fill();
+    lctx.fillStyle = h.hit ? '#57e3a5' : '#f6f1e3cc';
+    lctx.beginPath(); lctx.arc(x0 + (h.t - t) * px, y(m), 3, 0, Math.PI * 2); lctx.fill();
   }
-  lctx.fillStyle = '#ffffff55'; lctx.fillRect(x0 - 1, 4, 2, H - 8);
+  lctx.fillStyle = '#ffffff66'; lctx.fillRect(x0 - 1, 4, 2, H - 8);
 }
 function updateLane(){
-  const on = cfg.lane && eng.mode === 'ai' && !!filter;
+  const on = cfg.lane && eng.mode === 'ai' && !!filter && !!mic.stream;
   $('#laneWrap').classList.toggle('show', on);
-  $('#laneHint').textContent = on && !mic.stream ? 'Turn on the mic to see your voice and get a score' : '';
+  $('#laneHint').textContent = '';
   $('#stage').classList.toggle('haslane', on);
 }
 
@@ -1538,31 +1606,53 @@ $('#scNext').onclick = () => { closeScore(); continueQueue(); };
 $('#scAgain').onclick = () => { closeScore(); seekTo(0); resetScore(); eng.playing = true; updatePlay(); };
 
 // ================= recording =================
-let recorder = null, recChunks = [], recBlobNew = null;
+// Flow: tap Record → (mic setup once) → 3-2-1 → song starts from the top and records → stop or song ends → review → save/share/discard
+let recorder = null, recChunks = [], recBlobNew = null, recStart = 0, recCounting = false, recScore = null;
 async function startRecording(){
   if (!current || !filter) return toast('Start a song first');
-  if (!window.MediaRecorder) return toast('Recording is not supported on this device');
+  if (!window.MediaRecorder) return toast('Recording is not supported on this browser');
+  if (needSetup(startRecording)) return;
   if (!mic.stream && !(await micOn())) return;
   updateMicBtn();
+  // countdown, then sing from the beginning
+  eng.playing = false; updatePlay(); seekTo(0); resetScore(); soundPanel(false);
+  recCounting = true; const box = $('#recCount');
+  for (const n of ['3', '2', '1']) { box.textContent = n; box.className = 'show'; void box.offsetWidth; box.className = 'show tick'; await new Promise(r => setTimeout(r, 800)); if (!recCounting) { box.className = ''; return; } }
+  box.className = ''; recCounting = false;
   const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
   recChunks = [];
-  recorder = new MediaRecorder(recDest.stream, type ? { mimeType: type } : undefined);
+  try { recorder = new MediaRecorder(recDest.stream, type ? { mimeType: type } : undefined); }
+  catch (e) { return toast('Recording could not start (' + e.name + ')'); }
   recorder.ondataavailable = e => e.data.size && recChunks.push(e.data);
   recorder.onstop = () => {
     const discard = recorder._discard; recorder = null; updateRecBtn();
     if (discard || !recChunks.length) return;
     recBlobNew = new Blob(recChunks, { type: recChunks[0].type || type || 'audio/mp4' });
     recBlobNew._song = current ? titleOf(current) : 'Karaoke';
-    $('#recAudio').src = URL.createObjectURL(recBlobNew);
-    $('#recSheet').classList.add('show');
+    recBlobNew._secs = (performance.now() - recStart) / 1000;
+    openReview();
   };
-  recorder.start(1000);
-  if (!eng.playing) { seekTo(0); resetScore(); eng.playing = true; updatePlay(); }
-  updateRecBtn(); toast('Recording. Sing your heart out!');
+  recorder.start(1000); recStart = performance.now();
+  eng.playing = true; updatePlay(); updateRecBtn();
 }
 function stopRecording(discard){
-  if (recorder && recorder.state !== 'inactive') { recorder._discard = discard; recorder.stop(); }
+  if (recCounting) { recCounting = false; $('#recCount').className = ''; return; }
+  if (recorder && recorder.state !== 'inactive') { recScore = finalScore(); recorder._discard = discard; recorder.stop(); if (!discard) { eng.playing = false; updatePlay(); } }
 }
+function openReview(){
+  const s = current, d = new Date();
+  $('#rvCover').innerHTML = s ? songCover(s, '') : ''; hydrate($('#rvCover'));
+  $('#rvTitle').textContent = recScore != null ? praise(recScore) : 'Nice take!';
+  $('#rvInfo').textContent = `${recBlobNew._song} · ${fmt(recBlobNew._secs)} · ${(recBlobNew.size / 1048576).toFixed(1)} MB`;
+  $('#rvScore').innerHTML = recScore != null ? `<b>${recScore}</b><span>${stars(recScore)}</span>` : '';
+  if (recScore != null && current) { const key = 'best:' + current.id; if (recScore > LS.get(key, 0)) LS.set(key, recScore); updateBest(); if (recScore >= 70) applause(recScore >= 90 ? 1 : 0.6); }
+  $('#recName').value = `${recBlobNew._song} - ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
+  $('#recAudio').src = URL.createObjectURL(recBlobNew);
+  $('#rvDone').hidden = true; $('#recSave').disabled = false; $('#recSave').textContent = 'Save to Drive';
+  $('#recSheet').classList.remove('saved'); $('#recDiscard').textContent = 'Discard';
+  $('#recSheet').classList.add('show');
+}
+function closeReview(){ $('#recSheet').classList.remove('show'); $('#recAudio').pause(); recBlobNew = null; recScore = null; continueQueue(); }
 
 // ================= lyrics =================
 let lyr = { lines: [], synced: false, source: '' }, lastLine = -2, lyrOffset = 0, duetGain = 0;
@@ -1730,7 +1820,7 @@ function updateSoundSum(){
   $('#soundSum').textContent = [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${Math.round(songPref('tempo', 1) * 100)}%`, cfg.duet ? 'Duet on' : `Guide ${Math.round(eng.guide * 100)}%`, `Mic ${(cfg.fx || 'studio').replace(/^./, c => c.toUpperCase())}`].join(' · ');
 }
 function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; }
-function updateRecBtn(){ const on = !!recorder; $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop recording' : 'Record'; }
+function updateRecBtn(){ const on = !!recorder; $('#stage').classList.toggle('recording', on); $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop' : 'Record'; }
 function updateUpNext(){ $('#upNext').textContent = reserve.length ? `Up next: ${titleOf(reserve[0])}${reserve.length > 1 ? ` (+${reserve.length - 1} more)` : ''}` : ''; if (nav.view === 'home') render(); }
 
 let seeking = false, lvl = 0;
@@ -1756,6 +1846,7 @@ function tick(){
     if (!seeking) { $('#seek').max = eng.dur || 100; $('#seek').value = t; }
     $('#tCur').textContent = fmt(t); $('#tDur').textContent = fmt(eng.dur);
     $('#mini').style.setProperty('--mp', eng.dur ? (t / eng.dur * 100) + '%' : '0%');
+    $('#recChip').textContent = recorder ? '● REC ' + fmt((performance.now() - recStart) / 1000) : '';
     updateLyrics(t);
     if ($('#stage').classList.contains('show')) { drawLane(); micLevel(); if (eng.playing) musicGlow(t); }
   }
@@ -1822,7 +1913,24 @@ $('#duetTog').onchange = () => {
   if (cfg.duet && !lyr.synced) toast('Duet works best with synced lyrics');
   drawLyrics(); updateSoundSum();
 };
-$('#micBtn').onclick = async () => { if (mic.stream) { if (recorder) stopRecording(false); micOff(); } else await micOn(); updateMicBtn(); };
+let afterSetup = null;
+function needSetup(next){ if (LS.get('outMode', '')) return false; afterSetup = next; $('#micSetup').classList.add('show'); return true; }
+document.querySelectorAll('#micSetup .choice').forEach(b => b.onclick = () => {
+  const ear = b.dataset.out === 'ear'; LS.set('outMode', b.dataset.out); cfg.monitor = ear; LS.set('monitor', ear);
+  $('#micSetup').classList.remove('show'); applyMicSettings();
+  const n = afterSetup; afterSetup = null; if (n) n();
+});
+async function toggleMic(){
+  if (mic.stream) { if (recorder) return toast('Stop the recording first'); micOff(); updateMicBtn(); return; }
+  if (needSetup(toggleMic)) return;
+  await micOn(); updateMicBtn();
+}
+$('#micBtn').onclick = toggleMic;
+$('#monTog').onchange = () => {
+  cfg.monitor = $('#monTog').checked; LS.set('monitor', cfg.monitor); LS.set('outMode', cfg.monitor ? 'ear' : 'spk');
+  if (cfg.monitor) toast('Use earphones, or the phone will whistle');
+  applyMicSettings();
+};
 $('#recBtn').onclick = () => recorder ? stopRecording(false) : startRecording();
 $('#favBtn').onclick = () => {
   if (!current) return;
@@ -1831,16 +1939,31 @@ $('#favBtn').onclick = () => {
 };
 
 // recording sheet
-$('#recClose').onclick = $('#recDiscard').onclick = () => { $('#recSheet').classList.remove('show'); $('#recAudio').pause(); recBlobNew = null; };
+$('#recClose').onclick = () => {
+  if (recBlobNew && !$('#recSheet').classList.contains('saved') && !confirmDiscard()) return;
+  closeReview();
+};
+let discardArmed = false;
+function confirmDiscard(){
+  if (discardArmed) { discardArmed = false; return true; }
+  discardArmed = true; $('#recDiscard').textContent = 'Tap again to discard'; toast('Not saved yet. Tap again to discard it.');
+  setTimeout(() => { discardArmed = false; $('#recDiscard').textContent = 'Discard'; }, 3000);
+  return false;
+}
+$('#recDiscard').onclick = () => { if (confirmDiscard()) closeReview(); };
+$('#rvNext').onclick = () => closeReview();
+$('#rvOpen').onclick = () => { closeReview(); closeStage(); setTab('recs'); };
 $('#recSave').onclick = async () => {
   if (!recBlobNew) return;
-  if (!online()) return toast("You're offline. Use Share or save to phone");
-  $('#recSave').textContent = 'Saving…';
-  try { await apiPost({ action: 'saveRecording', name: recBlobNew._song, type: recBlobNew.type, data: await blobToB64(recBlobNew) }); toast('Saved to your Recordings'); $('#recSheet').classList.remove('show'); recs = null; if (nav.view === 'recs') loadRecordings(); }
-  catch (e) { toast('Save failed: ' + e.message); }
-  $('#recSave').textContent = 'Save to Drive';
+  if (!online()) return toast("You're offline. Use Share to keep it on your phone.");
+  const b = $('#recSave'); b.disabled = true; b.textContent = `Saving ${(recBlobNew.size / 1048576).toFixed(1)} MB…`;
+  try {
+    const name = $('#recName').value.trim() || recBlobNew._song;
+    await apiPost({ action: 'saveRecording', name, type: recBlobNew.type, data: await blobToB64(recBlobNew) });
+    $('#recSheet').classList.add('saved'); $('#rvDone').hidden = false; b.textContent = 'Saved'; recs = null;
+  } catch (e) { toast('Save failed: ' + e.message); b.disabled = false; b.textContent = 'Try saving again'; }
 };
-$('#recShare').onclick = () => { if (recBlobNew) shareBlob(recBlobNew, `${recBlobNew._song} - karaoke.${/mp4|aac/.test(recBlobNew.type) ? 'm4a' : 'webm'}`); };
+$('#recShare').onclick = () => { if (recBlobNew) shareBlob(recBlobNew, `${($('#recName').value.trim() || recBlobNew._song)}.${/mp4|aac/.test(recBlobNew.type) ? 'm4a' : 'webm'}`); };
 
 // lyrics sheet
 $('#lyrBtn').onclick = () => {
