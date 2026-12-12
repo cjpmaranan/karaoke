@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#0b1331">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>My Karaoke</title>
 <style>
 @font-face{font-family:"Bricolage";src:url(fonts/bricolage.woff2) format("woff2-variations"),url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap}
@@ -57,7 +58,8 @@ header h1 span{color:var(--wipe)}
 .badge{font-size:12px;padding:2px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mut);flex:none}
 .badge.ai{border-color:var(--wipe);color:var(--wipe)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
-.add{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);font-size:22px;flex:none;color:var(--paper)}
+.add{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);flex:none;color:var(--paper);display:grid;place-items:center}
+.add .i{width:18px;height:18px}
 .empty{color:var(--mut);text-align:center;padding:40px 10px;line-height:1.6}
 .qrow{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
 .qrow .n{font-family:var(--disp);font-weight:800;color:var(--wipe);width:22px;font-size:18px}
@@ -127,6 +129,30 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
 #lyrSheet .stepper button{width:auto;padding:0 12px}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-90px);background:var(--paper);color:var(--ink);font-weight:600;padding:10px 16px;border-radius:12px;font-size:14px;transition:transform .25s;z-index:30;max-width:90vw;text-align:center}
 #toast.show{transform:translate(-50%,0)}
+
+.i{width:22px;height:22px;display:block}
+.icon-btn .i{width:20px;height:20px}
+.ctrls .ctl .i{width:24px;height:24px}
+.ctrls .play .i{width:30px;height:30px}
+#mini .ctl{background:var(--wipe);color:var(--ink);width:40px;height:40px}
+#mini .ctl .i{width:20px;height:20px}
+.big{display:flex;align-items:center;justify-content:center;gap:8px}
+.big .i{width:18px;height:18px}
+.big.rec .i{color:var(--hot)}
+.big.rec.on .i{color:#fff}
+.sheetx{align-self:flex-end;width:40px;height:40px;border-radius:50%;background:var(--blue2);display:grid;place-items:center;flex:none;margin-bottom:6px}
+.sheetx .i{width:20px;height:20px}
+.searchrow{display:flex;gap:8px}
+.searchrow .pill{flex:none;width:96px}
+.upnext{white-space:normal}
+#toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translate(-50%,160px)}
+#toast.show{transform:translate(-50%,0)}
+@media (hover:hover){
+  .row:hover,.pl:hover{background:#ffffff08}
+  .qbtn:hover{border-color:var(--wipe)}
+  .add:hover,.icon-btn:hover,.ctl:hover,.sheetx:hover{filter:brightness(1.25)}
+}
+button:active{transform:scale(.97)}
 /* ---------- bigger screens ---------- */
 @media (min-width:900px){
   #stage{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top" "lyr dock";column-gap:36px;padding-left:40px;padding-right:40px}
@@ -139,11 +165,30 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect fill="currentColor" x="6" y="5" width="4.2" height="14" rx="1.2"/><rect fill="currentColor" x="13.8" y="5" width="4.2" height="14" rx="1.2"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><rect fill="currentColor" x="5" y="5" width="2.4" height="14" rx="1"/><path fill="currentColor" d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 13.03a1.2 1.2 0 0 1 0-2.06l8.25-5.6A1 1 0 0 1 19 6.2z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><rect fill="currentColor" x="16.6" y="5" width="2.4" height="14" rx="1"/><path fill="currentColor" d="M5 6.2v11.6a1 1 0 0 0 1.55.83l8.25-5.6a1.2 1.2 0 0 0 0-2.06L6.55 5.37A1 1 0 0 0 5 6.2z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></g><text x="12.4" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" font-family="-apple-system,Segoe UI,sans-serif">10</text></symbol>
+    <symbol id="i-fwd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></g><text x="11.6" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" font-family="-apple-system,Segoe UI,sans-serif">10</text></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></g></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></g></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9.5l6 6 6-6"/></symbol>
+    <symbol id="i-lyrics" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M19 9v8.2"/><circle cx="17.2" cy="17.6" r="1.9" fill="currentColor" stroke="none"/></g></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></symbol>
+  </defs>
+</svg>
 <div id="app">
   <header>
     <h1>My Karaoke<span>.</span></h1>
-    <button class="icon-btn" id="syncBtn" title="Sync"><span>⟳</span></button>
-    <button class="icon-btn" id="setBtn" title="Settings">⚙︎</button>
+    <button class="icon-btn" id="syncBtn" title="Sync songs" aria-label="Sync songs"><span><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg></span></button>
+    <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </header>
   <div id="banner">You're offline. Only songs with a green dot can be sung.</div>
   <input id="search" type="search" placeholder="Search a title or song number" autocomplete="off">
@@ -153,16 +198,16 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
 <div id="mini">
   <div class="art" id="miniArt">♪</div>
   <div class="t"><div class="name" id="miniTitle"></div><div class="sub" id="miniSub"></div></div>
-  <button class="ctl" id="miniPlay">▶</button>
+  <button class="ctl" id="miniPlay" aria-label="Play or pause"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
   <div class="bar" id="miniBar"></div>
 </div>
 
 <!-- Karaoke stage -->
 <div class="sheet" id="stage">
   <div class="stop">
-    <button class="ctl" id="stClose" title="Minimize">⌄</button>
+    <button class="ctl" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="t"><h2 class="name" id="stTitle"></h2><div class="sub name" id="stSub"></div><span class="chip" id="stChip"></span></div>
-    <button class="ctl" id="lyrBtn" title="Lyrics">📝</button>
+    <button class="ctl" id="lyrBtn" title="Lyrics" aria-label="Lyrics"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg></button>
   </div>
   <div id="lyr"></div>
   <div id="loading"><div id="loadMsg">Loading…</div></div>
@@ -172,11 +217,11 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
     <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
   </div>
   <div class="ctrls">
-    <button class="ctl" id="restartBtn" title="Restart">⏮</button>
-    <button class="ctl" id="backBtn" title="Back 10s">⏪</button>
-    <button class="ctl play" id="playBtn">▶</button>
-    <button class="ctl" id="fwdBtn" title="Forward 10s">⏩</button>
-    <button class="ctl" id="nextBtn" title="Next reserved song">⏭</button>
+    <button class="ctl" id="restartBtn" title="Restart" aria-label="Restart"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></button>
+    <button class="ctl" id="backBtn" title="Back 10 seconds" aria-label="Back 10 seconds"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <button class="ctl play" id="playBtn" aria-label="Play or pause"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+    <button class="ctl" id="fwdBtn" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg class="i" aria-hidden="true"><use href="#i-fwd"/></svg></button>
+    <button class="ctl" id="nextBtn" title="Next reserved song" aria-label="Next reserved song"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
   </div>
   <div class="pads">
     <div class="ctlpad"><div class="lbl">Key</div>
@@ -189,8 +234,8 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
       <input type="range" id="echo" min="0" max="100" value="30"></div>
   </div>
   <div class="btnrow">
-    <button class="big" id="micBtn">🎙 Mic off</button>
-    <button class="big rec" id="recBtn">⏺ Record</button>
+    <button class="big" id="micBtn"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>Mic off</span></button>
+    <button class="big rec" id="recBtn"><svg class="i" aria-hidden="true"><use href="#i-rec"/></svg><span>Record</span></button>
   </div>
   <div class="upnext" id="upNext"></div>
   </div>
@@ -198,28 +243,29 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
 
 <!-- Lyrics tools -->
 <div class="sheet pad" id="lyrSheet">
-  <button class="grab" id="lyrClose"></button>
+  <button class="sheetx" id="lyrClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 style="margin:0">Lyrics</h2>
   <div class="sub" id="lyrSrc"></div>
   <label class="f">Timing (if lyrics are early or late)</label>
-  <div class="stepper" style="background:var(--card);border-radius:12px;padding:8px">
+  <div class="stepper">
     <button id="offDn">−0.5s</button><b id="offVal">0.0s</b><button id="offUp">+0.5s</button></div>
   <label class="f">Search for other lyrics</label>
-  <div style="display:flex;gap:8px"><input class="inp" id="lyrQ" autocomplete="off"><button class="pill" style="flex:none;width:84px" id="lyrGo">Search</button></div>
+  <div class="searchrow"><input class="inp" id="lyrQ" autocomplete="off"><button class="pill" id="lyrGo">Search</button></div>
   <div id="lyrRes" style="margin-top:8px"></div>
-  <label class="f">Or paste / edit lyrics (plain text or synced .lrc)</label>
+  <label class="f">Or paste your own lyrics (plain text, or synced .lrc lines)</label>
   <textarea class="inp" id="lyrText" placeholder="[00:12.30] First line&#10;[00:15.80] Second line"></textarea>
   <div class="actions"><button class="pill" id="lyrSave">Save lyrics to Drive</button></div>
 </div>
 
 <!-- Settings -->
 <div class="sheet pad" id="settings">
-  <button class="grab" id="setClose"></button>
+  <button class="sheetx" id="setClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 style="margin:0 0 4px">Settings</h2>
+  <div class="sub">Paste the Web App URL and token from your Apps Script setup. You only do this once on each device.</div>
   <label class="f">Apps Script Web App URL</label>
   <input class="inp" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
   <label class="f">Token</label>
-  <input class="inp" id="cfgToken" placeholder="Token from Code.gs" autocomplete="off">
+  <input class="inp" id="cfgToken" placeholder="Token from the setup log" autocomplete="off">
   <label class="f">Keep recent songs offline</label>
   <select class="inp" id="cfgKeep">
     <option value="5">Last 5 songs</option><option value="10">Last 10 songs</option>
@@ -230,13 +276,13 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
   <div class="note">App version: <b id="appVer"></b></div>
   <div class="actions"><button class="pill" id="saveCfg">Save &amp; Sync</button></div>
   <div class="actions"><button class="pill alt" id="clearCache">Clear offline songs</button></div>
-  <div class="note">🎤 AI = clean instrumental made by the Colab vocal remover. Basic = instant vocal remover on the phone (some voice may remain). Run the Colab notebook to upgrade songs to AI.</div>
+  <div class="note"><b>AI</b> songs use the clean instrumental from the Colab vocal remover. <b>Basic</b> songs remove the voice on this device, so some singing may remain. Run the notebook to upgrade them.</div>
 </div>
 
 <!-- Recording done -->
 <div class="sheet pad" id="recSheet">
-  <button class="grab" id="recClose"></button>
-  <h2 style="margin:0">Your recording 🎉</h2>
+  <button class="sheetx" id="recClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 style="margin:0">Your recording</h2>
   <audio id="recAudio" controls playsinline style="width:100%;margin:16px 0"></audio>
   <div class="actions"><button class="pill" id="recSave">Save to Drive</button></div>
   <div class="actions"><button class="pill alt" id="recShare">Share / Save to phone</button></div>
@@ -247,7 +293,7 @@ textarea.inp{min-height:180px;font-size:14px;font-family:ui-monospace,Menlo,mono
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2115';
+const APP_VERSION = 'v26.12.12-2200';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -307,15 +353,22 @@ const idbDel = id => store('readwrite', s => s.delete(id));
 const idbClear = () => store('readwrite', s => s.clear());
 
 // ================= backend =================
+function timedFetch(url, opts, ms){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  return fetch(url, { ...(opts || {}), signal: c.signal })
+    .catch(e => { throw new Error(e.name === 'AbortError' ? 'the server took too long. Check your internet and try again' : 'cannot reach the server. Check your internet'); })
+    .finally(() => clearTimeout(t));
+}
 async function api(params){
   if (!cfg.url) throw new Error('Set up the Apps Script URL in Settings');
-  const r = await fetch(cfg.url + '?' + new URLSearchParams({ ...params, token: cfg.token }));
+  const r = await timedFetch(cfg.url + '?' + new URLSearchParams({ ...params, token: cfg.token }), null, params.action === 'song' ? 180000 : 45000);
   if (!r.ok) throw new Error('Server error ' + r.status);
-  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+  const j = await r.json().catch(() => { throw new Error('the server sent an unexpected reply. Check the URL in Settings'); });
+  if (j.error) throw new Error(j.error === 'unauthorized' ? 'wrong token. Check it in Settings' : j.error); return j;
 }
 async function apiPost(body){
   if (!cfg.url) throw new Error('Set up the Apps Script URL in Settings');
-  const r = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ ...body, token: cfg.token }) });
+  const r = await timedFetch(cfg.url, { method: 'POST', body: JSON.stringify({ ...body, token: cfg.token }) }, 120000);
   if (!r.ok) throw new Error('Server error ' + r.status);
   const j = await r.json(); if (j.error) throw new Error(j.error); return j;
 }
@@ -371,7 +424,8 @@ function render(){
   const q = $('#search').value.trim().toLowerCase();
   const v = $('#view');
   if (!library || !library.playlists) {
-    v.innerHTML = `<div class="empty">${cfg.url ? 'No songs yet. Put MP3s in My Karaoke › Songs, then tap ⟳ to sync.' : 'Connect your songs: open ⚙︎ Settings and paste your server URL and token.'}</div>`;
+    v.innerHTML = `<div class="empty">${cfg.url ? 'No songs yet. Put MP3s in Drive › My Karaoke › Songs, then tap sync at the top.' : 'Connect your songs first.<br><button class="pill" id="emptySet" style="margin-top:14px;max-width:260px">Open Settings</button>'}</div>`;
+    const es = $('#emptySet'); if (es) es.onclick = openSettings;
     return;
   }
   if (q) {
@@ -383,7 +437,7 @@ function render(){
     let h = '';
     if (reserve.length) {
       h += `<div class="sec">Up next</div>` + reserve.map((s, i) =>
-        `<div class="qrow"><span class="n">${i + 1}</span><div class="t name">${esc(s.name)}</div><button class="ctl" data-rm="${i}">✕</button></div>`).join('');
+        `<div class="qrow"><span class="n">${i + 1}</span><div class="t name">${esc(s.name)}</div><button class="ctl" data-rm="${i}" aria-label="Remove"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>`).join('');
     }
     const rec = recentSongs(), all = allSongs();
     h += `<div class="quick">
@@ -414,16 +468,12 @@ function render(){
   $('#back').onclick = () => { nav = { view: 'home' }; render(); };
   bindRows(v, list);
 }
-function tile(k, art, name, sub, style){
-  return `<button class="tile" data-k="${esc(k)}"><div class="art" style="${style || ''}">${art}</div>
-    <div class="t"><div class="name">${name}</div><div class="sub">${sub}</div></div><span class="chev">›</span></button>`;
-}
 function songRows(list, showPl){
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}">
     <button class="main" data-i="${i}"><span class="code">${songCode(s)}</span><div class="t"><div class="name">${esc(s.name)}</div>${showPl && s.pl ? `<div class="sub">${esc(s.pl)}</div>` : ''}</div>
     ${isCached(s) ? '<span class="dot" title="Available offline"></span>' : ''}
     <span class="badge${hasAI(s) ? ' ai' : ''}">${hasAI(s) ? 'AI' : 'Basic'}</span></button>
-    <button class="add" data-q="${i}" title="Reserve">+</button></div>`).join('');
+    <button class="add" data-q="${i}" title="Reserve" aria-label="Reserve ${esc(s.name)}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button></div>`).join('');
 }
 function bindRows(v, list){
   v.querySelectorAll('[data-i]').forEach(el => el.onclick = () => {
@@ -531,6 +581,7 @@ async function loadSong(song){
     lp1 = [0, 0]; lp2 = [0, 0]; lpA = 1 - Math.exp(-2 * Math.PI * 160 / eng.sr);
     st = new SoundTouch(); st.tempo = songPref('tempo', 1); st.pitchSemitones = songPref('key', 0);
     filter = new SimpleFilter(source, st, () => {});
+    lyrOffset = songPref('offset', 0);
     showSongInfo(song); updatePads();
     setLoading(null);
     loadLyrics(song);
@@ -639,7 +690,7 @@ function stopRecording(discard){
 }
 
 // ================= lyrics =================
-let lyr = { lines: [], synced: false, source: '' }, lastLine = -2;
+let lyr = { lines: [], synced: false, source: '' }, lastLine = -2, lyrOffset = 0;
 function parseLRC(text){
   const out = [];
   let synced = false;
@@ -659,7 +710,7 @@ function setLyrics(text, source){
   const box = $('#lyr');
   box.classList.toggle('plain', !p.synced && p.lines.length > 0);
   if (!p.lines.length) {
-    box.innerHTML = `<div class="nolyr">No lyrics found.<br><br>Tap 📝 to search or paste lyrics.</div>`;
+    box.innerHTML = `<div class="nolyr">No lyrics for this song yet.<br>Tap the lyrics button at the top right to search or paste them.</div>`;
   } else {
     box.innerHTML = p.lines.map((l, i) => `<div class="ln${l.text ? '' : ' brk'}" data-i="${i}">${l.text ? esc(l.text) : '♪ ♪ ♪'}</div>`).join('');
     box.scrollTop = 0;
@@ -681,7 +732,7 @@ async function loadLyrics(song){
 }
 function updateLyrics(t){
   if (!lyr.synced || !lyr.lines.length) return;
-  t -= songPref('offset', 0);
+  t -= lyrOffset;
   const L = lyr.lines;
   let i = -1;
   for (let k = 0; k < L.length; k++) { if (L[k].t <= t) i = k; else break; }
@@ -715,7 +766,7 @@ function showSongInfo(s){
 }
 function updatePlay(){
   const p = eng.playing;
-  $('#playBtn').textContent = $('#miniPlay').textContent = p ? '⏸' : '▶';
+  for (const b of [$('#playBtn'), $('#miniPlay')]) b.querySelector('use').setAttribute('href', p ? '#i-pause' : '#i-play');
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = p ? 'playing' : 'paused';
 }
 function updatePads(){
@@ -725,9 +776,9 @@ function updatePads(){
   $('#offVal').textContent = (off > 0 ? '+' : '') + off.toFixed(1) + 's';
   $('#guide').value = Math.round(eng.guide * 100); $('#guideVal').textContent = Math.round(eng.guide * 100) + '%';
 }
-function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn').textContent = on ? '🎙 Mic on' : '🎙 Mic off'; }
-function updateRecBtn(){ const on = !!recorder; $('#recBtn').classList.toggle('on', on); $('#recBtn').textContent = on ? '⏹ Stop recording' : '⏺ Record'; }
-function updateUpNext(){ $('#upNext').textContent = reserve.length ? `Up next: ${reserve[0].name}${reserve.length > 1 ? ` (+${reserve.length - 1} more)` : ''}` : 'Tip: minimize ⌄ and tap + on songs to reserve the next ones'; }
+function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; }
+function updateRecBtn(){ const on = !!recorder; $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop recording' : 'Record'; }
+function updateUpNext(){ $('#upNext').textContent = reserve.length ? `Up next: ${reserve[0].name}${reserve.length > 1 ? ` (+${reserve.length - 1} more)` : ''}` : 'Tip: minimize this screen, then tap + on songs to reserve them'; }
 
 let seeking = false;
 function tick(){
@@ -797,7 +848,7 @@ $('#lyrBtn').onclick = () => {
   updatePads(); $('#lyrSheet').classList.add('show');
 };
 $('#lyrClose').onclick = () => $('#lyrSheet').classList.remove('show');
-function changeOffset(d){ const o = Math.round((songPref('offset', 0) + d) * 10) / 10; setSongPref('offset', o); lastLine = -2; updatePads(); }
+function changeOffset(d){ const o = Math.round((songPref('offset', 0) + d) * 10) / 10; setSongPref('offset', o); lyrOffset = o; lastLine = -2; updatePads(); }
 $('#offDn').onclick = () => changeOffset(-0.5); $('#offUp').onclick = () => changeOffset(0.5);
 $('#lyrGo').onclick = async () => {
   if (!online()) return toast("You're offline");
@@ -806,7 +857,7 @@ $('#lyrGo').onclick = async () => {
     const j = await api({ action: 'lyricsSearch', q: $('#lyrQ').value });
     if (!j.results.length) { $('#lyrRes').innerHTML = '<div class="sub">No results. Try the artist name + title.</div>'; return; }
     $('#lyrRes').innerHTML = j.results.map((r, i) => `<button class="res" data-r="${i}"><div class="name">${esc(r.title)}</div>
-      <div class="sub">${esc(r.artist)} · ${fmt(r.duration)} · ${r.synced ? '✅ synced' : 'text only'}</div></button>`).join('');
+      <div class="sub">${esc(r.artist)} · ${fmt(r.duration)} · ${r.synced ? 'synced lyrics' : 'text only'}</div></button>`).join('');
     $('#lyrRes').querySelectorAll('[data-r]').forEach(b => b.onclick = async () => {
       const r = j.results[+b.dataset.r];
       b.querySelector('.sub').textContent = 'Loading…';
