@@ -795,7 +795,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0648';
+const APP_VERSION = 'v26.12.13-0722';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1624,6 +1624,14 @@ function lineTiming(i){
   const L = lyr.lines, l = L[i];
   if (l.tm) return l.tm;
   const off = lyrOffset, F = t => (t + off) / EF;
+  if (l.wt) {                      // exact times from the singer's voice track
+    const s = l.wt[0].s, e = l.wt[l.wt.length - 1].e;
+    let cum = null, k0 = 0;
+    if (venv) { k0 = Math.floor(F(s)); const k1 = Math.ceil(F(e)); cum = new Uint16Array(Math.max(2, k1 - k0 + 2)); let c = 0; for (let k = k0; k <= k1; k++) { if (venv[k] >= vthr) c++; cum[k - k0 + 1] = c; } }
+    l.end = e;
+    l.tm = { s, e, w: l.wt.map(x => ({ s: x.s, e: x.e })), cum, k0 };
+    return l.tm;
+  }
   let s = l.t;
   if (vons) {
     const kc = Math.round(F(l.t)); let bk = -1, bv = onMax * 0.12;
@@ -1688,6 +1696,7 @@ function wordFill(tm, r, t){
 }
 // Finds how far the lyrics are from the singer and fixes it (only if you haven't set the timing yourself).
 function autoSync(){
+  if (lyr.lines.some(l => l.wt)) { if (!songPref('offsetSet', false) && lyrOffset !== 0) setOffset(0, false); return; }
   if (!vons || !lyr.synced || songPref('offsetSet', false) || songPref('autoDone', false)) return;
   const lines = lyr.lines.filter(l => l.text);
   if (lines.length < 4) return;
@@ -1849,8 +1858,19 @@ function parseLRC(text){
   let synced = false;
   for (const raw of String(text || '').split(/\r?\n/)) {
     const tags = [...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];
-    const words = raw.replace(/\[[^\]]*\]/g, '').trim();
-    if (tags.length) { synced = true; for (const m of tags) out.push({ t: +m[1] * 60 + parseFloat(m[2].replace(':', '.')), text: words }); }
+    const body = raw.replace(/\[[^\]]*\]/g, '');
+    const words = body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    // word-by-word timing: <mm:ss.xx>word <mm:ss.xx>word … <mm:ss.xx end>
+    let wt = null;
+    const wm = [...body.matchAll(/<(\d+):(\d+(?:\.\d+)?)>([^<]*)/g)];
+    if (wm.length > 1) {
+      const pts = [];
+      for (const m of wm) { const t = +m[1] * 60 + parseFloat(m[2]); for (const tok of m[3].trim().split(/\s+/).filter(Boolean)) pts.push({ s: t, w: tok }); pts.endAt = t; }
+      if (pts.length && pts.length === words.split(' ').length) {
+        wt = pts.map((p, k) => ({ s: p.s, e: k + 1 < pts.length ? Math.max(p.s + 0.05, pts[k + 1].s) : Math.max(p.s + 0.05, pts.endAt) }));
+      }
+    }
+    if (tags.length) { synced = true; for (const m of tags) out.push({ t: +m[1] * 60 + parseFloat(m[2].replace(':', '.')), text: words, wt: tags.length === 1 ? wt : null }); }
     else if (words && !/^\[?(ar|ti|al|by|offset|length):/i.test(raw)) out.push({ t: null, text: words });
   }
   if (synced) return { synced: true, lines: out.filter(l => l.t != null).sort((a, b) => a.t - b.t) };
@@ -1894,12 +1914,13 @@ async function loadLyrics(song){
   if (cached) setLyrics(cached.text, cached.source); else setLyrics('', '');
   const timed = c => c && /\[\d+:\d+/.test(c.text || '');
   // look again when there were no lyrics, or only untimed ones and AI timed lyrics now exist
-  if (!online() || (cached && cached.source !== 'none' && (timed(cached) || !song.lyr))) return;
+  const wordTimed = c => c && /<\d+:\d+/.test(c.text || '');
+  if (!online() || (cached && cached.source !== 'none' && (wordTimed(cached) || !song.lyr || (timed(cached) && cached.source === 'your Drive')))) return;
   if (cached === null) $('#lyr').innerHTML = `<div class="nolyr">Finding lyrics…</div>`;
   try {
     const j = await api({ action: 'lyrics', name: artistOf(song) ? `${artistOf(song)} ${titleOf(song)}` : song.name, dur: Math.round(eng.dur), lyr: song.lyr || '', file: song.name });
     if (current !== song) return;
-    const src = j.source === 'saved' ? 'your Drive' : j.source === 'ai' ? 'AI, from the singer\'s voice' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
+    const src = j.source === 'saved' ? 'your Drive' : j.source === 'voice' ? 'LRCLIB, timed word by word to the singer' : j.source === 'ai' ? 'AI, from the singer\'s voice' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
     LS.set('lyr:' + song.id, { text: j.text || '', source: src });
     setLyrics(j.text || '', src === 'none' ? '' : src);
   } catch (e) { if (current === song) setLyrics('', ''); }
