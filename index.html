@@ -692,7 +692,7 @@ html,body{height:100%}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.12-2245';
+const APP_VERSION = 'v26.12.12-2250';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1101,8 +1101,11 @@ function ensureCtx(){
     node.connect(master);
   }
   if (ctx.state !== 'running') ctx.resume();
-  try { if (navigator.audioSession) navigator.audioSession.type = mic.stream ? 'play-and-record' : 'playback'; } catch (e) {}
+  setSession(mic.stream || micStarting ? 'play-and-record' : 'playback');
 }
+// iPhone audio mode: 'playback' keeps sound on with the silent switch, but iOS only allows the mic in 'play-and-record'.
+let micStarting = false;
+function setSession(type){ try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch (e) {} }
 
 // Mixes instrumental + guide vocal (AI) or removes the centre vocal (basic).
 const S = 1 / 32768;
@@ -1233,17 +1236,24 @@ function makeImpulse(sec, decay){
 async function micOn(){
   ensureCtx();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('This browser cannot use the microphone. Open the app in Safari or Chrome.'); return false; }
+  micStarting = true; setSession('play-and-record');
   try {
     try { mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-    catch (e1) { if (e1.name === 'NotAllowedError' || e1.name === 'SecurityError') throw e1; mic.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e1) {
+      if (e1.name === 'NotAllowedError' || e1.name === 'SecurityError') throw e1;
+      if (e1.name === 'InvalidStateError') setSession('auto');      // let iOS pick the mode, then try once more
+      mic.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
   } catch (e) {
+    micStarting = false; setSession('playback');
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (e.name === 'NotAllowedError' || e.name === 'SecurityError') showMicHelp(ios ? (/CriOS/.test(navigator.userAgent) ? 'chrome-ios' : /FxiOS|EdgiOS/.test(navigator.userAgent) ? 'other-ios' : 'safari') : 'desktop');
     else if (e.name === 'NotFoundError') toast('No microphone found. Connect one and try again.');
     else toast('The microphone could not start (' + e.name + '). Try again.');
     return false;
   }
-  try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) {}
+  micStarting = false; setSession('play-and-record');
+  if (ctx.state !== 'running') ctx.resume();
   const src = ctx.createMediaStreamSource(mic.stream);
   const pre = ctx.createGain(); pre.gain.value = 1.2;
   mic.out = ctx.createGain();
@@ -1277,7 +1287,7 @@ function micOff(){
   if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
   try { mic.src && mic.src.disconnect(); mic.out && mic.out.disconnect(); } catch (e) {}
   mic.stream = null; micAnalyser = null;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  setSession('playback');
   updateLane();
 }
 const FX = { clean: { d: 0.08, fb: 0, rev: 0.4, rw: 0.15, ew: 0 }, studio: { d: 0.12, fb: 0.18, rev: 1.2, rw: 0.55, ew: 0.35 },
