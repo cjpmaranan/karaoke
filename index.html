@@ -1439,7 +1439,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1534';
+const APP_VERSION = 'v26.12.13-1549';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3021,7 +3021,9 @@ async function loadLyrics(song){
   // look again when there were no lyrics, or only untimed ones and AI timed lyrics now exist
   const wordTimed = c => c && /<\d+:\d+/.test(c.text || '');
   // songs with lyrics made by Colab are always re-read (tiny file), so improved timing shows up right away
-  if (!online() || (cached && cached.source !== 'none' && !song.lyr && (wordTimed(cached) || timed(cached)))) return;
+  // old lyrics made by the notebook whose file is gone (for example AI guesses that were removed) are looked up again
+  const stale = c => c && !song.lyr && /\[(re:ai|fa:3)\]/.test(c.text || '');
+  if (!online() || (cached && cached.source !== 'none' && !song.lyr && !stale(cached) && (wordTimed(cached) || timed(cached)))) return;
   if (cached === null) $('#lyr').innerHTML = `<div class="nolyr">Finding lyrics…</div>`;
   try {
     const safe = n => String(n).replace(/[\/\\:*?"<>|]/g, '_').slice(0, 150);
@@ -3030,7 +3032,8 @@ async function loadLyrics(song){
       try {
         const t = await gdText(mine || song.lyr);
         if (current !== song) return;
-        const src = mine ? 'your Drive' : /\[re:lrclib\]/.test(t) ? 'LRCLIB, timed word by word to the singer' : "AI, from the singer's voice";
+        const timed = /\[lx:2\]/.test(t) ? ', every word timed to the singer' : '';
+        const src = mine ? 'your lyrics' + timed : /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:yours\]/.test(t) ? 'your lyrics' + timed : "AI, from the singer's voice (may have mistakes)";
         if (cached && cached.source === 'your Drive' && !mine) return;        // your own corrections win
         if (!cached || cached.text !== t) { LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); }
         return;
@@ -3574,7 +3577,7 @@ $('#lyrBtn').onclick = () => {
   moreMenu(false);
   if (!current) return;
   $('#lyrQ').value = (artistOf(current) ? artistOf(current) + ' ' : '') + titleOf(current).replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim();
-  const clean = (lyr.text || '').replace(/<\d+:\d+(?:\.\d+)?>/g, '').replace(/[ \t]+/g, ' ').replace(/^\[(re|fa|cm):[^\]]*\]\n?/gm, '');
+  const clean = (lyr.text || '').replace(/<\d+:\d+(?:\.\d+)?>/g, '').replace(/[ \t]+/g, ' ').replace(/^\[(re|fa|cm|lx):[^\]]*\]\n?/gm, '');
   $('#lyrText').value = clean; $('#lyrText').dataset.clean = clean; $('#lyrRes').innerHTML = '';
   updatePads(); $('#lyrSheet').classList.add('show');
 };
@@ -3628,7 +3631,7 @@ async function saveLyrics(text, source){
   try { await apiPost({ action: 'saveLyrics', name: current.name, text }); toast('Lyrics saved'); }
   catch (e) { toast('Saved on this device only (' + e.message + ')'); }
 }
-$('#lyrSave').onclick = () => { const v = $('#lyrText').value; if (v === $('#lyrText').dataset.clean) return toast('No changes to save'); saveLyrics(v, 'your Drive'); };
+$('#lyrSave').onclick = () => { const v = $('#lyrText').value; if (v === $('#lyrText').dataset.clean) return toast('No changes to save'); saveLyrics(v, 'your Drive'); if (!/<\d+:\d+/.test(v)) setTimeout(() => toast('Saved. Run the Colab notebook once and every word gets timed to the singer.'), 2700); };
 
 // ---- Fix words: correct spelling or add missing words, keeping each line's timing ----
 const tsx = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return String(m).padStart(2, '0') + ':' + (t - m * 60).toFixed(2).padStart(5, '0'); };
