@@ -882,6 +882,38 @@ input[type=range]{touch-action:none}
   .lacts .pill,.hacts .pill{padding:12px 10px;font-size:15px}
   .quick{gap:8px}.qa{padding:10px}.qa b{font-size:13px}
 }
+/* ====== v16 ====== */
+/* keep the song title clear of the iPhone clock bar (iOS fades whatever sits under it) */
+#stage{padding-top:calc(env(safe-area-inset-top) + 14px)}
+@media (max-width:899px){#stChip{display:none}}
+.stop .chips:not(:has(.chip:not(:empty))){display:none}
+#app{padding-top:calc(env(safe-area-inset-top) + 18px)}
+
+/* Listen = music player: big cover art, no lyrics */
+#np{display:none}
+#stage.listen #np{grid-area:lyr;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.5vh,24px);min-height:0;padding:10px 4px 6px;container-type:size;position:relative;z-index:1}
+#stage.listen #lyr,#stage.listen #interlude,#stage.listen #lyrHint,#stage.listen #tapsync{display:none!important}
+#stage.listen .stop .stArt,#stage.listen .stop .t{visibility:hidden}
+.npart{flex:none;width:min(100cqw - 8px,100cqh - 92px,560px);aspect-ratio:1;transition:transform .55s cubic-bezier(.3,1.25,.5,1)}
+#stage.listen:not(.playing) .npart{transform:scale(.86)}
+.npart .cov.np{width:100%;height:100%;border-radius:clamp(14px,4cqw,26px);box-shadow:0 30px 60px -24px #000e,0 0 0 1px #ffffff14}
+.cov.np span{font-size:min(70cqw,60cqh)}
+.npt{width:100%;max-width:560px;text-align:center;min-width:0}
+.npt h2{margin:0;font-family:var(--disp);font-weight:800;font-stretch:85%;font-size:clamp(22px,6.4vw,34px);line-height:1.15}
+.npt .sub{font-size:15px;margin-top:4px}
+#npTitle.mq,#npSub.mq{text-align:left}
+@media (prefers-reduced-motion:reduce){.npart{transition:none}}
+#stage.listen .stop .t,#stage.listen .stop .stArt{display:none}
+#stage.listen .modesw{order:1;flex:1 1 auto;width:auto;max-width:300px;margin:0 auto}
+#stage.listen #favBtn,#stage.listen #moreBtn{order:2}
+#stage.listen .stop{flex-wrap:nowrap}
+#toast{top:calc(env(safe-area-inset-top) + 128px)}
+@media (max-width:360px){#stage.listen .modesw button .i{display:none}#stage.listen .modesw button{font-size:13px}}
+@media (orientation:landscape) and (max-height:520px){
+  #stage.listen #np{flex-direction:row;justify-content:center;gap:20px}
+  #stage.listen .npart{width:min(100cqh - 8px,45cqw)}
+  #stage.listen .npt{text-align:left;max-width:50cqw}
+}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -970,6 +1002,7 @@ input[type=range]{touch-action:none}
       <i class="knob" aria-hidden="true"></i>
     </div>
   </div>
+  <div id="np" aria-hidden="true"><div class="npart" id="npArt"></div><div class="npt"><h2 class="name" id="npTitle"></h2><div class="sub name" id="npSub"></div></div></div>
   <div id="lyr"></div>
   <div id="lyrHint" aria-hidden="true">Tap a line to start from there</div>
   <div id="interlude" aria-live="polite">
@@ -1223,7 +1256,7 @@ input[type=range]{touch-action:none}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1403';
+const APP_VERSION = 'v26.12.13-1412';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2655,7 +2688,7 @@ function updateInterlude(t, i, j, end){
     if (to - from >= 8 && to - t > 3.2 && t > from + 0.6) kind = 'Interlude';
   } else if (j >= L.length && i >= 0 && L[i].text && t > end + 2 && eng.dur - t > 3) { kind = 'Ending'; from = end; to = eng.dur; }
   const show = !!kind && eng.playing !== undefined;
-  if (show !== il.shown) { il.shown = show; el.classList.toggle('show', show); $('#lyr').classList.toggle('dim', show); }
+  if (show !== il.shown) { il.shown = show; el.classList.toggle('show', show); $('#lyr').classList.toggle('dim', show); if (show) endBrowse(true); }
   if (!show) return;
   if (kind !== il.kind) {
     il.kind = kind; $('#ilKind').textContent = kind;
@@ -2750,6 +2783,8 @@ function showSongInfo(s){
   $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = (artistOf(s) || s.pl || '') + (play.mode === 'listen' ? ' · Listening' : '');
   $('#miniArt').innerHTML = songCover(s, 'xs'); hydrate($('#miniArt'));
   $('#stArt').innerHTML = songCover(s, 'xs'); hydrate($('#stArt'));
+  $('#npArt').innerHTML = songCover(s, 'np'); hydrate($('#npArt'));
+  $('#npTitle').textContent = titleOf(s); $('#npSub').textContent = detailsOf(s) || s.pl || '';
   if ('mediaSession' in navigator) {
     const art = [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }];
     navigator.mediaSession.metadata = new MediaMetadata({ title: titleOf(s), artist: artistOf(s) || 'My Karaoke', album: (s.info && s.info.album) || s.pl || '', artwork: art });
@@ -2767,6 +2802,7 @@ function updatePlay(){
   const p = eng.playing;
   for (const b of [$('#playBtn'), $('#miniPlay'), $('#tvPlay')]) b.querySelector('use').setAttribute('href', p ? '#i-pause' : '#i-play');
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = p ? 'playing' : 'paused';
+  $('#stage').classList.toggle('playing', p);
 }
 function updatePads(){
   const k = songPref('key', 0), tp = songPref('tempo', 1), off = songPref('offset', 0);
@@ -3273,7 +3309,7 @@ function setMode(m, quiet){
   if (m === 'listen' && rec.active) return toast('Stop the recording first');
   play.mode = m;
   if (m === 'listen' && mic.stream) { micOff(); updateMicBtn(); }
-  if (m === 'listen') { soundPanel(false); $('#fb').innerHTML = ''; }
+  if (m === 'listen') { soundPanel(false); $('#fb').innerHTML = ''; endBrowse(true); }
   applyModeUi(); updatePads(); lastLine = -2;
 }
 function applyModeUi(){
@@ -3383,13 +3419,14 @@ function lbMove(y){
 }
 function lbStart(){ lb.on = true; clearTimeout(lb.t); $('#lyr').classList.add('browse'); $('#stage').classList.add('browsing'); }
 (() => {
-  const box = $('#lyr'), ok = () => lyr.synced && lyr.lines.length && !box.classList.contains('plain');
+  const box = $('#lyr'), ok = () => lyr.synced && lyr.lines.length && !box.classList.contains('plain') && !box.classList.contains('dim') && play.mode === 'sing';
   box.addEventListener('pointerdown', e => { if (!ok()) return; lb.id = e.pointerId; lb.y0 = e.clientY; lb.moved = false; lb.base = parseFloat(box.style.getPropertyValue('--y')) || 0; clearTimeout(lb.t); });
   box.addEventListener('pointermove', e => {
     if (e.pointerId !== lb.id) return;
     const dy = e.clientY - lb.y0;
     if (!lb.moved) { if (Math.abs(dy) < 10) return; lb.moved = true; try { box.setPointerCapture(e.pointerId); } catch (x) {} lbStart(); }
     lbMove(lb.base + dy);
+    clearTimeout(lb.t); lb.t = setTimeout(() => endBrowse(), 4000);
   });
   const up = e => {
     if (e.pointerId !== lb.id) return; lb.id = null;
@@ -3408,7 +3445,7 @@ function lbStart(){ lb.on = true; clearTimeout(lb.t); $('#lyr').classList.add('b
   }, { passive: false });
 })();
 // Long titles and details move sideways so you can read all of them
-const MQ = ['#stTitle', '#stSub', '#miniTitle'];
+const MQ = ['#stTitle', '#stSub', '#miniTitle', '#npTitle', '#npSub'];
 function marquee(el){
   if (!el) return;
   const txt = el.querySelector('.mqi') ? el.dataset.mqSrc : el.textContent;
