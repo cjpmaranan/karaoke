@@ -542,6 +542,16 @@ button:active{transform:scale(.96)}
 #lyr{contain:layout style}
 .row{content-visibility:auto;contain-intrinsic-size:auto 64px}
 
+/* ====== speaker delay check ====== */
+.latrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0}
+.latbox{max-width:440px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:12px;text-align:center}
+.latbox h2{margin:0}
+.lattap{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#ffd86b,var(--wipe));color:var(--bg);font-family:var(--disp);font-weight:800;font-size:26px;box-shadow:0 18px 40px -14px #ffc93c88;transition:transform .08s}
+.lattap.beat{transform:scale(1.07)}
+.lattap:active{transform:scale(.94)}
+.latres{min-height:22px;font-weight:700}
+.latfine b{min-width:84px;text-align:center}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -741,11 +751,26 @@ button:active{transform:scale(.96)}
     <option value="20">Last 20 songs</option><option value="40">Last 40 songs</option>
   </select>
   <label class="sw"><span>Hear my voice live<br><span class="sub">Use earphones, or you'll get feedback</span></span><input type="checkbox" id="cfgMonitor"></label>
+  <div class="latrow"><span><b>Lyrics timing for your speaker</b><br><span class="sub" id="latInfo"></span></span><button class="pill alt" id="latOpen">Check</button></div>
   <div class="note" id="storageInfo"></div>
   <div class="actions"><button class="pill" id="saveCfg">Save and sync</button></div>
   <div class="actions"><button class="pill alt" id="clearCache">Clear saved songs</button></div>
   <div class="note">App version: <b id="appVer"></b></div>
   <div class="note"><b>AI</b> songs use the clean instrumental from the Colab notebook. <b>Basic</b> songs remove the voice on this device, so some singing may remain. Scores, the pitch guide and duet need AI songs.</div>
+</div>
+
+<!-- Speaker delay check -->
+<div class="sheet pad" id="latSheet">
+  <button class="sheetx" id="latClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <div class="latbox">
+    <h2>Match the lyrics to your speaker</h2>
+    <p class="sub wrap">Use the speaker or earphones you sing with. Tap the circle every time you hear the beat. It takes about 10 seconds.</p>
+    <button id="latTap" class="lattap" aria-label="Tap on the beat"><span id="latTapTxt">Start</span></button>
+    <div class="latres" id="latRes"></div>
+    <div class="stepper latfine"><button id="latDn" aria-label="Lyrics earlier">−</button><b id="latVal">0 ms</b><button id="latUp" aria-label="Lyrics later">+</button></div>
+    <div class="sub wrap" style="text-align:center">If the words still light up a little early, tap +. If they're a little late, tap −.</div>
+    <div class="actions two"><button class="pill alt" id="latReset">Reset</button><button class="pill" id="latDone">Done</button></div>
+  </div>
 </div>
 
 <!-- Recording review -->
@@ -795,7 +820,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0834';
+const APP_VERSION = 'v26.12.13-0849';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -811,7 +836,7 @@ const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { 
 // ================= state =================
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQXoOptShqQj4KE8XxAJ7D_CLlMRiD56Cskue-ejmHfK1rNjWGKkg/exec';
 const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
-              lane: LS.get('lane', true), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1) };
+              lane: LS.get('lane', true), outDelay: LS.get('outDelay', 0), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1) };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
 let favs = new Set(LS.get('favs', []));
@@ -1280,7 +1305,7 @@ let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 const anchors = [];
 function songTime(){
   const last = anchors[anchors.length - 1];
-  const lat = ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0;
+  const lat = (ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0) + (cfg.outDelay || 0);   // + delay measured with the speaker check
   if (!last || !ctx || typeof last.pt !== 'number' || isNaN(last.pt) || (eng.playing && last.pt < ctx.currentTime - 1))
     return Math.max(0, eng.t - (anchors.length ? (BS / eng.sr) * (eng.tempo || 1) + lat : 0));
   const now = ctx.currentTime - lat;
@@ -1967,9 +1992,14 @@ function parseLRC(text){
     const wm = [...body.matchAll(/<(\d+):(\d+(?:\.\d+)?)>([^<]*)/g)];
     if (wm.length > 1) {
       const pts = [];
-      for (const m of wm) { const t = +m[1] * 60 + parseFloat(m[2]); for (const tok of m[3].trim().split(/\s+/).filter(Boolean)) pts.push({ s: t, w: tok }); pts.endAt = t; }
+      for (const m of wm) {
+        const t = +m[1] * 60 + parseFloat(m[2]), toks = m[3].trim().split(/\s+/).filter(Boolean);
+        if (!toks.length) { if (pts.length) pts[pts.length - 1].e = t; pts.endAt = t; continue; }   // empty tag = the word before it ends here
+        for (const tok of toks) pts.push({ s: t, w: tok });
+        pts.endAt = t;
+      }
       if (pts.length && pts.length === words.split(' ').length) {
-        wt = pts.map((p, k) => ({ s: p.s, e: k + 1 < pts.length ? Math.max(p.s + 0.05, pts[k + 1].s) : Math.max(p.s + 0.05, pts.endAt) }));
+        wt = pts.map((p, k) => ({ s: p.s, e: Math.max(p.s + 0.05, p.e != null ? p.e : k + 1 < pts.length ? pts[k + 1].s : pts.endAt) }));
       }
     }
     if (tags.length) { synced = true; for (const m of tags) out.push({ t: +m[1] * 60 + parseFloat(m[2].replace(':', '.')), text: words, wt: tags.length === 1 ? wt : null }); }
@@ -2454,10 +2484,56 @@ function openSettings(){
   $('#cfgKeep').value = String(cfg.keep); $('#cfgMonitor').checked = cfg.monitor;
   const n = Object.keys(cacheMeta).length, mb = Object.values(cacheMeta).reduce((a, m) => a + (m.size || 0), 0) / 1048576;
   $('#storageInfo').textContent = `Saved on this device: ${plural(n, 'song')} · ${mb.toFixed(1)} MB`;
+  latInfoTxt();
   $('#settings').classList.add('show');
 }
 $('#setBtn').onclick = () => cfg.token ? openSettings() : openSignin();
 $('#setClose').onclick = () => $('#settings').classList.remove('show');
+
+// ---- Speaker delay check: tap along with a beat, and the app learns how late this speaker plays ----
+const lat = { clicks: [], taps: [], running: false, timer: 0 };
+const msTxt = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 1000)) + ' ms';
+function latInfoTxt(){ $('#latInfo').textContent = cfg.outDelay ? 'Adjusted by ' + msTxt(cfg.outDelay) + '. Check again when you change speakers.' : 'Not checked yet. Takes 10 seconds.'; $('#latVal').textContent = msTxt(cfg.outDelay || 0); }
+function setOutDelay(v){ cfg.outDelay = Math.round(Math.max(-0.2, Math.min(0.8, v)) * 1000) / 1000; LS.set('outDelay', cfg.outDelay); latInfoTxt(); }
+function latMap(ctxTime){            // when a sound scheduled at ctxTime comes out, on the performance.now() clock
+  const ts = ctx.getOutputTimestamp ? ctx.getOutputTimestamp() : null;
+  if (ts && ts.performanceTime) return ts.performanceTime + (ctxTime - ts.contextTime) * 1000;
+  return performance.now() + (ctxTime - ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || 0)) * 1000;
+}
+function latStart(){
+  ensureCtx(); if (eng.playing) { eng.playing = false; updatePlay(); }
+  const N = 12, gap = 0.75, t0 = ctx.currentTime + 0.8;
+  lat.clicks = []; lat.taps = []; lat.running = true;
+  for (let k = 0; k < N; k++) {
+    const t = t0 + k * gap, o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = k % 4 ? 880 : 1320; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.1);
+    lat.clicks.push(t);
+  }
+  const btn = $('#latTap'); let k = 0;
+  const pulse = () => { if (!lat.running || k >= N) return; const when = latMap(lat.clicks[k]) - performance.now(); setTimeout(() => { btn.classList.add('beat'); setTimeout(() => btn.classList.remove('beat'), 90); k++; pulse(); }, Math.max(0, when)); };
+  pulse();
+  $('#latTapTxt').textContent = 'Tap'; $('#latRes').textContent = 'Tap on every beat…';
+  clearTimeout(lat.timer); lat.timer = setTimeout(latFinish, (0.8 + N * gap + 0.8) * 1000);
+}
+function latFinish(){
+  lat.running = false; $('#latTapTxt').textContent = 'Again';
+  const outs = lat.clicks.map(latMap), d = [];
+  for (const tp of lat.taps) { let best = null; for (const c of outs) if (best === null || Math.abs(tp - c) < Math.abs(tp - best)) best = c; if (best !== null && Math.abs(tp - best) < 400) d.push((tp - best) / 1000); }
+  const use = d.slice(3).sort((a, b) => a - b);          // the first beats are for finding the rhythm
+  if (use.length < 5) { $('#latRes').textContent = 'Not enough taps. Tap Again and tap on every beat.'; return; }
+  const med = use[use.length >> 1], spread = use[Math.floor(use.length * 0.8)] - use[Math.floor(use.length * 0.2)];
+  if (spread > 0.12) { $('#latRes').textContent = 'The taps were uneven. Tap Again and keep a steady rhythm.'; return; }
+  setOutDelay(med + 0.02);                                // people tap a hair early on a steady beat
+  $('#latRes').textContent = '✓ Saved. Lyrics adjusted by ' + msTxt(cfg.outDelay) + ' for this speaker.';
+}
+$('#latTap').addEventListener('pointerdown', e => { e.preventDefault(); if (!lat.running) { latStart(); return; } lat.taps.push(performance.now()); });
+$('#latOpen').onclick = () => { latInfoTxt(); $('#latRes').textContent = ''; $('#latTapTxt').textContent = 'Start'; $('#latSheet').classList.add('show'); };
+const latClose = () => { lat.running = false; clearTimeout(lat.timer); $('#latSheet').classList.remove('show'); latInfoTxt(); };
+$('#latClose').onclick = latClose; $('#latDone').onclick = latClose;
+$('#latUp').onclick = () => setOutDelay((cfg.outDelay || 0) + 0.02);
+$('#latDn').onclick = () => setOutDelay((cfg.outDelay || 0) - 0.02);
+$('#latReset').onclick = () => { setOutDelay(0); $('#latRes').textContent = ''; };
 $('#cfgMonitor').onchange = () => { cfg.monitor = $('#cfgMonitor').checked; LS.set('monitor', cfg.monitor); applyMicSettings(); };
 $('#saveLogin').onclick = async () => {
   const user = $('#cfgUser').value.trim(), pass = $('#cfgPass').value;
@@ -2499,7 +2575,7 @@ updatePads(); applyMicSettings(); updateUpNext(); netState();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (!cfg.token) openSignin(); else sync(true);
-window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
+window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
 </script>
 </body>
 </html>
