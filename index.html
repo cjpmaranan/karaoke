@@ -704,6 +704,17 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .stop .t .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stop h2{font-size:17px;line-height:1.2}
 .stop .chips{justify-content:flex-start}
+/* ====== v14 clean-up from real-phone screenshots ====== */
+/* the glow behind the sung line could show as a hard-edged box on iPhone: the stage glow does this job instead */
+.ln.on::after,#lyr.onpitch .ln.on::after{display:none!important}
+/* lyrics can never paint over the header or the controls */
+#lyr{contain:paint;clip-path:inset(0)}
+#stage > .stop{z-index:6}
+#stage > .dock{z-index:5}
+#stTitle,#stSub,#stArt{opacity:1!important;filter:none!important}
+/* TV mode bar: sized to its buttons (the Exit button was sticking out) */
+#tvbar{width:max-content;max-width:calc(100% - 24px)}
+#tvbar .pill{white-space:nowrap}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -992,7 +1003,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1255';
+const APP_VERSION = 'v26.12.13-1328';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2554,7 +2565,7 @@ function musicGlow(t){
   if (!menv) return;
   const k = Math.floor(t / EF), e = Math.min(1.2, (menv[k] || 0) / mnorm);
   glow += (e - glow) * (e > glow ? 0.35 : 0.08);
-  $('#stageGlow').style.opacity = (0.15 + glow * 0.55).toFixed(3);
+  $('#stageGlow').style.opacity = Math.min(1, 0.15 + glow * 0.55 + (mic.stream ? lvl * 0.3 : 0)).toFixed(3);   // your voice brightens it too
 }
 // Whistle guard: a whistle is one sharp tone that keeps ringing. If "Hear my voice" is causing it, turn that off right away.
 const howl = { t: 0, bin: -1, n: 0, spec: null };
