@@ -715,6 +715,173 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 /* TV mode bar: sized to its buttons (the Exit button was sticking out) */
 #tvbar{width:max-content;max-width:calc(100% - 24px)}
 #tvbar .pill{white-space:nowrap}
+/* ====== v15: listen mode, touch controls, album pages, premium buttons ====== */
+/* show only what belongs to the current mode */
+#stage:not(.listen) .lsn,#stage.listen .sng{display:none!important}
+#stage.listen #laneWrap,#stage.listen #fb,#stage.listen #skipIntro,#stage.listen #stBest{display:none!important}
+[hidden]{display:none!important}
+
+/* Karaoke | Listen switch under the song title */
+.stop{flex-wrap:wrap;row-gap:10px}
+.modesw{order:9;flex:0 0 auto;margin:0 auto;position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(280px,100%);padding:3px;border-radius:999px;
+  background:#0a0f2a99;box-shadow:inset 0 0 0 1px #ffffff1a,inset 0 1px 2px #0008;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.modesw button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;height:36px;border-radius:999px;font-size:14px;font-weight:700;color:var(--mut);transition:color .25s}
+.modesw button .i{width:16px;height:16px}
+.modesw button.on{color:#1a1300}
+.modesw .knob{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;
+  background:linear-gradient(180deg,#ffe08a,#f6b819);box-shadow:inset 0 1px 0 #fff9,0 6px 16px -6px #f6b81999;transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.modesw[data-m=listen] .knob{transform:translateX(100%)}
+@media (max-height:700px){.modesw button{height:30px;font-size:13px}.stop{row-gap:6px}}
+@media (min-width:900px){.modesw{order:0;margin:0 0 0 8px;width:260px}.stop{flex-wrap:nowrap}}
+
+/* premium buttons */
+.pill{background:linear-gradient(180deg,#ffdc72,#f4b41a);color:#1a1300;box-shadow:inset 0 1px 0 #fffb,inset 0 -2px 0 #0000001f,0 12px 26px -14px #f4b41acc;letter-spacing:.005em}
+.pill.alt{background:linear-gradient(180deg,#ffffff1f,#ffffff0c);color:var(--paper);box-shadow:inset 0 1px 0 #ffffff2e,inset 0 0 0 1px #ffffff17,0 10px 24px -16px #000}
+.pill .i{width:19px;height:19px}
+.big{height:54px;border-radius:18px;border:0;background:linear-gradient(180deg,#ffffff1c,#ffffff0a);box-shadow:inset 0 1px 0 #ffffff29,inset 0 0 0 1px #ffffff14,0 12px 26px -18px #000;font-size:14px;letter-spacing:.01em}
+.big .i{width:20px;height:20px}
+.big.on,.big.on:hover{background:linear-gradient(180deg,#fff,#e9e3d2);color:#10162f;box-shadow:inset 0 1px 0 #fff,0 12px 28px -14px #fff6}
+#micBtn.on,#micBtn.on:hover{background:linear-gradient(180deg,#6ff2ad,#22c06f);color:#03210f;box-shadow:inset 0 1px 0 #ffffff8c,0 0 0 calc(var(--lvl,0) * 7px) #4ee59a55,0 12px 28px -12px #22c06fcc}
+.big.rec .i{color:#ff5a6e}
+.big.rec.on,.big.rec.on:hover{background:linear-gradient(180deg,#ff6b7d,#e0263f);color:#fff;box-shadow:inset 0 1px 0 #ffffff70,0 12px 28px -12px #e0263fcc}
+.big.rec.on .i{color:#fff}
+.big.snd.on{background:linear-gradient(180deg,#ffffff33,#ffffff1a)}
+.ctrls .play,#stage.tinted #playBtn{background:radial-gradient(120% 120% at 30% 20%,#fff 0,#f3edde 55%,#d9d1bd 100%);color:#10162f;
+  box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px #0000001f,0 0 0 6px #ffffff10,0 18px 36px -14px #000}
+.ctrls .ctl:not(.play){border-radius:50%;transition:background .2s,color .2s,transform .14s}
+.ctrls .ctl:not(.play):active{background:#ffffff14}
+.ctrls .ctl.on{color:var(--wipe)}
+.ctrls .ctl.on::before{content:"";position:absolute;left:50%;bottom:6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--wipe)}
+.stop .ctl{background:linear-gradient(180deg,#ffffff17,#ffffff08);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff12}
+.stop .ctl.on{color:#ff6b81}
+.seg{padding:3px;border-radius:999px;background:#0000002e;box-shadow:inset 0 0 0 1px #ffffff12}
+.seg button{background:none;color:var(--mut);min-height:38px;padding:8px 4px;transition:background .2s,color .2s}
+.seg button.on{background:linear-gradient(180deg,#ffdc72,#f4b41a);color:#1a1300;box-shadow:inset 0 1px 0 #fffa,0 6px 14px -8px #f4b41a}
+.seg button:disabled{opacity:.35}
+.stepper button{background:linear-gradient(180deg,#ffffff1c,#ffffff0b);box-shadow:inset 0 1px 0 #ffffff24,inset 0 0 0 1px #ffffff12;font-weight:700}
+.upnext{display:block;margin:0 auto;max-width:100%;padding:6px 14px;border-radius:999px;background:#ffffff0d;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upnext span{color:var(--wipe);font-weight:700;margin-right:4px}
+.upnext em{font-style:normal;color:var(--mut);margin-left:4px}
+
+/* sound panel: sections */
+.spsec + .spsec{margin-top:16px}
+.sptitle{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--mut);margin:0 2px 8px}
+.mstate{font-size:11px;padding:1px 8px;border-radius:999px;background:#ffffff14;color:var(--mut)}
+#micSec:not(.off) .mstate{background:#4ee59a26;color:#6ff2ad}
+#micSec.off .pads{opacity:.7}
+.spreset{grid-column:1/-1;justify-self:center;padding:8px 16px;font-size:13px;font-weight:600;color:var(--mut);border-radius:999px}
+.spreset:disabled{opacity:.35}
+#soundPanel .ctlpad,#queuePanel .ctlpad{background:linear-gradient(180deg,#ffffff0d,#ffffff06);border-color:#ffffff12}
+
+/* Up next panel (same style as Sound) */
+#queuePanel{position:absolute;left:0;right:0;bottom:0;z-index:6;max-height:72%;overflow-y:auto;background:var(--s1);border-top:1px solid var(--line2);border-radius:24px 24px 0 0;
+  padding:14px 16px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(105%);transition:transform .38s var(--ease);box-shadow:0 -20px 50px -20px #000c}
+#stage.qopen #queuePanel{transform:none}
+#stage.qopen #soundScrim{opacity:1;pointer-events:auto}
+@media (min-width:900px){#queuePanel{left:auto;width:420px;right:48px;border-radius:24px 24px 0 0}#stage.qopen #soundScrim{opacity:.6}}
+#queueList .qrow{gap:6px}
+.qmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:2px 0}
+.qmain .t{min-width:0}
+.qempty{text-align:center;color:var(--mut);padding:26px 0;line-height:1.6}
+
+/* song map: drag anywhere, with the time shown above your finger */
+.wavewrap{touch-action:none;cursor:pointer}
+.wavewrap input[type=range]{pointer-events:none}
+.wavewrap.drag::after{content:attr(data-t);position:absolute;left:clamp(22px,var(--x,0%),calc(100% - 22px));bottom:calc(100% + 8px);transform:translateX(-50%);
+  padding:4px 10px;border-radius:999px;background:var(--paper);color:var(--bg);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 8px 20px -8px #000}
+input[type=range]{touch-action:none}
+
+/* lyrics: swipe to read, tap a line to jump there */
+#lyr:not(.plain){touch-action:none;cursor:grab}
+#lyr.browse .ln{transition:opacity .25s,filter .25s,color .2s!important;transition-delay:0s!important;opacity:.75!important;filter:none!important;--s:.86!important}
+#lyr.browse .ln.on{opacity:1!important;--s:.92!important}
+#lyr.browse .ln:not(.brk):hover{opacity:1!important}
+#lyrHint{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 118px);transform:translate(-50%,-8px);z-index:7;padding:7px 14px;border-radius:999px;background:#0b1130e6;border:1px solid var(--line2);
+  font-size:13px;font-weight:600;color:var(--paper);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
+#stage.browsing #lyrHint{opacity:1;transform:translate(-50%,0)}
+#stage.tv #lyrHint{display:none}
+
+/* long titles move sideways */
+.mq{text-overflow:clip!important;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+.mq .mqi{display:inline-flex;gap:48px;will-change:transform;animation:mqmove var(--mqd,10s) linear 1.8s infinite}
+@keyframes mqmove{0%,10%{transform:translateX(0)}100%{transform:translateX(calc(-50% - 24px))}}
+@media (prefers-reduced-motion:reduce){.mq .mqi{animation:none}}
+
+/* lists: read whole titles */
+.row .name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.row .sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .name,.shelfitem .name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
+
+/* playlist covers: four songs in a square */
+.cov.mosaic{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px;background:#05081a;container-type:inline-size}
+.cov.mosaic > .cov.tile{width:auto;height:auto;border-radius:0;box-shadow:none;aspect-ratio:auto}
+.cov.tile span{font-size:34cqw}
+.cov .cnt,.cov .favbadge{position:absolute;z-index:2;left:8%;bottom:7%;font-family:var(--disp);font-weight:800;font-size:clamp(16px,16cqw,40px);line-height:1;padding:.18em .45em;border-radius:999px;
+  background:#05081acc;color:#fff;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 1px #ffffff1f}
+.cov .favbadge{display:grid;place-items:center;padding:.3em}
+.cov .favbadge .i{width:.8em;height:.8em;color:#ff6b81}
+.card .cov.md{box-shadow:0 16px 30px -18px #000,inset 0 0 0 1px #ffffff12}
+
+/* home */
+.hero2{position:relative;margin-top:14px;padding:16px;border-radius:24px;overflow:hidden;isolation:isolate;
+  background:linear-gradient(135deg,hsl(var(--h1) 55% 26%),hsl(calc(var(--h1) + 40) 50% 14%));box-shadow:inset 0 0 0 1px #ffffff14,0 24px 50px -26px #000}
+.hbg,.pbg{position:absolute;inset:-20px;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity .6s}
+.hbg.show{opacity:.85}
+.hero2::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0000 0,#070b1f99 100%)}
+.hrow{display:flex;align-items:center;gap:16px;min-width:0}
+.hrow .cov.lg{box-shadow:0 16px 30px -14px #000c,inset 0 0 0 1px #ffffff1a}
+.hrow .t{min-width:0}
+.hero2 .kick,.phead .kick{display:block;font-size:13px;font-weight:700;color:var(--wipe)}
+.hero2 .htitle{font-family:var(--disp);font-weight:800;font-stretch:85%;font-size:26px;line-height:1.08;margin:3px 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero2 .sub{white-space:normal}
+.hacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.hacts .pill,.lacts .pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 14px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.qa{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:18px;text-align:left;min-width:0;
+  background:linear-gradient(180deg,#ffffff12,#ffffff06);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff0f;transition:transform .14s,background .2s}
+.qa:active{transform:scale(.96)}
+.qa .qi{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;margin-bottom:6px;background:#ffc93c22;color:var(--wipe)}
+.qa .qi.fav{background:#ff6b8122;color:#ff6b81}
+.qa .qi .i{width:19px;height:19px}
+.qa b{font-size:14px;line-height:1.2}
+.qa small{font-size:12px;color:var(--mut)}
+@media (hover:hover){.qa:hover{background:linear-gradient(180deg,#ffffff1c,#ffffff0a)}}
+@media (min-width:700px){.hero2{padding:22px}.hero2 .htitle{font-size:34px}.hacts{max-width:380px}}
+
+/* playlist page, like an album */
+.phead.album{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,hsl(var(--h1) 50% 22% / .95),transparent)}
+.pbg.show{opacity:.5}
+.phead.album::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0000 30%,var(--bg) 100%)}
+.phead.album .cov.xl{box-shadow:0 24px 50px -20px #000,inset 0 0 0 1px #ffffff1a}
+.phead .ph{margin:2px 0 6px}
+.lacts{display:grid;grid-template-columns:1fr 1fr auto;gap:10px}
+.lacts .pill{flex:initial}
+.lacts .pill.sq{padding:13px 16px}
+@media (max-width:400px){.lacts .pill.sq span{display:none}}
+@media (min-width:700px){.lacts{display:flex}.lacts .pill{padding:13px 26px}}
+
+/* full screen help sits above everything */
+#fsHelp{z-index:46}
+#stage > #queuePanel{position:absolute}
+#queueBtn[data-n] .i{display:none}
+#queueBtn[data-n]::before{content:attr(data-n);flex:none;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--wipe);color:#1a1300;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+#stage > #lyrHint{position:absolute}
+#lyr{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage.listen #upNext{display:none!important}
+/* desktop: dock under the title, sound settings fill the rest and scroll inside */
+@media (min-width:900px){
+  #stage{grid-template-rows:auto auto minmax(0,1fr)}
+  #stage > .dock{align-self:start}
+  #stage > #soundPanel{align-self:stretch;min-height:0;max-height:none;overflow-y:auto;margin-bottom:8px}
+  .stop .t{flex:1 1 auto}
+}
+.chip{white-space:nowrap}
+.pill{white-space:nowrap}
+@media (max-width:360px){
+  header h1{font-size:26px;white-space:nowrap}
+  .lacts .pill,.hacts .pill{padding:12px 10px;font-size:15px}
+  .quick{gap:8px}.qa{padding:10px}.qa b{font-size:13px}
+}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -747,6 +914,14 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
     <symbol id="i-shuffle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3.5c4 0 5 10 9 10H20M4 17h3.5c1.6 0 2.6-1.6 3.4-3.4M13.1 9.4c.8-1.4 1.8-2.4 3.4-2.4H20"/><path d="M17.5 4.5L20 7l-2.5 2.5M17.5 14.5L20 17l-2.5 2.5"/></g></symbol>
     <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></g></symbol>
     <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><rect fill="currentColor" x="5" y="5" width="2.4" height="14" rx="1"/><path fill="currentColor" d="M19 6.2v11.6a1 1 0 0 1-1.55.83l-8.25-5.6a1.2 1.2 0 0 1 0-2.06l8.25-5.6A1 1 0 0 1 19 6.2z"/></symbol>
+<symbol id="i-phones" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.6" fill="currentColor"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.6" fill="currentColor"/></g></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.5L20 6.5l-3 3"/><path d="M20 6.5H8a4 4 0 0 0-4 4V12"/><path d="M7 20.5L4 17.5l3-3"/><path d="M4 17.5h12a4 4 0 0 0 4-4V12"/></g></symbol>
+<symbol id="i-repeat1" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.5L20 6.5l-3 3"/><path d="M20 6.5H8a4 4 0 0 0-4 4V12"/><path d="M7 20.5L4 17.5l3-3"/><path d="M4 17.5h12a4 4 0 0 0 4-4V12"/><path d="M11 10.5l1.5-1v5.5"/></g></symbol>
+<symbol id="i-queue" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h11M4 11h11M4 16h6"/><path fill="currentColor" stroke="none" d="M14.5 14.2v5.6a.6.6 0 0 0 .9.5l4.3-2.8a.6.6 0 0 0 0-1l-4.3-2.8a.6.6 0 0 0-.9.5z"/></g></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></g></symbol>
+<symbol id="i-unfull" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4"/></g></symbol>
+<symbol id="i-vocal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></g></symbol>
   </defs>
 </svg>
 <div id="app">
@@ -789,8 +964,14 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
     </div>
     <button class="ctl" id="favBtn" title="Favorite" aria-label="Add to favorites" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button>
     <button class="ctl" id="moreBtn" title="More" aria-label="More options" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+    <div class="modesw" id="modeSw" role="group" aria-label="Mode">
+      <button data-m="sing" class="on" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg>Karaoke</button>
+      <button data-m="listen" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-phones"/></svg>Listen</button>
+      <i class="knob" aria-hidden="true"></i>
+    </div>
   </div>
   <div id="lyr"></div>
+  <div id="lyrHint" aria-hidden="true">Tap a line to start from there</div>
   <div id="interlude" aria-live="polite">
     <div class="ilKind" id="ilKind">Interlude</div>
     <div class="ilEq" id="ilEq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -811,43 +992,69 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
       <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
     </div>
     <div class="ctrls">
-      <button class="ctl" id="restartBtn" title="Restart" aria-label="Restart"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></button>
-      <button class="ctl" id="backBtn" title="Back 10 seconds" aria-label="Back 10 seconds"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <button class="ctl lsn" id="shufBtn" title="Shuffle" aria-label="Shuffle" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
+      <button class="ctl lsn" id="prevBtn" title="Previous" aria-label="Previous song"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <button class="ctl sng" id="restartBtn" title="Restart" aria-label="Restart"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></button>
+      <button class="ctl sng" id="backBtn" title="Back 10 seconds" aria-label="Back 10 seconds"><svg class="i" aria-hidden="true"><use href="#i-back"/></svg></button>
       <button class="ctl play" id="playBtn" aria-label="Play or pause"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
-      <button class="ctl" id="fwdBtn" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg class="i" aria-hidden="true"><use href="#i-fwd"/></svg></button>
-      <button class="ctl" id="nextBtn" title="Next reserved song" aria-label="Next reserved song"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+      <button class="ctl sng" id="fwdBtn" title="Forward 10 seconds" aria-label="Forward 10 seconds"><svg class="i" aria-hidden="true"><use href="#i-fwd"/></svg></button>
+      <button class="ctl" id="nextBtn" title="Next song" aria-label="Next song"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+      <button class="ctl lsn" id="repBtn" title="Repeat" aria-label="Repeat: off"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg></button>
     </div>
     <div class="btnrow">
-      <button class="big" id="micBtn"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>Mic off</span></button>
-      <button class="big rec" id="recBtn"><svg class="i" aria-hidden="true"><use href="#i-rec"/></svg><span>Record</span></button>
+      <button class="big sng" id="micBtn"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>Mic off</span></button>
+      <button class="big rec sng" id="recBtn"><svg class="i" aria-hidden="true"><use href="#i-rec"/></svg><span>Record</span></button>
+      <button class="big lsn" id="singThis"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>Sing this</span></button>
+      <button class="big lsn" id="queueBtn" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-queue"/></svg><span>Up next</span></button>
       <button class="big snd" id="soundBtn" aria-expanded="false" aria-controls="soundPanel"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>Sound</span></button>
     </div>
-    <div class="upnext" id="upNext"></div>
+    <button class="upnext" id="upNext"></button>
   </div>
   <div id="recCount" aria-live="assertive"></div>
   <div id="soundScrim"></div>
   <div id="moreMenu" role="menu" aria-label="More options">
     <button role="menuitem" id="lyrBtn"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg><span><b>Lyrics and timing</b><small>Fix early or late lyrics, search, text size</small></span></button>
     <button role="menuitem" id="tvBtn"><svg class="i" aria-hidden="true"><use href="#i-tv"/></svg><span><b>TV mode</b><small>Big lyrics only, for parties and screen mirroring</small></span></button>
+    <button role="menuitem" id="fullBtn"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg><span><b id="fullLbl">Full screen</b><small>Hide the browser bars</small></span></button>
     <button role="menuitem" id="restartMenu"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg><span><b>Start over</b><small>Sing this song again from the top</small></span></button>
   </div>
   <div id="soundPanel" role="dialog" aria-label="Sound">
     <div class="sphead"><b>Sound</b><span class="sum" id="soundSum"></span><button class="sheetx" id="soundClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="pads" id="pads">
-      <div class="ctlpad"><div class="lbl">Key</div>
-        <div class="stepper"><button id="keyDn" aria-label="Lower key">♭</button><b id="keyVal">0</b><button id="keyUp" aria-label="Raise key">♯</button></div></div>
-      <div class="ctlpad"><div class="lbl">Tempo</div>
-        <div class="stepper"><button id="tmpDn" aria-label="Slower">−</button><b id="tmpVal">100%</b><button id="tmpUp" aria-label="Faster">+</button></div></div>
-      <div class="ctlpad"><div class="lbl"><span>Guide vocal</span><span id="guideVal">0%</span></div>
-        <input type="range" id="guide" min="0" max="100" value="0" aria-label="Guide vocal"></div>
-      <div class="ctlpad"><div class="lbl"><span>Mic effect</span><span id="echoVal">30%</span></div>
-        <input type="range" id="echo" min="0" max="100" value="15" aria-label="Mic echo"></div>
-      <div class="ctlpad wide"><div class="lbl">Mic sound</div><div class="seg" id="micFx">
-        <button data-fx="clean">Clean</button><button data-fx="studio">Studio</button><button data-fx="hall">Hall</button><button data-fx="stadium">Stadium</button></div></div>
-      <label class="ctlpad tog wide"><span><b>Hear my voice</b><small>Only with earphones. On the phone speaker it causes whistling.</small></span><input type="checkbox" id="monTog"></label>
-      <label class="ctlpad tog"><span><b>Pitch guide</b><small>See the melody and your voice</small></span><input type="checkbox" id="laneTog"></label>
-      <label class="ctlpad tog"><span><b>Duet</b><small>You and the singer take turns</small></span><input type="checkbox" id="duetTog"></label>
+    <div class="spsec">
+      <div class="sptitle">This song</div>
+      <div class="pads">
+        <div class="ctlpad"><div class="lbl">Key</div>
+          <div class="stepper"><button id="keyDn" aria-label="Lower key">♭</button><b id="keyVal">0</b><button id="keyUp" aria-label="Raise key">♯</button></div></div>
+        <div class="ctlpad"><div class="lbl">Tempo</div>
+          <div class="stepper"><button id="tmpDn" aria-label="Slower">−</button><b id="tmpVal">100%</b><button id="tmpUp" aria-label="Faster">+</button></div></div>
+        <div class="ctlpad wide"><div class="lbl">What you hear</div><div class="seg" id="mixSeg">
+          <button data-mix="karaoke">Karaoke</button><button data-mix="original">Original</button><button data-mix="vocals">Vocals only</button></div></div>
+        <div class="ctlpad wide" id="guidePad"><div class="lbl"><span>Singer's voice, softly (guide)</span><span id="guideVal">0%</span></div>
+          <input type="range" id="guide" min="0" max="100" value="0" aria-label="Guide vocal"></div>
+        <button class="spreset wide" id="sndReset">Reset key and tempo</button>
+      </div>
     </div>
+    <div class="spsec sng" id="micSec">
+      <div class="sptitle">Your mic <span class="mstate" id="micState">Off</span></div>
+      <div class="pads">
+        <div class="ctlpad wide"><div class="lbl">Mic sound</div><div class="seg" id="micFx">
+          <button data-fx="clean">Clean</button><button data-fx="studio">Studio</button><button data-fx="hall">Hall</button><button data-fx="stadium">Stadium</button></div></div>
+        <div class="ctlpad wide"><div class="lbl"><span>Echo amount</span><span id="echoVal">15%</span></div>
+          <input type="range" id="echo" min="0" max="100" value="15" aria-label="Mic echo"></div>
+        <label class="ctlpad tog wide"><span><b>Hear my voice</b><small>Only with earphones. On the phone speaker it causes whistling.</small></span><input type="checkbox" id="monTog"></label>
+      </div>
+    </div>
+    <div class="spsec sng">
+      <div class="sptitle">On screen</div>
+      <div class="pads">
+        <label class="ctlpad tog"><span><b>Pitch guide</b><small>See the melody and your voice</small></span><input type="checkbox" id="laneTog"></label>
+        <label class="ctlpad tog"><span><b>Duet</b><small>You and the singer take turns</small></span><input type="checkbox" id="duetTog"></label>
+      </div>
+    </div>
+  </div>
+  <div id="queuePanel" role="dialog" aria-label="Up next">
+    <div class="sphead"><b>Up next</b><span class="sum" id="queueSum"></span><button class="sheetx" id="queueClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div id="queueList"></div>
   </div>
   <div id="tvbar">
     <button class="ctl" id="tvPlay" aria-label="Play or pause"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
@@ -998,12 +1205,25 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
   </div>
 </div>
 
+<!-- Full screen help (iPhone) -->
+<div class="sheet pad" id="fsHelp">
+  <div class="signbox">
+    <div class="helpicon"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg></div>
+    <h2>Full screen on iPhone</h2>
+    <div class="note left">iPhone browsers don't let websites hide their bars. Add My Karaoke to your Home Screen once, and it always opens full screen, like a real app.<br><br>
+      <b>Safari:</b> tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.<br>
+      <b>Chrome:</b> tap <b>Share</b> next to the address bar, then <b>Add to Home Screen</b>.<br><br>
+      Then open <b>My Karaoke</b> from your Home Screen.</div>
+    <div class="actions"><button class="pill" id="fsHelpOk">OK</button></div>
+  </div>
+</div>
+
 <audio id="recPlayer" playsinline></audio>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1328';
+const APP_VERSION = 'v26.12.13-1403';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1344,37 +1564,64 @@ function greet(){
   const part = h < 5 ? 'Late night jam' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   return part + (u ? ', ' + u : '');
 }
+// Playlist art: four song covers in a square, like a music app
+function mosaic(songs, name, cls, extra){
+  songs = songs.map(live);
+  const art = songs.filter(s => s.cover), pick = (art.length >= 4 ? art : songs).slice(0, 4);
+  if (pick.length < 4) return cover(name, cls, art[0] && art[0].cover);
+  return `<div class="cov ${cls} mosaic" aria-hidden="true">${pick.map(s => songCover(s, 'tile')).join('')}${extra || ''}</div>`;
+}
+const plCard = p => `<button class="card" data-pl="${esc(p.id)}">${mosaic(p.songs, p.name, 'md')}<div class="name">${esc(p.name)}</div><div class="sub">${p.songs.length ? plural(p.songs.length, 'song') : 'Empty'}</div></button>`;
+const allCard = all => `<button class="card" data-go="all">${mosaic(all, 'All songs', 'md', `<b class="cnt">${all.length}</b>`)}<div class="name">All songs</div><div class="sub">${aiCount(all)} of ${all.length} with AI</div></button>`;
+// blurred cover behind a header
+function softBg(el, id){ if (!el || !id) return; imgUrl(id).then(u => u && softImage(u)).then(v => { if (v) { el.style.backgroundImage = `url("${v}")`; el.classList.add('show'); } }); }
+const plOf = s => library.playlists.find(p => p.songs.some(x => x.id === s.id));
 function renderHome(v){
-  const rec = recentSongs(), all = allSongs();
+  const rec = recentSongs(), all = allSongs(), fv = favSongs();
+  const feat = rec[0] || all.find(hasAI) || all[0];
   let h = '';
+  if (feat) {
+    h += `<section class="hero2" style="--h1:${hue(titleOf(feat))}"><div class="hbg" aria-hidden="true"></div>
+      <div class="hrow">${songCover(feat, 'lg')}
+      <div class="t"><span class="kick">${rec[0] ? 'Sing it again' : 'Start here'}</span><div class="htitle">${esc(titleOf(feat))}</div><div class="sub">${esc(artistOf(feat) || feat.pl || '')}</div></div></div>
+      <div class="hacts"><button class="pill" data-hs>${icon('mic')}Sing</button><button class="pill alt" data-hl>${icon('phones')}Listen</button></div></section>`;
+  }
+  h += `<div class="quick">
+    <button class="qa" data-qa="sing"><span class="qi">${icon('shuffle')}</span><b>Shuffle karaoke</b><small>${plural(all.length, 'song')}</small></button>
+    <button class="qa" data-qa="listen"><span class="qi">${icon('phones')}</span><b>Listen to all</b><small>Like a music player</small></button>
+    <button class="qa" data-qa="favs"><span class="qi fav">${icon('heartf')}</span><b>Favorites</b><small>${fv.length ? plural(fv.length, 'song') : 'None yet'}</small></button></div>`;
   if (reserve.length) {
-    h += `<h2 class="sec">Up next</h2><div class="queue">` + reserve.map((s, i) =>
+    h += `<div class="sechead"><h2 class="sec">Up next</h2><button class="link" data-clr>Clear</button></div><div class="queue">` + reserve.map((s, i) =>
       `<div class="qrow"><span class="n">${i + 1}</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></div>
        <button class="ghost" data-rm="${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`).join('') + `</div>`;
-  }
-  const last = rec[0];
-  if (last) {
-    h += `<button class="hero" data-hero style="--h1:${hue(titleOf(last))}">${songCover(last, 'lg')}
-      <div class="t"><span class="kick">Sing again</span><div class="htitle">${esc(titleOf(last))}</div><div class="sub">${esc(artistOf(last) || last.pl || '')}</div></div>
-      <span class="heroplay" aria-hidden="true">${icon('play')}</span></button>`;
   }
   if (rec.length > 1) {
     h += `<div class="sechead"><h2 class="sec">Recently sung</h2><button class="link" data-go="recent">See all</button></div>
       <div class="shelf">` + rec.slice(0, 12).map((s, i) =>
         `<button class="shelfitem" data-r="${i}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || (isCached(s) ? 'Works offline' : s.pl || ''))}</div></button>`).join('') + `</div>`;
   }
-  const fv = favSongs();
-  h += `<h2 class="sec">Your songbook</h2><div class="grid">
-    <button class="card" data-go="all"><div class="cov md allcov" aria-hidden="true"><span>${all.length}</span></div><div class="name">All songs</div><div class="sub">${aiCount(all)} of ${all.length} with AI</div></button>` +
-    (fv.length ? `<button class="card" data-go="favs"><div class="cov md favcov" aria-hidden="true">${icon('heartf')}</div><div class="name">Favorites</div><div class="sub">${plural(fv.length, 'song')}</div></button>` : '') +
-    library.playlists.map(p => `<button class="card" data-pl="${esc(p.id)}">${cover(p.name, 'md', p.cover || (p.songs[0] && p.songs[0].cover))}<div class="name">${esc(p.name)}</div><div class="sub">${plural(p.songs.length, 'song')}</div></button>`).join('') +
-    `</div>`;
+  h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="grid">${allCard(all)}` +
+    (fv.length ? `<button class="card" data-go="favs">${mosaic(fv, 'Favorites', 'md', `<span class="favbadge">${icon('heartf')}</span>`)}<div class="name">Favorites</div><div class="sub">${plural(fv.length, 'song')}</div></button>` : '') +
+    library.playlists.map(plCard).join('') + `</div>`;
+  const some = all.slice(0, 6);
+  if (all.length) h += `<div class="sechead"><h2 class="sec">All songs</h2><button class="link" data-go="all">See all ${all.length}</button></div><div class="rows">${songRows(some, true)}</div>`;
   v.innerHTML = h;
-  v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { reserve.splice(+b.dataset.rm, 1); render(); updateUpNext(); });
+  softBg(v.querySelector('.hbg'), feat && feat.cover);
+  v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { reserve.splice(+b.dataset.rm, 1); updateUpNext(); });
+  const clr = v.querySelector('[data-clr]'); if (clr) clr.onclick = () => { reserve = []; updateUpNext(); toast('Up next cleared'); };
   v.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { if (el.dataset.go === 'favs') return setTab('favs'); nav = { tab: 'home', view: el.dataset.go }; render(); scrollTo(0, 0); });
   v.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => { nav = { tab: 'home', view: 'pl', id: el.dataset.pl }; render(); scrollTo(0, 0); });
-  const hb = v.querySelector('[data-hero]'); if (hb) hb.onclick = () => singNow(last);
+  const hs = v.querySelector('[data-hs]'); if (hs) hs.onclick = () => singNow(feat);
+  const hl = v.querySelector('[data-hl]'); if (hl) hl.onclick = () => { const p = plOf(feat); listenFrom(p ? p.songs : all, feat); };
+  v.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => {
+    const k = b.dataset.qa;
+    if (k === 'favs') return setTab('favs');
+    if (!all.length) return;
+    if (k === 'sing') { const l = shuffled(all); singList(l); play.shuffle = true; applyModeUi(); }
+    else listenFrom(all, null, true);
+  });
   v.querySelectorAll('[data-r]').forEach(el => el.onclick = () => singNow(rec[+el.dataset.r]));
+  bindRows(v, some);
 }
 
 function renderSearch(v){
@@ -1386,8 +1633,7 @@ function renderSearch(v){
     h += `<h2 class="sec">${plural(list.length, 'result')}</h2>` +
       (list.length ? `<div class="rows">${songRows(list, true)}</div>` : `<div class="empty"><b>No match for “${esc(searchQ)}”</b><p>Try part of the title, the artist, or the song number.</p></div>`);
   } else {
-    h += `<h2 class="sec">Browse playlists</h2><div class="grid">` +
-      library.playlists.map(p => `<button class="card" data-pl="${esc(p.id)}">${cover(p.name, 'md', p.cover || (p.songs[0] && p.songs[0].cover))}<div class="name">${esc(p.name)}</div><div class="sub">${plural(p.songs.length, 'song')}</div></button>`).join('') + `</div>`;
+    h += `<h2 class="sec">Browse playlists</h2><div class="grid">` + library.playlists.map(plCard).join('') + `</div>`;
   }
   v.innerHTML = h;
   const inp = $('#search');
@@ -1398,20 +1644,23 @@ function renderSearch(v){
 
 function renderList(v, title, list, kind, pl){
   const isAll = kind === 'all', isFav = kind === 'favs';
-  const art = isAll ? `<div class="cov xl allcov" aria-hidden="true"><span>${list.length}</span></div>`
-            : isFav ? `<div class="cov xl favcov" aria-hidden="true">${icon('heartf')}</div>`
-            : cover(title, 'xl', (pl && (pl.cover || (pl.songs[0] && pl.songs[0].cover))) || (list[0] && list[0].cover));
+  const art = isFav ? `<div class="cov xl favcov" aria-hidden="true">${icon('heartf')}</div>`
+            : mosaic(pl ? pl.songs : list, title, 'xl', isAll ? `<b class="cnt">${list.length}</b>` : '');
+  const kick = isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' ? 'On this device' : 'Playlist';
   const sub = kind === 'recent' ? 'Saved on this device, so they work without internet' : `${plural(list.length, 'song')} · ${aiCount(list)} with AI instrumental`;
-  const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Songbook'}</button>`;
-  v.innerHTML = `<div class="phead" style="--h1:${isFav ? 0 : hue(title)}">${back}
-      <div class="phrow">${art}<div class="t"><h1 class="ph">${esc(title)}</h1><div class="sub">${sub}</div></div></div>
-      ${list.length ? `<div class="lacts"><button class="pill" id="singAll">${icon('play')}Sing all</button><button class="pill alt" id="shufAll">${icon('shuffle')}Shuffle</button></div>` : ''}</div>` +
+  const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Home'}</button>`;
+  const bgId = (list.find(s => s.cover) || {}).cover;
+  v.innerHTML = `<div class="phead album" style="--h1:${isFav ? 340 : hue(title)}"><div class="pbg" aria-hidden="true"></div>${back}
+      <div class="phrow">${art}<div class="t"><span class="kick">${kick}</span><h1 class="ph">${esc(title)}</h1><div class="sub">${sub}</div></div></div>
+      ${list.length ? `<div class="lacts"><button class="pill" id="singAll">${icon('mic')}Sing all</button><button class="pill alt" id="lsnAll">${icon('phones')}Listen</button><button class="pill alt sq" id="shufAll" aria-label="Shuffle karaoke">${icon('shuffle')}<span>Shuffle</span></button></div>` : ''}</div>` +
     (list.length ? `<div class="rows">${songRows(list, kind !== 'pl')}</div>`
-      : `<div class="empty"><b>${isFav ? 'No favorites yet' : 'Nothing here yet'}</b><p>${isFav ? 'Tap the heart on the karaoke screen to keep a song here.' : 'Songs you sing show up here and stay available offline.'}</p></div>`);
+      : `<div class="empty"><b>${isFav ? 'No favorites yet' : 'Nothing here yet'}</b><p>${isFav ? 'Tap the heart on the karaoke screen to keep a song here.' : kind === 'pl' ? 'Put songs in this folder in Google Drive, then pull down to sync.' : 'Songs you sing show up here and stay available offline.'}</p></div>`);
+  softBg(v.querySelector('.pbg'), bgId);
   const b = $('#back'); if (b) b.onclick = () => { nav = { tab: nav.tab, view: nav.tab }; render(); scrollTo(0, 0); };
   if (list.length) {
     $('#singAll').onclick = () => singList(list);
-    $('#shufAll').onclick = () => singList(shuffled(list));
+    $('#lsnAll').onclick = () => listenFrom(list);
+    $('#shufAll').onclick = () => { singList(shuffled(list)); play.shuffle = true; play.list = list.filter(playable).map(live); applyModeUi(); };
   }
   bindRows(v, list);
 }
@@ -1425,11 +1674,12 @@ function songRows(list, showPl){
 }
 function singNow(s){
   if (!playable(s)) return toast('This song is not saved for offline use');
-  openStage(); loadSong(live(s));
+  setMode('sing', true); openStage(); loadSong(live(s));
 }
 function singList(list){
-  const ok = list.filter(playable);
+  const ok = list.filter(playable).map(live);
   if (!ok.length) return toast('None of these songs are saved for offline use');
+  play.list = ok.slice(); play.shuffle = false;
   reserve = ok.slice(1); updateUpNext();
   singNow(ok[0]);
   if (reserve.length) toast(`${plural(ok.length, 'song')} in the queue`);
@@ -1495,7 +1745,10 @@ async function shareBlob(blob, name){
 // ================= audio engine =================
 const BS = 4096;
 let ctx, master, recDest, recMix, recMusic, node, filter, st, micAnalyser, comp, musicGain;
-const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, playing: false, t: 0, dur: 0, sr: 44100, tempo: 1, key: 0, direct: true, pos: 0 };
+// Karaoke (sing) is the main mode; Listen plays the song like a music player on the same screen.
+const play = { mode: 'sing', mixS: LS.get('mix:sing', 'karaoke'), mixL: LS.get('mix:listen', 'original'), shuffle: false, repeat: 0, history: [], list: [] };
+const mixNow = () => play.mode === 'listen' ? play.mixL : play.mixS;
+const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, ig: 1, playing: false, t: 0, dur: 0, sr: 44100, tempo: 1, key: 0, direct: true, pos: 0 };
 let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 // Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
 const anchors = [];
@@ -1570,16 +1823,20 @@ const source = {
     const end = Math.min(n, A.length - pos);
     if (end <= 0) return 0;
     const L = A.L, R = A.R;
-    const gTarget = eng.mode === 'ai' && cfg.duet ? duetGain : eng.guide;
+    const m = mixNow();
+    const gTarget = m !== 'karaoke' ? 1 : eng.mode === 'ai' && cfg.duet && play.mode === 'sing' ? duetGain : eng.guide;
     let g = eng.g; const step = 1 / 2048;
     if (eng.mode === 'ai') {
-      const B = eng.b, V = B ? B.L : null, vn = B ? B.length : 0;
+      const B = eng.b, V = B ? B.L : null, vn = B ? B.length : 0, iTarget = m === 'vocals' ? 0 : 1;
+      let ig = eng.ig;
       for (let i = 0; i < end; i++) {
         g += g < gTarget ? Math.min(step, gTarget - g) : -Math.min(step, g - gTarget);
+        ig += ig < iTarget ? Math.min(step, iTarget - ig) : -Math.min(step, ig - iTarget);
         const p = pos + i, v = p < vn ? g * V[p] * S : 0;
-        target[2*i] = L[p] * S + v;
-        target[2*i+1] = R[p] * S + v;
+        target[2*i] = ig * L[p] * S + v;
+        target[2*i+1] = ig * R[p] * S + v;
       }
+      eng.ig = ig;
     } else {
       g = gTarget;
       for (let i = 0; i < end; i++) {
@@ -1612,7 +1869,9 @@ let loadTok = 0;
 async function loadSong(song){
   ensureCtx();
   const tok = ++loadTok;
-  stopRecording(true); closeScore();
+  if (play.back) play.back = false;
+  else if (current && current !== song && play.history[play.history.length - 1] !== current) { play.history.push(current); if (play.history.length > 50) play.history.shift(); }
+  stopRecording(true); closeScore(); endBrowse(true);
   eng.playing = false; eng.a = eng.b = null; filter = null; venv = null; anchors.length = 0;
   current = song; resetScore(); showSongInfo(song);
   setLyrics('', ''); $('#lyr').innerHTML = ''; il.kind = ''; il.shown = false; $('#interlude').classList.remove('show'); $('#lyr').classList.remove('dim');
@@ -1674,6 +1933,7 @@ function togglePlay(){
 }
 function onSongEnd(){
   updatePlay();
+  if (play.mode === 'listen') return listenEnd();
   if (rec.active) { stopRecording(false); return; }        // the review screen shows the score and continues the queue
   if (showScore()) return;
   continueQueue();
@@ -1692,7 +1952,8 @@ function continueQueue(){
   if (reserve.length) { const s = reserve.shift(); updateUpNext(); toast('Next: ' + titleOf(s)); setTimeout(() => loadSong(s), 900); }
 }
 function playNext(){
-  if (!reserve.length) return toast('No reserved songs. Tap + on a song to reserve it.');
+  if (!reserve.length && play.mode === 'listen' && play.repeat === 1 && play.list.length) return listenEnd(true);
+  if (!reserve.length) return toast(play.mode === 'listen' ? 'Nothing up next. Add songs with + on any song.' : 'No reserved songs. Tap + on a song to reserve it.');
   const s = reserve.shift(); updateUpNext(); loadSong(s);
 }
 function songPref(k, d){ return current ? LS.get(`pref:${current.id}:${k}`, d) : d; }
@@ -2326,7 +2587,7 @@ function updateLyrics(t){
       if (k !== i && L[k] && L[k].ws) for (const w of L[k].ws) if (w.st !== (k < i ? 2 : 0)) { w.st = k < i ? 2 : 0; w.el.className = 'w' + (k < i ? ' done' : ''); w.el.style.removeProperty('--p'); clearLetters(w); }
     }
     const el = els[Math.max(0, i)];
-    if (el && $('#stage').classList.contains('show')) {
+    if (el && $('#stage').classList.contains('show') && !lb.on) {
       const y = box.clientHeight * 0.42 - (el.offsetTop + el.offsetHeight / 2);
       box.classList.toggle('jump', lastLine === -2);
       box.style.setProperty('--y', y.toFixed(1) + 'px');
@@ -2473,7 +2734,7 @@ function showSongInfo(s){
   stg.style.setProperty('--h1', hue(titleOf(s)));
   $('#ldCover').innerHTML = songCover(s, 'xl'); hydrate($('#ldCover'));
   $('#stTitle').textContent = titleOf(s);
-  $('#stSub').textContent = artistOf(s) || s.pl || '';   // short and clean; album and year are on the song pages
+  $('#stSub').textContent = detailsOf(s) || s.pl || '';
   const chip = $('#stChip');
   if (filter) { chip.className = 'chip ' + eng.mode; chip.textContent = eng.mode === 'ai' ? 'AI instrumental' : 'Basic vocal remover'; }
   else { chip.className = 'chip'; chip.textContent = ''; }
@@ -2486,7 +2747,7 @@ function showSongInfo(s){
     softImage(u).then(v => { if (v && current === s) { bg.style.backgroundImage = `url("${v}")`; bg.classList.add('show'); } });
   });
   $('#mini').classList.add('show');
-  $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = artistOf(s) || s.pl || '';
+  $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = (artistOf(s) || s.pl || '') + (play.mode === 'listen' ? ' · Listening' : '');
   $('#miniArt').innerHTML = songCover(s, 'xs'); hydrate($('#miniArt'));
   $('#stArt').innerHTML = songCover(s, 'xs'); hydrate($('#stArt'));
   if ('mediaSession' in navigator) {
@@ -2494,7 +2755,7 @@ function showSongInfo(s){
     navigator.mediaSession.metadata = new MediaMetadata({ title: titleOf(s), artist: artistOf(s) || 'My Karaoke', album: (s.info && s.info.album) || s.pl || '', artwork: art });
     if (s.cover) imgUrl(s.cover).then(u => { if (u && current === s) navigator.mediaSession.metadata.artwork = [{ src: u, sizes: '600x600', type: 'image/jpeg' }]; });
   }
-  updatePlay();
+  updatePlay(); mqAll();
 }
 function updateBest(){ const b = current ? LS.get('best:' + current.id, 0) : 0; $('#stBest').textContent = b ? `Best ${b}` : ''; }
 function updateFav(){
@@ -2514,15 +2775,28 @@ function updatePads(){
   $('#offVal').textContent = (off > 0 ? '+' : '') + off.toFixed(1) + 's';
   $('#guide').value = Math.round(eng.guide * 100); $('#guideVal').textContent = Math.round(eng.guide * 100) + '%';
   $('#laneTog').checked = cfg.lane; $('#duetTog').checked = cfg.duet;
+  const m = mixNow();
+  document.querySelectorAll('#mixSeg button').forEach(b => { b.classList.toggle('on', b.dataset.mix === m); b.disabled = b.dataset.mix === 'vocals' && !!filter && eng.mode !== 'ai'; });
+  $('#guidePad').hidden = m !== 'karaoke' || (cfg.duet && play.mode === 'sing');
+  $('#sndReset').disabled = k === 0 && tp === 1;
   updateSoundSum();
 }
 function updateSoundSum(){
   const k = songPref('key', 0);
-  $('#soundSum').textContent = [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${Math.round(songPref('tempo', 1) * 100)}%`, cfg.duet ? 'Duet on' : `Guide ${Math.round(eng.guide * 100)}%`, `Mic ${(cfg.fx || 'studio').replace(/^./, c => c.toUpperCase())}`].join(' · ');
+  const t = Math.round(songPref('tempo', 1) * 100), m = { karaoke: 'Karaoke', original: 'Original', vocals: 'Vocals only' }[mixNow()];
+  $('#soundSum').textContent = [k ? `Key ${k > 0 ? '+' : ''}${k}` : '', t !== 100 ? `${t}%` : '', m].filter(Boolean).join(' · ');
+  const b = $('#soundBtn span'); if (b) b.textContent = k ? `Key ${k > 0 ? '+' : ''}${k}` : 'Sound';
 }
-function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; }
+function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; $('#micState').textContent = on ? 'On' : 'Off'; $('#micSec').classList.toggle('off', !on); }
 function updateRecBtn(){ const on = rec.active; $('#stage').classList.toggle('recording', on); $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop' : 'Record'; }
-function updateUpNext(){ $('#miniNext').hidden = !reserve.length; $('#upNext').textContent = reserve.length ? `Up next: ${titleOf(reserve[0])}${reserve.length > 1 ? ` (+${reserve.length - 1} more)` : ''}` : ''; if (nav.view === 'home') render(); }
+function updateUpNext(){
+  $('#miniNext').hidden = !reserve.length;
+  const u = $('#upNext'); u.hidden = !reserve.length;
+  u.innerHTML = reserve.length ? `<span>Up next</span> ${esc(titleOf(reserve[0]))}${reserve.length > 1 ? ` <em>+${reserve.length - 1}</em>` : ''}` : '';
+  const qb = $('#queueBtn'); if (reserve.length) qb.dataset.n = reserve.length; else delete qb.dataset.n;
+  if ($('#stage').classList.contains('qopen')) drawQueue();
+  if (nav.view === 'home') render();
+}
 
 let seeking = false, lvl = 0;
 const lvlBuf = new Float32Array(1024);
@@ -2642,21 +2916,21 @@ addEventListener('resize', () => { lastLine = -2; });
   };
   new MutationObserver(lock).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 })();
-function openStage(){ $('#stage').classList.add('show'); lastLine = -2; keepAwake(true); updateUpNext(); }
-function closeStage(){ soundPanel(false); moreMenu(false); exitTv(); $('#stage').classList.remove('show'); keepAwake(false); }
+function openStage(){ $('#stage').classList.add('show'); lastLine = -2; keepAwake(true); updateUpNext(); setTimeout(mqAll, 60); }
+function closeStage(){ soundPanel(false); queuePanel(false); moreMenu(false); exitTv(); endBrowse(true); $('#stage').classList.remove('show'); keepAwake(false); }
 
 // TV mode: full screen, giant lyrics, controls hide by themselves
 let tvT;
 function enterTv(){
   const s = $('#stage'); s.classList.add('tv'); tvUi();
-  if (s.requestFullscreen) s.requestFullscreen().catch(() => {}); else if (s.webkitRequestFullscreen) s.webkitRequestFullscreen();
+  play.tvFs = !fsEl(); if (play.tvFs) goFull(true, true);
   lastLine = -2;
 }
 function exitTv(){
   const s = $('#stage'); if (!s.classList.contains('tv')) return;
   s.classList.remove('tv', 'ui');
-  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-  lastLine = -2;
+  if (play.tvFs && fsEl()) goFull(false);
+  play.tvFs = false; lastLine = -2;
 }
 function tvUi(){ const s = $('#stage'); if (!s.classList.contains('tv')) return; s.classList.add('ui'); clearTimeout(tvT); tvT = setTimeout(() => s.classList.remove('ui'), 3500); }
 function moreMenu(open){ $('#stage').classList.toggle('moreopen', open); $('#moreBtn').setAttribute('aria-expanded', open); }
@@ -2669,7 +2943,8 @@ $('#tvPlay').onclick = e => { e.stopPropagation(); togglePlay(); tvUi(); };
 $('#tvNext').onclick = e => { e.stopPropagation(); playNext(); tvUi(); };
 $('#stage').addEventListener('pointerdown', tvUi);
 $('#stage').addEventListener('pointermove', tvUi);
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) { const s = $('#stage'); if (s.classList.contains('tv')) { s.classList.remove('tv', 'ui'); lastLine = -2; } } });
+const onFs = () => { const on = !!fsEl(); document.documentElement.classList.toggle('fs', on); $('#fullLbl').textContent = on ? 'Exit full screen' : 'Full screen'; $('#fullBtn use').setAttribute('href', on ? '#i-unfull' : '#i-full'); lastLine = -2; setTimeout(mqAll, 300); };
+document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
 
 // ================= controls =================
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -2683,6 +2958,18 @@ $('#miniNext').onclick = e => { e.stopPropagation(); playNext(); };
 })();
 $('#playBtn').onclick = togglePlay;
 $('#restartBtn').onclick = () => { seekTo(0); resetScore(); };
+$('#prevBtn').onclick = playPrev;
+$('#shufBtn').onclick = () => setShuffle(!play.shuffle);
+$('#repBtn').onclick = () => setRepeat((play.repeat + 1) % 3);
+$('#singThis').onclick = () => setMode('sing');
+$('#queueBtn').onclick = () => queuePanel(!$('#stage').classList.contains('qopen'));
+$('#upNext').onclick = () => queuePanel(true);
+$('#queueClose').onclick = () => queuePanel(false);
+document.querySelectorAll('#modeSw button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.querySelectorAll('#mixSeg button').forEach(b => b.onclick = () => setMix(b.dataset.mix));
+$('#sndReset').onclick = () => { if (!st) return; setSongPref('key', 0); setSongPref('tempo', 1); eng.key = 0; eng.tempo = 1; st.pitchSemitones = 0; st.tempo = 1; restartAtNow(); updatePads(); toast('Back to the original key and tempo'); };
+$('#fullBtn').onclick = () => { moreMenu(false); goFull(!fsEl()); };
+$('#fsHelpOk').onclick = () => $('#fsHelp').classList.remove('show');
 $('#backBtn').onclick = () => seekTo(eng.t - 10);
 $('#fwdBtn').onclick = () => seekTo(eng.t + 10);
 $('#nextBtn').onclick = playNext;
@@ -2701,10 +2988,10 @@ function changeTempo(d){ if (!st) return; const t = Math.round(Math.max(0.7, Mat
 $('#keyDn').onclick = () => changeKey(-1); $('#keyUp').onclick = () => changeKey(1);
 $('#tmpDn').onclick = () => changeTempo(-0.05); $('#tmpUp').onclick = () => changeTempo(0.05);
 $('#guide').oninput = () => { eng.guide = +$('#guide').value / 100; LS.set('guide', eng.guide); $('#guideVal').textContent = $('#guide').value + '%'; updateSoundSum(); };
-function soundPanel(open){ $('#stage').classList.toggle('sndopen', open); $('#soundBtn').setAttribute('aria-expanded', open); $('#soundBtn').classList.toggle('on', open); }
+function soundPanel(open){ if (open) queuePanel(false); $('#stage').classList.toggle('sndopen', open); $('#soundBtn').setAttribute('aria-expanded', open); $('#soundBtn').classList.toggle('on', open); }
 $('#soundBtn').onclick = () => soundPanel(!$('#stage').classList.contains('sndopen'));
 $('#soundClose').onclick = () => soundPanel(false);
-$('#soundScrim').onclick = () => soundPanel(false);
+$('#soundScrim').onclick = () => { soundPanel(false); queuePanel(false); };
 $('#micHelpOk').onclick = () => $('#micHelp').classList.remove('show');
 $('#echo').oninput = () => { LS.set('echo', +$('#echo').value); applyMicSettings(); updateSoundSum(); };
 $('#laneTog').onchange = () => { cfg.lane = $('#laneTog').checked; LS.set('lane', cfg.lane); updateLane(); };
@@ -2970,22 +3257,180 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'ArrowLeft') seekTo(eng.t - 5);
   else if (e.key === 'ArrowRight') seekTo(eng.t + 5);
-  else if (e.key === 'Escape') { if ($('#stage').classList.contains('tv')) exitTv(); else closeStage(); }
+  else if (e.key === 'Escape') { if ($('#stage').classList.contains('tv')) exitTv(); else if (document.fullscreenElement) return; else closeStage(); }
 });
 if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('play', () => { if (!eng.playing) togglePlay(); });
   navigator.mediaSession.setActionHandler('pause', () => { if (eng.playing) togglePlay(); });
   navigator.mediaSession.setActionHandler('nexttrack', playNext);
+  try { navigator.mediaSession.setActionHandler('previoustrack', playPrev); } catch (e) {}
+  try { navigator.mediaSession.setActionHandler('seekto', d => { if (d && d.seekTime != null) seekTo(d.seekTime); }); } catch (e) {}
 }
+
+// ================= listen mode, queue, full screen, touch controls =================
+function setMode(m, quiet){
+  if (m === play.mode) return applyModeUi();
+  if (m === 'listen' && rec.active) return toast('Stop the recording first');
+  play.mode = m;
+  if (m === 'listen' && mic.stream) { micOff(); updateMicBtn(); }
+  if (m === 'listen') { soundPanel(false); $('#fb').innerHTML = ''; }
+  applyModeUi(); updatePads(); lastLine = -2;
+}
+function applyModeUi(){
+  const L = play.mode === 'listen', s = $('#stage');
+  s.classList.toggle('listen', L);
+  $('#modeSw').dataset.m = play.mode;
+  document.querySelectorAll('#modeSw button').forEach(b => { const on = b.dataset.m === play.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('#shufBtn').classList.toggle('on', play.shuffle); $('#shufBtn').setAttribute('aria-pressed', play.shuffle);
+  $('#repBtn').classList.toggle('on', play.repeat > 0);
+  $('#repBtn use').setAttribute('href', play.repeat === 2 ? '#i-repeat1' : '#i-repeat');
+  $('#repBtn').setAttribute('aria-label', 'Repeat: ' + ['off', 'all songs', 'this song'][play.repeat]);
+  $('#nextBtn').setAttribute('aria-label', L ? 'Next song' : 'Next reserved song');
+  if (current) $('#miniSub').textContent = (artistOf(current) || current.pl || '') + (L ? ' · Listening' : '');
+  updateLane(); mqAll();
+}
+function setMix(m){
+  if (m === 'vocals' && filter && eng.mode !== 'ai') return toast('Vocals only needs an AI song (made by the Colab notebook)');
+  if (play.mode === 'listen') { play.mixL = m; LS.set('mix:listen', m); } else { play.mixS = m; LS.set('mix:sing', m); }
+  updatePads();
+}
+function setShuffle(on){
+  play.shuffle = on;
+  if (on) reserve = shuffled(reserve);
+  else if (play.list.length) { const ix = s => { const k = play.list.findIndex(x => x.id === s.id); return k < 0 ? 1e9 : k; }; reserve.sort((a, b) => ix(a) - ix(b)); }
+  updateUpNext(); applyModeUi(); toast(on ? 'Shuffle on' : 'Shuffle off');
+}
+function setRepeat(r){ play.repeat = r; applyModeUi(); toast(['Repeat off', 'Repeat all songs', 'Repeat this song'][r]); }
+function playPrev(){
+  if (!current) return;
+  if (songTime() > 3 || !play.history.length) { seekTo(0); resetScore(); if (!eng.playing) togglePlay(); return; }
+  const s = play.history.pop(); reserve.unshift(current); play.back = true; updateUpNext(); loadSong(s);
+}
+function listenEnd(wrap){
+  if (play.repeat === 2 && !wrap) { seekTo(0); eng.playing = true; updatePlay(); return; }
+  if (reserve.length) { const s = reserve.shift(); updateUpNext(); loadSong(s); return; }
+  if (play.repeat === 1 && play.list.length) { const l = play.shuffle ? shuffled(play.list) : play.list.slice(); reserve = l.slice(1); updateUpNext(); loadSong(l[0]); }
+}
+// start listening from one song, then carry on with the rest of the list
+function listenFrom(list, s, shuf){
+  const ok = list.filter(playable).map(live);
+  if (!ok.length) return toast('None of these songs are saved for offline use');
+  let order = shuf ? shuffled(ok) : ok;
+  if (s) { const k = order.findIndex(x => x.id === s.id); if (k > 0) order = order.slice(k).concat(order.slice(0, k)); }
+  play.list = ok.slice(); play.shuffle = !!shuf;
+  reserve = order.slice(1); updateUpNext();
+  setMode('listen', true); openStage(); loadSong(order[0]);
+}
+function queuePanel(open){
+  if (open) { soundPanel(false); drawQueue(); }
+  $('#stage').classList.toggle('qopen', open); $('#queueBtn').setAttribute('aria-expanded', open); $('#queueBtn').classList.toggle('on', open);
+}
+function drawQueue(){
+  $('#queueSum').textContent = reserve.length ? plural(reserve.length, 'song') : '';
+  const q = $('#queueList');
+  q.innerHTML = reserve.length ? reserve.map((s, i) => `<div class="qrow"><button class="qmain" data-qp="${i}">${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></div></button>
+      <button class="ghost" data-qx="${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`).join('')
+    : `<div class="qempty">Nothing up next.<br>Tap <b>+</b> on any song to add it here.</div>`;
+  hydrate(q);
+  q.querySelectorAll('[data-qp]').forEach(b => b.onclick = () => { const s = reserve.splice(+b.dataset.qp, 1)[0]; queuePanel(false); updateUpNext(); loadSong(s); });
+  q.querySelectorAll('[data-qx]').forEach(b => b.onclick = () => { reserve.splice(+b.dataset.qx, 1); updateUpNext(); });
+}
+// Full screen: the whole page goes full screen, so panels and the score still show.
+// iPhone browsers can't do this for websites, so we explain how to get it from the Home Screen.
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const standalone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+function goFull(on, quiet){
+  const d = document.documentElement;
+  if (!on) { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x && fsEl()) { const r = x.call(document); if (r && r.catch) r.catch(() => {}); } return; }
+  if (standalone()) { if (!quiet) toast('The app is already full screen'); return; }
+  const req = d.requestFullscreen || d.webkitRequestFullscreen;
+  const help = () => { if (!quiet || !LS.get('fsTip', false)) { LS.set('fsTip', true); $('#fsHelp').classList.add('show'); } };
+  if (!req) return help();
+  try { const r = req.call(d, { navigationUI: 'hide' }); if (r && r.catch) r.catch(help); } catch (e) { help(); }
+}
+if (standalone()) $('#fullBtn').hidden = true;
+
+// Song map: tap or drag anywhere on it to move through the song (works with a finger on phones)
+(() => {
+  const ww = $('.wavewrap'), sk = $('#seek'); let id = null;
+  const at = e => { const r = ww.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (eng.dur || 0); };
+  const show = v => { sk.value = v; $('#tCur').textContent = fmt(v); ww.dataset.t = fmt(v); ww.style.setProperty('--x', (v / (eng.dur || 1) * 100).toFixed(2) + '%'); };
+  ww.addEventListener('pointerdown', e => { if (!filter || !eng.dur) return; e.preventDefault(); id = e.pointerId; try { ww.setPointerCapture(id); } catch (x) {} seeking = true; ww.classList.add('drag'); show(at(e)); });
+  ww.addEventListener('pointermove', e => { if (e.pointerId === id) show(at(e)); });
+  const up = e => { if (e.pointerId !== id) return; id = null; ww.classList.remove('drag'); if (e.type === 'pointerup') seekTo(+sk.value); seeking = false; };
+  ww.addEventListener('pointerup', up); ww.addEventListener('pointercancel', up);
+})();
+// Sliders: tap anywhere on the bar or drag, not just the small knob
+document.addEventListener('pointerdown', e => {
+  const r = e.target.closest && e.target.closest('input[type=range]'); if (!r || r.id === 'seek' || r.disabled) return;
+  e.preventDefault();
+  const set = ev => {
+    const b = r.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientX - b.left - 11) / Math.max(1, b.width - 22)));
+    const mn = +r.min || 0, mx = r.max === '' ? 100 : +r.max, stp = +r.step || 1, v = Math.round((mn + f * (mx - mn)) / stp) * stp;
+    if (+r.value !== v) { r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }
+  };
+  set(e); try { r.setPointerCapture(e.pointerId); } catch (x) {}
+  const mv = ev => set(ev), done = () => { r.removeEventListener('pointermove', mv); r.removeEventListener('pointerup', done); r.removeEventListener('pointercancel', done); r.dispatchEvent(new Event('change', { bubbles: true })); };
+  r.addEventListener('pointermove', mv); r.addEventListener('pointerup', done); r.addEventListener('pointercancel', done);
+});
+// Lyrics: swipe to read ahead or back; tap a line to start singing from there. They come back by themselves.
+const lb = { on: false, id: null, y0: 0, base: 0, moved: false, t: 0 };
+function endBrowse(silent){ if (!lb.on && !silent) return; lb.on = false; clearTimeout(lb.t); $('#lyr').classList.remove('browse'); $('#stage').classList.remove('browsing'); if (!silent) lastLine = -3; }
+function lbMove(y){
+  const box = $('#lyr'), a = box.children[0], z = box.children[box.children.length - 1]; if (!a) return;
+  const c = box.clientHeight * 0.42, mn = c - (z.offsetTop + z.offsetHeight / 2), mx = c - (a.offsetTop + a.offsetHeight / 2);
+  box.style.setProperty('--y', Math.max(mn, Math.min(mx, y)).toFixed(1) + 'px');
+}
+function lbStart(){ lb.on = true; clearTimeout(lb.t); $('#lyr').classList.add('browse'); $('#stage').classList.add('browsing'); }
+(() => {
+  const box = $('#lyr'), ok = () => lyr.synced && lyr.lines.length && !box.classList.contains('plain');
+  box.addEventListener('pointerdown', e => { if (!ok()) return; lb.id = e.pointerId; lb.y0 = e.clientY; lb.moved = false; lb.base = parseFloat(box.style.getPropertyValue('--y')) || 0; clearTimeout(lb.t); });
+  box.addEventListener('pointermove', e => {
+    if (e.pointerId !== lb.id) return;
+    const dy = e.clientY - lb.y0;
+    if (!lb.moved) { if (Math.abs(dy) < 10) return; lb.moved = true; try { box.setPointerCapture(e.pointerId); } catch (x) {} lbStart(); }
+    lbMove(lb.base + dy);
+  });
+  const up = e => {
+    if (e.pointerId !== lb.id) return; lb.id = null;
+    if (lb.moved) { lb.t = setTimeout(() => endBrowse(), 4000); return; }
+    if (!lb.on) return;
+    const ln = e.target.closest && e.target.closest('.ln'), k = ln ? +ln.dataset.i : -1;
+    if (k >= 0 && lyr.lines[k]) { seekTo(Math.max(0, lyr.lines[k].t + lyrOffset - 1)); resetScore(); if (!eng.playing) togglePlay(); }
+    endBrowse();
+  };
+  box.addEventListener('pointerup', up); box.addEventListener('pointercancel', e => { if (e.pointerId === lb.id) { lb.id = null; if (lb.on) lb.t = setTimeout(() => endBrowse(), 4000); } });
+  box.addEventListener('wheel', e => {
+    if (!ok()) return; e.preventDefault();
+    if (!lb.on) { lbStart(); lb.base = parseFloat(box.style.getPropertyValue('--y')) || 0; }
+    lb.base -= e.deltaY; lbMove(lb.base); lb.base = parseFloat(box.style.getPropertyValue('--y')) || 0;
+    clearTimeout(lb.t); lb.t = setTimeout(() => endBrowse(), 4000);
+  }, { passive: false });
+})();
+// Long titles and details move sideways so you can read all of them
+const MQ = ['#stTitle', '#stSub', '#miniTitle'];
+function marquee(el){
+  if (!el) return;
+  const txt = el.querySelector('.mqi') ? el.dataset.mqSrc : el.textContent;
+  el.classList.remove('mq'); el.textContent = txt;
+  if (!el.clientWidth || el.scrollWidth - el.clientWidth <= 2) return;
+  const w = el.scrollWidth;
+  el.dataset.mqSrc = txt; el.classList.add('mq');
+  el.innerHTML = `<span class="mqi"><span>${esc(txt)}</span><span aria-hidden="true">${esc(txt)}</span></span>`;
+  el.style.setProperty('--mqd', Math.max(7, (w + 48) / 26).toFixed(1) + 's');
+}
+function mqAll(){ requestAnimationFrame(() => MQ.forEach(s => marquee($(s)))); }
+let mqT; addEventListener('resize', () => { clearTimeout(mqT); mqT = setTimeout(mqAll, 200); });
+
 
 // start
 $('#appVer').textContent = APP_VERSION; setLs(cfg.ls);
 eng.guide = LS.get('guide', 0); $('#echo').value = LS.get('echo', 15);
-updatePads(); applyMicSettings(); updateUpNext(); netState();
+updatePads(); applyMicSettings(); updateUpNext(); applyModeUi(); netState();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (!cfg.token) openSignin(); else sync(true);
-window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
+window._k = { eng, play, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
 </script>
 </body>
 </html>
