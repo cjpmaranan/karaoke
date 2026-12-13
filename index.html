@@ -661,6 +661,32 @@ button:active{transform:scale(.96)}
 /* song numbers: quiet chip like a videoke book */
 .row .sub .code{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600}
 
+/* ====== lyrics v12: letter-by-letter fill and lift, spotlight that follows the word ====== */
+.ln .c{display:inline-block;--p:0%;--lf:0}
+.ln.on .w{background:none!important;color:var(--paper)}
+.ln.on .c{color:transparent;background:linear-gradient(90deg,var(--wipe) calc(var(--p) - 18%),#fff4cf var(--p),var(--paper) calc(var(--p) + 18%));-webkit-background-clip:text;background-clip:text;
+  transform:translateY(calc(var(--lf) * -3px));transition:transform .22s cubic-bezier(.2,.9,.3,1.4)}
+.ln.on .w.done .c{--p:100%;--lf:0;background:var(--wipe);-webkit-background-clip:text;background-clip:text}
+.ln.singer.on .c{background:linear-gradient(90deg,#7fd8ff calc(var(--p) - 18%),#e3f6ff var(--p),var(--paper) calc(var(--p) + 18%));-webkit-background-clip:text;background-clip:text}
+.ln.singer.on .w.done .c{background:#7fd8ff;-webkit-background-clip:text;background-clip:text}
+.ln.on .w.lit::after{display:none}
+/* the line's soft spotlight now sits under the word being sung */
+.ln.on{--gx:50%}
+.ln.on::after{left:0!important;right:0!important;top:-30%!important;bottom:-30%!important;border-radius:0!important;
+  background:radial-gradient(160px 90% at var(--gx) 50%,color-mix(in srgb,var(--wipe) 28%,transparent),transparent 70%)!important;
+  opacity:calc(.55 + var(--lvl,0) * .45)!important;transition:opacity .2s}
+.ln.past .c,.ln.next .c,.ln .c{background:none}
+@media (prefers-reduced-motion:reduce){.ln.on .c{transform:none;transition:none}}
+#lyr.onpitch .ln.on::after{background:radial-gradient(160px 90% at var(--gx) 50%,color-mix(in srgb,var(--ok) 32%,transparent),transparent 70%)!important}
+/* ====== buttons: soft ripple where you touch, consistent press feel ====== */
+.pill,.big,.ctl,.icon-btn,.row .main,#tabs button,.fixplay,.qbtn{position:relative;overflow:hidden;isolation:isolate}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:ripple .55s cubic-bezier(.2,.8,.2,1) forwards;z-index:-1}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+.pill:active,.big:active,.ctl:active,.icon-btn:active{transform:scale(.95)}
+.pill,.big,.icon-btn{transition:transform .14s cubic-bezier(.2,.9,.3,1.3),background .2s,box-shadow .2s}
+@media (hover:hover){.pill:hover,.big:hover,.icon-btn:hover{filter:brightness(1.12)}}
+@media (prefers-reduced-motion:reduce){.ripple{display:none}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -947,7 +973,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1230';
+const APP_VERSION = 'v26.12.13-1240';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1233,6 +1259,13 @@ async function sync(quiet){
   addEventListener('touchmove', e => { if (y0 == null) return; pulled = Math.max(0, Math.min(110, (e.touches[0].clientY - y0) * 0.5)); ind.style.setProperty('--pull', pulled); ind.classList.toggle('ready', pulled > 70); }, { passive: true });
   addEventListener('touchend', () => { if (y0 != null && pulled > 70) sync(false); y0 = null; pulled = 0; ind.style.setProperty('--pull', 0); ind.classList.remove('ready'); }, { passive: true });
 })();
+// soft ripple where a button is touched
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.pill,.big,.ctl,.icon-btn,.row .main,#tabs button,.fixplay,.qbtn'); if (!b || b.disabled) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement('span');
+  s.className = 'ripple'; s.style.width = s.style.height = d + 'px'; s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
+  b.appendChild(s); setTimeout(() => s.remove(), 600);
+}, { passive: true });
 $('#syncBtn').onclick = () => { if (!$('#syncBtn').classList.contains('spin')) sync(false); };
 
 // ================= views =================
@@ -2180,6 +2213,7 @@ function setLyrics(text, source){
   buildWave();
 }
 // Lines that come back again and again are the chorus: they get a small "Chorus" mark where the chorus starts
+function clearLetters(w){ if (!w.cs || w.q === -1) return; w.q = -1; for (const c of w.cs) { c.style.removeProperty('--p'); c.style.removeProperty('--lf'); } }
 function markChorus(){
   const L = lyr.lines, key = t => (t || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim(), n = {};
   for (const l of L) { const k = key(l.text); if (k.split(' ').length >= 3) n[k] = (n[k] || 0) + 1; }
@@ -2194,14 +2228,14 @@ function drawLyrics(){
     box.innerHTML = `<div class="nolyr">No lyrics for this song yet.<br>Tap the lyrics button at the top right to search or paste them.</div>`;
   } else {
     box.innerHTML = lyr.lines.map((l, i) => {
-      const words = l.text ? l.text.split(/\s+/).map(w => `<span class="w">${esc(w)}</span>`).join(' ') : '<span class="w brkw">♪ ♪ ♪</span>';
+      const words = l.text ? l.text.split(/\s+/).map(w => `<span class="w">${[...w].map(ch => `<span class="c">${esc(ch)}</span>`).join('')}</span>`).join(' ') : '<span class="w brkw">♪ ♪ ♪</span>';
       return `<div class="ln${l.cho ? ' cho' : ''}${l.choStart ? ' chostart' : ''}${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}<span class="lt">${words}</span></div>`;
     }).join('');
     // word weights for the fill (longer words take longer to sing)
     lyr.lines.forEach((l, i) => {
       const el = box.children[i]; if (!el) return;
       const ws = [...el.querySelectorAll('.w')], wt = ws.map(w => w.textContent.length + 1), tot = wt.reduce((a, b) => a + b, 0) || 1;
-      let acc = 0; l.ws = ws.map((w, k) => { const a = acc / tot; acc += wt[k]; return { el: w, a, b: acc / tot, st: -1 }; });
+      let acc = 0; l.ws = ws.map((w, k) => { const a = acc / tot; acc += wt[k]; return { el: w, cs: [...w.querySelectorAll('.c')], q: -1, a, b: acc / tot, st: -1 }; });
     });
     box.scrollTop = 0;
     const gaps = []; for (let k = 1; k < lyr.lines.length; k++) if (lyr.synced) gaps.push(lyr.lines[k].t - lyr.lines[k - 1].t);
@@ -2259,7 +2293,7 @@ function updateLyrics(t){
       e.classList.toggle('on', k === i); e.classList.toggle('past', k < i); e.classList.toggle('next', k === i + 1);
       e.classList.toggle('far', Math.abs(d) >= 3);
       e.style.transitionDelay = d > 0 ? Math.min(d, 6) * 0.045 + 's' : '0s';     // lines below follow one after another
-      if (k !== i && L[k] && L[k].ws) for (const w of L[k].ws) if (w.st !== (k < i ? 2 : 0)) { w.st = k < i ? 2 : 0; w.el.className = 'w' + (k < i ? ' done' : ''); w.el.style.removeProperty('--p'); }
+      if (k !== i && L[k] && L[k].ws) for (const w of L[k].ws) if (w.st !== (k < i ? 2 : 0)) { w.st = k < i ? 2 : 0; w.el.className = 'w' + (k < i ? ' done' : ''); w.el.style.removeProperty('--p'); clearLetters(w); }
     }
     const el = els[Math.max(0, i)];
     if (el && $('#stage').classList.contains('show')) {
@@ -2279,9 +2313,22 @@ function updateLyrics(t){
         w.st = stt;
         const held = stt === 1 && tm.w[q].e - tm.w[q].s > 0.75;      // a long, held note gets a warm glow
         w.el.className = 'w' + (stt === 1 ? ' lit' + (held ? ' hold' : '') : stt === 2 ? ' done' : '');
-        if (stt !== 1) w.el.style.removeProperty('--p');
+        if (stt !== 1) { w.el.style.removeProperty('--p'); clearLetters(w); }
+        if (stt === 1) { const ln = w.el.closest('.ln'); if (ln) ln.style.setProperty('--gx', (w.el.offsetLeft + w.el.offsetWidth / 2) + 'px'); }   // spotlight follows the word
       }
-      if (stt === 1) w.el.style.setProperty('--p', (pw * 100).toFixed(1) + '%');
+      if (stt === 1) {
+        w.el.style.setProperty('--p', (pw * 100).toFixed(1) + '%');
+        // letter by letter: each letter fills and lifts as it is sung
+        const n = w.cs.length, q = Math.round(pw * n * 12);
+        if (q !== w.q) {
+          w.q = q;
+          for (let c = 0; c < n; c++) {
+            const lf = Math.max(0, Math.min(1, pw * n - c));
+            w.cs[c].style.setProperty('--p', (lf * 100).toFixed(0) + '%');
+            w.cs[c].style.setProperty('--lf', lf > 0 && lf < 1 ? '1' : lf >= 1 ? '0.35' : '0');
+          }
+        }
+      }
     });
   }
   box.classList.toggle('singing', !!singing);
