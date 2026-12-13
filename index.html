@@ -795,7 +795,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0829';
+const APP_VERSION = 'v26.12.13-0834';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1288,7 +1288,8 @@ function songTime(){
     const a = anchors[i];
     if (a.pt <= now) return a.t0 + Math.min(now - a.pt, a.n / eng.sr) * a.tempo;
   }
-  return anchors[0].t0;
+  const a0 = anchors[0];                 // what you hear now was queued even earlier: count back from the oldest block
+  return Math.max(0, a0.t0 + (now - a0.pt) * a0.tempo);
 }
 
 function ensureCtx(){
@@ -1326,7 +1327,7 @@ function ensureCtx(){
       for (let i = 0; i < n; i++) { L[i] = buf[2*i]; R[i] = buf[2*i+1]; }
       for (let i = n; i < BS; i++) { L[i] = 0; R[i] = 0; }
       eng.t += n / eng.sr * eng.tempo;      // the tempo you chose (st.tempo is SoundTouch's internal value and changes with the key)
-      if (n) { anchors.push({ pt: e.playbackTime, t0, tempo: eng.tempo, n }); if (anchors.length > 12) anchors.shift(); }
+      if (n) { anchors.push({ pt: e.playbackTime, t0, tempo: eng.tempo, n }); if (anchors.length > 64) anchors.shift(); }
       if (n === 0) { eng.playing = false; setTimeout(onSongEnd, 0); }
     };
     node.connect(musicGain); node.connect(recMusic);
