@@ -1439,7 +1439,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1559';
+const APP_VERSION = 'v26.12.14-0721';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1475,10 +1475,14 @@ let current = null;
 const online = () => navigator.onLine;
 const saveMeta = () => LS.set('cacheMeta', cacheMeta);
 
+const fileMod = {};                         // file id → when it last changed in Drive (a saved copy older than that is replaced)
 function indexLibrary(){
   songsById = {};
   for (const p of (library && library.playlists) || [])
-    for (const s of p.songs) if (!songsById[s.id]) songsById[s.id] = { ...s, pl: p.name };
+    for (const s of p.songs) {
+      if (!songsById[s.id]) songsById[s.id] = { ...s, pl: p.name };
+      if (s.mod) fileMod[s.id] = s.mod; if (s.inst && s.instMod) fileMod[s.inst] = s.instMod; if (s.voc && s.vocMod) fileMod[s.voc] = s.vocMod;
+    }
 }
 indexLibrary();
 const titleOf = s => (s.info && s.info.title) || s.name;
@@ -1574,7 +1578,7 @@ const SYS_FOLDERS = ['Instrumentals', 'Lyrics', 'Recordings'], AUD_EXT = /\.(mp3
 async function gdList(q){
   const tok = await driveToken(), out = []; let page = '';
   do {
-    const u = 'https://www.googleapis.com/drive/v3/files?' + new URLSearchParams({ q, pageSize: '1000', fields: 'nextPageToken,files(id,name,size,mimeType)', ...(page ? { pageToken: page } : {}) });
+    const u = 'https://www.googleapis.com/drive/v3/files?' + new URLSearchParams({ q, pageSize: '1000', fields: 'nextPageToken,files(id,name,size,mimeType,modifiedTime)', ...(page ? { pageToken: page } : {}) });
     const r = await timedFetch(u, { headers: { Authorization: 'Bearer ' + tok } }, 30000);
     if (r.status === 401) driveTok = null;
     if (!r.ok) throw new Error('drive ' + r.status);
@@ -1599,6 +1603,7 @@ async function gdText(id){
   return r.text();
 }
 let savedLyr = {}, recFolder = null;
+const STEM_EXT = { inst: /^(mp3|m4a|aac|wav|ogg|flac)$/i, vocals: /^(mp3|m4a|aac|wav|ogg|flac)$/i, cover: /^(jpe?g|png|webp)$/i, info: /^json$/i, lyrics: /^(lrc|txt)$/i };
 async function libraryDirect(){
   await driveToken();
   const root = driveTok.root; if (!root) throw new Error('no folder');
@@ -1614,10 +1619,10 @@ async function libraryDirect(){
   savedLyr = {}; for (const f of lyrFiles) savedLyr[f.name] = f.id;
   const stems = {}, infoJobs = [];
   for (const f of stemFiles) {
-    const m = f.name.match(/^(.*) \[(inst|vocals|cover|info|lyrics)\]\.[^.]+$/); if (!m) continue;
+    const m = f.name.match(/^(.*) \[(inst|vocals|cover|info|lyrics)\]\.([^.]+)$/); if (!m || !STEM_EXT[m[2]].test(m[3])) continue;
     const e = stems[m[1]] = stems[m[1]] || {};
-    if (m[2] === 'inst') { e.inst = f.id; e.instSize = +f.size || 0; }
-    else if (m[2] === 'vocals') { e.voc = f.id; e.vocSize = +f.size || 0; }
+    if (m[2] === 'inst') { e.inst = f.id; e.instSize = +f.size || 0; e.instMod = f.modifiedTime || ''; }
+    else if (m[2] === 'vocals') { e.voc = f.id; e.vocSize = +f.size || 0; e.vocMod = f.modifiedTime || ''; }
     else if (m[2] === 'cover') e.cover = f.id;
     else if (m[2] === 'lyrics') e.lyr = f.id;
     else infoJobs.push(async () => {
@@ -1633,7 +1638,8 @@ async function libraryDirect(){
     for (const f of files) if (PIC_EXT.test(f.name)) { const b = f.name.replace(/\.[^.]+$/, ''); if (/^(cover|folder)$/i.test(b)) plCover = f.id; else imgs[b] = f.id; }
     const songs = files.filter(f => AUD_EXT.test(f.name) || /^audio\//.test(f.mimeType)).map(f => {
       const name = f.name.replace(/\.[^.]+$/, ''), s = stems[name] || {};
-      return { id: f.id, name, size: +f.size || 0, inst: s.inst || null, voc: s.voc || null, instSize: s.instSize || 0, vocSize: s.vocSize || 0,
+      return { id: f.id, name, size: +f.size || 0, mod: f.modifiedTime || '', inst: s.inst || null, voc: s.voc || null, instSize: s.instSize || 0, vocSize: s.vocSize || 0,
+               instMod: s.instMod || '', vocMod: s.vocMod || '',
                cover: imgs[name] || s.cover || null, info: s.info || null, lyr: s.lyr || null };
     }).sort((a, b) => a.name.localeCompare(b.name));
     return { songs, cover: plCover };
@@ -1646,12 +1652,13 @@ async function libraryDirect(){
 }
 async function fetchFile(fileId, expected, onp, cache = true, key){
   key = key || fileId;
-  const rec = await idbGet(key).catch(() => null);
-  if (rec && rec.blob && !(expected > 0 && rec.blob.size !== expected)) { if (onp) onp(1); return rec.blob; }   // same file → use the saved copy
+  const rec = await idbGet(key).catch(() => null), mod = fileMod[fileId] || '';
+  const fresh = rec && rec.blob && !(expected > 0 && rec.blob.size !== expected) && (!mod || rec.mod === mod);
+  if (fresh || (rec && rec.blob && !online())) { if (onp) onp(1); return rec.blob; }   // same version → use the saved copy
   if (!online()) throw new Error('offline');
   try {
     const blob = await fetchDirect(fileId, expected, onp);
-    if (blob && blob.size) { if (cache) await idbPut({ id: key, blob }).catch(e => console.warn('cache failed', e)); if (onp) onp(1); return blob; }
+    if (blob && blob.size) { if (cache) await idbPut({ id: key, blob, mod }).catch(e => console.warn('cache failed', e)); if (onp) onp(1); return blob; }
   } catch (e) { console.warn('direct download failed, using the server', e); }
   const r = await timedFetch(cfg.url + '?' + new URLSearchParams({ action: 'song', id: fileId, token: cfg.token }), null, 240000);
   if (!r.ok) throw new Error('server error ' + r.status);
@@ -1665,7 +1672,7 @@ async function fetchFile(fileId, expected, onp, cache = true, key){
   let j; try { j = JSON.parse(text); } catch (e) { throw new Error('the server sent an unexpected reply'); }
   if (j.error) throw new Error(errText(j.error));
   const blob = b64ToBlob(j.data, j.type || 'audio/mpeg');
-  if (cache) await idbPut({ id: key, blob }).catch(e => console.warn('cache failed', e));
+  if (cache) await idbPut({ id: key, blob, mod }).catch(e => console.warn('cache failed', e));
   if (onp) onp(1);
   return blob;
 }
@@ -3015,7 +3022,8 @@ function drawLyrics(){
   lastLine = -2;
 }
 async function loadLyrics(song){
-  const cached = LS.get('lyr:' + song.id, null);
+  let cached = LS.get('lyr:' + song.id, null);
+  if (cached && /^\s*\{\s*"cands"/.test(cached.text || '')) { cached = null; LS.set('lyr:' + song.id, null); }   // a notebook work file saved by mistake
   if (cached) setLyrics(cached.text, cached.source); else setLyrics('', '');
   const timed = c => c && /\[\d+:\d+/.test(c.text || '');
   // look again when there were no lyrics, or only untimed ones and AI timed lyrics now exist
@@ -3032,6 +3040,7 @@ async function loadLyrics(song){
       try {
         const t = await gdText(mine || song.lyr);
         if (current !== song) return;
+        if (/^\s*\{/.test(t)) throw new Error('not a lyrics file');
         const timed = /\[lx:2\]/.test(t) ? ', every word timed to the singer' : '';
         const src = mine ? 'your lyrics' + timed : /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:yours\]/.test(t) ? 'your lyrics' + timed : /\[re:file\]/.test(t) ? 'the song file' + timed : "AI, from the singer's voice (may have mistakes)";
         if (cached && cached.source === 'your Drive' && !mine) return;        // your own corrections win
