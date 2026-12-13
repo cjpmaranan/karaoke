@@ -820,7 +820,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0849';
+const APP_VERSION = 'v26.12.13-0851';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2047,7 +2047,8 @@ async function loadLyrics(song){
   const timed = c => c && /\[\d+:\d+/.test(c.text || '');
   // look again when there were no lyrics, or only untimed ones and AI timed lyrics now exist
   const wordTimed = c => c && /<\d+:\d+/.test(c.text || '');
-  if (!online() || (cached && cached.source !== 'none' && (wordTimed(cached) || !song.lyr || (timed(cached) && cached.source === 'your Drive')))) return;
+  // songs with lyrics made by Colab are always re-read (tiny file), so improved timing shows up right away
+  if (!online() || (cached && cached.source !== 'none' && !song.lyr && (wordTimed(cached) || timed(cached)))) return;
   if (cached === null) $('#lyr').innerHTML = `<div class="nolyr">Finding lyrics…</div>`;
   try {
     const safe = n => String(n).replace(/[\/\\:*?"<>|]/g, '_').slice(0, 150);
@@ -2057,7 +2058,8 @@ async function loadLyrics(song){
         const t = await gdText(mine || song.lyr);
         if (current !== song) return;
         const src = mine ? 'your Drive' : /\[re:lrclib\]/.test(t) ? 'LRCLIB, timed word by word to the singer' : "AI, from the singer's voice";
-        LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); return;
+        if (!cached || cached.text !== t) { LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); }
+        return;
       } catch (e) { console.warn('direct lyrics failed', e); }
     }
     const j = await api({ action: 'lyrics', name: artistOf(song) ? `${artistOf(song)} ${titleOf(song)}` : song.name, dur: Math.round(eng.dur), lyr: song.lyr || '', file: song.name });
