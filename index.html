@@ -593,6 +593,32 @@ button:active{transform:scale(.96)}
 .sheet.show{transition:transform .5s cubic-bezier(.22,1,.3,1),visibility 0s}
 @media (prefers-reduced-motion:reduce){#view.fade .row,#view.fade .card{animation:none}}
 
+/* ====== premium v11: colours from the cover, living background, confetti, pull to refresh ====== */
+#stage.tinted{--wipe:color-mix(in srgb,var(--tint) 55%,#ffc93c)}
+#stage.tinted #stageGlow{background:radial-gradient(60% 45% at 50% 42%,color-mix(in srgb,var(--tint) 55%,transparent),transparent 70%)}
+#stage.tinted .big.on,#stage.tinted #playBtn{box-shadow:0 14px 34px -14px var(--tint)}
+#stage.tinted .prog input[type=range]{accent-color:var(--wipe)}
+#stageBg.show{animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1.05) translate3d(-1.5%,-1%,0)}to{transform:scale(1.18) translate3d(1.5%,1.5%,0)}}
+@media (prefers-reduced-motion:reduce){#stageBg.show{animation:none}}
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:60}
+#ptr{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;z-index:20;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  background:var(--s1,#151e47);border:1px solid var(--line2);color:var(--paper);--pull:0;
+  transform:translate(-50%,calc(var(--pull) * 1px - 60px)) rotate(calc(var(--pull) * 3deg));opacity:calc(var(--pull) / 70);transition:transform .25s var(--ease),opacity .2s;pointer-events:none}
+#ptr .i{width:18px;height:18px}
+#ptr.ready{color:var(--wipe)}
+/* polish: tactile surfaces and crisp focus for keyboards */
+.card,.row,.hero{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--wipe);outline-offset:3px;border-radius:10px}
+/* phones turned sideways: lyrics take the space, controls stay compact */
+@media (orientation:landscape) and (max-height:500px){
+  #stage .dock{padding-top:4px}
+  #stage .btnrow .big{height:40px}
+  .ln{font-size:calc(22px * var(--ls))}
+}
+/* very narrow phones (iPhone SE 1st gen, small Androids): icon-only buttons instead of cut-off words */
+@media (max-width:360px){.btnrow .big span{display:none}.btnrow .big{padding:0}.btnrow .big .i{width:22px;height:22px}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -871,7 +897,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1109';
+const APP_VERSION = 'v26.12.13-1145';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1151,6 +1177,12 @@ async function sync(quiet){
   finally { $('#syncBtn').classList.remove('spin'); }
 }
 
+(() => {
+  let y0 = null, pulled = 0; const ind = document.createElement('div'); ind.id = 'ptr'; ind.innerHTML = icon('sync'); document.body.appendChild(ind);
+  addEventListener('touchstart', e => { y0 = (scrollY <= 0 && !document.querySelector('.sheet.show') && !$('#stage').classList.contains('show')) ? e.touches[0].clientY : null; pulled = 0; }, { passive: true });
+  addEventListener('touchmove', e => { if (y0 == null) return; pulled = Math.max(0, Math.min(110, (e.touches[0].clientY - y0) * 0.5)); ind.style.setProperty('--pull', pulled); ind.classList.toggle('ready', pulled > 70); }, { passive: true });
+  addEventListener('touchend', () => { if (y0 != null && pulled > 70) sync(false); y0 = null; pulled = 0; ind.style.setProperty('--pull', 0); ind.classList.remove('ready'); }, { passive: true });
+})();
 $('#syncBtn').onclick = () => { if (!$('#syncBtn').classList.contains('spin')) sync(false); };
 
 // ================= views =================
@@ -1933,7 +1965,25 @@ function showScore(){
   requestAnimationFrame(anim);
   updateBest();
   if (n >= 70) applause(n >= 90 ? 1 : n >= 80 ? 0.7 : 0.4);
+  if (n >= 80) setTimeout(() => confetti(n >= 90 ? 140 : 80), 1300);
   return true;
+}
+function confetti(count){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.className = 'confetti'; cv.width = W * dpr; cv.height = H * dpr; document.body.appendChild(cv);
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const cols = ['#ffc93c', '#ff5a4e', '#57e3a5', '#7fd8ff', '#f6f1e3', '#b48cff'];
+  const ps = Array.from({ length: count }, () => ({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .38, vx: (Math.random() - .5) * 9, vy: -Math.random() * 11 - 4,
+    r: Math.random() * Math.PI, vr: (Math.random() - .5) * .3, w: 5 + Math.random() * 6, h: 8 + Math.random() * 8, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const t0 = performance.now();
+  const step = now => {
+    const t = now - t0; g.clearRect(0, 0, W, H);
+    for (const p of ps) { p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.globalAlpha = Math.max(0, 1 - t / 2600); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); g.restore(); }
+    if (t < 2600) requestAnimationFrame(step); else cv.remove();
+  };
+  requestAnimationFrame(step);
 }
 function closeScore(){ $('#scoreSheet').classList.remove('show'); }
 // Crowd applause made on the device (no sound files needed)
@@ -2201,6 +2251,36 @@ function setLoading(msg, p){
   $('#loadMsg').textContent = msg + (p > 0 && p < 1 ? ' · ' + Math.round(p * 100) + '%' : '…');
   $('#ldBar').style.width = Math.round((p || 0) * 100) + '%';
 }
+// Picks a rich colour from the cover, so each song's screen gets its own glow (like big music apps)
+const tintCache = new Map();
+function coverTint(u){
+  if (tintCache.has(u)) return tintCache.get(u);
+  const p = new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 24, 24);
+        const d = g.getImageData(0, 0, 24, 24).data; let best = null, bs = -1;
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2;
+          const s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)), score = s * (1 - Math.abs(l - 0.55) * 1.6);
+          if (score > bs) { bs = score; best = [r, gg, b, mx, mn, s, l]; }
+        }
+        if (!best || bs < 0.12) return ok(null);
+        const [r, gg, b, mx, mn] = best; let h = 0;
+        if (mx !== mn) { const dd = mx - mn; h = mx === r ? ((gg - b) / dd + (gg < b ? 6 : 0)) : mx === gg ? (b - r) / dd + 2 : (r - gg) / dd + 4; h *= 60; }
+        ok(Math.round(h));
+      } catch (e) { ok(null); }
+    };
+    im.onerror = () => ok(null); im.src = u;
+  });
+  tintCache.set(u, p); return p;
+}
+function applyTint(h){
+  const st = $('#stage');
+  if (h == null) { st.style.removeProperty('--tint'); st.style.removeProperty('--tint2'); st.classList.remove('tinted'); return; }
+  st.style.setProperty('--tint', `hsl(${h} 85% 62%)`); st.style.setProperty('--tint2', `hsl(${h} 70% 30%)`); st.classList.add('tinted');
+}
 const softCache = new Map();
 function softImage(u){
   if (softCache.has(u)) return softCache.get(u);
@@ -2227,7 +2307,12 @@ function showSongInfo(s){
   else { chip.className = 'chip'; chip.textContent = ''; }
   updateBest(); updateFav();
   const bg = $('#stageBg'); bg.classList.remove('show'); bg.style.backgroundImage = '';
-  if (s.cover) imgUrl(s.cover).then(u => u && softImage(u)).then(u => { if (u && current === s) { bg.style.backgroundImage = `url("${u}")`; bg.classList.add('show'); } });
+  applyTint(null);
+  if (s.cover) imgUrl(s.cover).then(u => {
+    if (!u) return;
+    coverTint(u).then(h => { if (current === s) applyTint(h); });
+    softImage(u).then(v => { if (v && current === s) { bg.style.backgroundImage = `url("${v}")`; bg.classList.add('show'); } });
+  });
   $('#mini').classList.add('show');
   $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = artistOf(s) || s.pl || '';
   $('#miniArt').innerHTML = songCover(s, 'xs'); hydrate($('#miniArt'));
@@ -2684,7 +2769,7 @@ updatePads(); applyMicSettings(); updateUpNext(); netState();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if (!cfg.token) openSignin(); else sync(true);
-window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
+window._k = { eng, score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
 </script>
 </body>
 </html>
