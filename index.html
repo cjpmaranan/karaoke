@@ -1439,7 +1439,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1549';
+const APP_VERSION = 'v26.12.13-1559';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3033,7 +3033,7 @@ async function loadLyrics(song){
         const t = await gdText(mine || song.lyr);
         if (current !== song) return;
         const timed = /\[lx:2\]/.test(t) ? ', every word timed to the singer' : '';
-        const src = mine ? 'your lyrics' + timed : /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:yours\]/.test(t) ? 'your lyrics' + timed : "AI, from the singer's voice (may have mistakes)";
+        const src = mine ? 'your lyrics' + timed : /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:yours\]/.test(t) ? 'your lyrics' + timed : /\[re:file\]/.test(t) ? 'the song file' + timed : "AI, from the singer's voice (may have mistakes)";
         if (cached && cached.source === 'your Drive' && !mine) return;        // your own corrections win
         if (!cached || cached.text !== t) { LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); }
         return;
