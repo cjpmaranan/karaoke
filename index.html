@@ -552,6 +552,19 @@ button:active{transform:scale(.96)}
 .latres{min-height:22px;font-weight:700}
 .latfine b{min-width:84px;text-align:center}
 
+/* ====== word animation v9: soft edge, gentle pop on the sung beat, glow on held notes ====== */
+.ln.on .w{position:relative;background:linear-gradient(90deg,var(--wipe) calc(var(--p,0%) - 6%),#ffe7a3 var(--p,0%),var(--paper) calc(var(--p,0%) + 6%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ln.singer.on .w{background:linear-gradient(90deg,#7fd8ff calc(var(--p,0%) - 6%),#d4f1ff var(--p,0%),var(--paper) calc(var(--p,0%) + 6%));-webkit-background-clip:text;background-clip:text}
+.ln.on .w.done{background:var(--wipe);-webkit-background-clip:text;background-clip:text}
+.ln.singer.on .w.done{background:#7fd8ff;-webkit-background-clip:text;background-clip:text}
+.ln.on .w.lit{animation:wpop .26s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes wpop{0%{transform:none}35%{transform:translateY(-3px) scale(1.07)}100%{transform:none}}
+.ln.on .w.lit.hold{animation:wpop .26s cubic-bezier(.2,.9,.3,1.3),whold 1.1s ease-in-out .26s infinite alternate}
+@keyframes whold{from{filter:drop-shadow(0 0 0 transparent)}to{filter:drop-shadow(0 0 9px #ffc93c99)}}
+.ln.on .w.lit::after{content:"";position:absolute;top:12%;bottom:12%;left:var(--p,0%);width:10px;margin-left:-5px;border-radius:50%;
+  background:radial-gradient(closest-side,#fff8,#ffc93c44 60%,transparent);pointer-events:none;mix-blend-mode:screen}
+@media (prefers-reduced-motion:reduce){.ln.on .w.lit,.ln.on .w.lit.hold{animation:none}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -820,7 +833,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0851';
+const APP_VERSION = 'v26.12.13-1014';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1006,7 +1019,7 @@ async function libraryDirect(){
 async function fetchFile(fileId, expected, onp, cache = true, key){
   key = key || fileId;
   const rec = await idbGet(key).catch(() => null);
-  if (rec && rec.blob) { if (onp) onp(1); return rec.blob; }
+  if (rec && rec.blob && !(expected > 0 && rec.blob.size !== expected)) { if (onp) onp(1); return rec.blob; }   // same file → use the saved copy
   if (!online()) throw new Error('offline');
   try {
     const blob = await fetchDirect(fileId, expected, onp);
@@ -1299,7 +1312,7 @@ async function shareBlob(blob, name){
 // ================= audio engine =================
 const BS = 4096;
 let ctx, master, recDest, recMix, recMusic, node, filter, st, micAnalyser, comp, musicGain;
-const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, playing: false, t: 0, dur: 0, sr: 44100 };
+const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, playing: false, t: 0, dur: 0, sr: 44100, tempo: 1, key: 0, direct: true, pos: 0 };
 let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 // Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
 const anchors = [];
@@ -1321,7 +1334,7 @@ function ensureCtx(){
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
-    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
+    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -0.5; comp.knee.value = 0; comp.ratio.value = 20; comp.attack.value = 0.001; comp.release.value = 0.2;
     musicGain = ctx.createGain(); musicGain.connect(comp); comp.connect(master); master.connect(ctx.destination);
     recDest = ctx.createMediaStreamDestination();
     recMix = ctx.createGain(); recMix.gain.value = 0.9;
@@ -1348,7 +1361,9 @@ function ensureCtx(){
       const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
       if (!eng.playing || !filter) { L.fill(0); R.fill(0); return; }
       const t0 = eng.t;
-      const n = filter.extract(buf, BS);
+      // original key and tempo: play the samples untouched (best quality); otherwise through the key/tempo engine
+      let n;
+      if (eng.direct) { n = source.extract(buf, BS, eng.pos); eng.pos += n; } else n = filter.extract(buf, BS);
       for (let i = 0; i < n; i++) { L[i] = buf[2*i]; R[i] = buf[2*i+1]; }
       for (let i = n; i < BS; i++) { L[i] = 0; R[i] = 0; }
       eng.t += n / eng.sr * eng.tempo;      // the tempo you chose (st.tempo is SoundTouch's internal value and changes with the key)
@@ -1443,7 +1458,8 @@ async function loadSong(song){
     eng.a = a; eng.b = b; eng.mode = b ? mode : 'basic'; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
     buildEnvelope();
     lp1 = [0, 0]; lp2 = [0, 0]; lpA = 1 - Math.exp(-2 * Math.PI * 160 / eng.sr);
-    st = new SoundTouch(); eng.tempo = songPref('tempo', 1); st.tempo = eng.tempo; st.pitchSemitones = songPref('key', 0);
+    st = new SoundTouch(); eng.tempo = songPref('tempo', 1); eng.key = songPref('key', 0); st.tempo = eng.tempo; st.pitchSemitones = eng.key;
+    eng.direct = eng.tempo === 1 && eng.key === 0; eng.pos = 0;
     filter = new SimpleFilter(source, st, () => {});
     lyrOffset = songPref('offset', 0);
     refPitch = new Float32Array(Math.ceil(a.duration / FRAME) + 2).fill(NaN);
@@ -1461,7 +1477,7 @@ async function loadSong(song){
 function seekTo(sec){
   if (!filter) return;
   sec = Math.max(0, Math.min(eng.dur - 0.05, sec));
-  filter.sourcePosition = Math.floor(sec * eng.sr); eng.t = sec; anchors.length = 0;
+  filter.sourcePosition = Math.floor(sec * eng.sr); eng.pos = Math.floor(sec * eng.sr); eng.t = sec; anchors.length = 0;
   lastLine = -2;
 }
 function togglePlay(){
@@ -1573,7 +1589,12 @@ const FX = { clean: { d: 0.08, fb: 0, rev: 0.4, rw: 0.15, ew: 0 }, studio: { d: 
              hall: { d: 0.2, fb: 0.3, rev: 2.4, rw: 0.85, ew: 0.6 }, stadium: { d: 0.33, fb: 0.42, rev: 3.6, rw: 1.0, ew: 0.9 } };
 function applyMicSettings(){
   const echo = +$('#echo').value / 100, f = FX[cfg.fx] || FX.studio;
-  if (musicGain) musicGain.gain.setTargetAtTime(mic.stream ? 2.2 : 1, ctx.currentTime, 0.05);   // makes up for iOS lowering the music while the mic is on
+  if (musicGain) musicGain.gain.setTargetAtTime(mic.stream ? 2.2 : 1, ctx.currentTime, 0.05);
+  if (comp) {   // mic off: only a safety limiter on peaks, so the song keeps its full, original dynamics
+    const on = !!mic.stream;
+    comp.threshold.setTargetAtTime(on ? -10 : -0.5, ctx.currentTime, 0.05); comp.ratio.setTargetAtTime(on ? 4 : 20, ctx.currentTime, 0.05);
+    comp.knee.setTargetAtTime(on ? 8 : 0, ctx.currentTime, 0.05); comp.attack.setTargetAtTime(on ? 0.005 : 0.001, ctx.currentTime, 0.05);
+  }   // makes up for iOS lowering the music while the mic is on
   $('#monTog').checked = !!cfg.monitor;
   if (mic.delay) {
     mic.delay.delayTime.value = f.d; mic.fb.gain.value = f.fb;
@@ -2098,7 +2119,12 @@ function updateLyrics(t){
     L[i].ws.forEach((w, q) => {
       const pw = wordFill(tm, tm.w[q], t + LEAD);
       const stt = pw >= 1 ? 2 : pw > 0 ? 1 : 0;
-      if (stt !== w.st) { w.st = stt; w.el.className = 'w' + (stt === 1 ? ' lit' : stt === 2 ? ' done' : ''); if (stt !== 1) w.el.style.removeProperty('--p'); }
+      if (stt !== w.st) {
+        w.st = stt;
+        const held = stt === 1 && tm.w[q].e - tm.w[q].s > 0.75;      // a long, held note gets a warm glow
+        w.el.className = 'w' + (stt === 1 ? ' lit' + (held ? ' hold' : '') : stt === 2 ? ' done' : '');
+        if (stt !== 1) w.el.style.removeProperty('--p');
+      }
       if (stt === 1) w.el.style.setProperty('--p', (pw * 100).toFixed(1) + '%');
     });
   }
@@ -2317,9 +2343,14 @@ $('#seek').addEventListener('input', () => { seeking = true; $('#tCur').textCont
 $('#seek').addEventListener('change', () => { seekTo(+$('#seek').value); seeking = false; });
 // After a key or tempo change, restart the sound engine at the exact spot you are hearing,
 // so nothing processed with the old setting is left over and the lyrics stay locked to the music.
-function restartAtNow(){ if (!filter) return; const now = songTime(); filter.sourcePosition = Math.floor(now * eng.sr); eng.t = now; anchors.length = 0; }
-function changeKey(d){ if (!st) return; const k = Math.max(-7, Math.min(7, songPref('key', 0) + d)); setSongPref('key', k); restartAtNow(); st.pitchSemitones = k; st.tempo = eng.tempo; updatePads(); }
-function changeTempo(d){ if (!st) return; const t = Math.round(Math.max(0.7, Math.min(1.3, songPref('tempo', 1) + d)) * 100) / 100; setSongPref('tempo', t); restartAtNow(); eng.tempo = t; st.tempo = t; updatePads(); }
+function restartAtNow(){
+  if (!filter) return;
+  const now = songTime(), p = Math.floor(now * eng.sr);
+  eng.direct = eng.tempo === 1 && eng.key === 0;
+  filter.sourcePosition = p; eng.pos = p; eng.t = now; anchors.length = 0;
+}
+function changeKey(d){ if (!st) return; const k = Math.max(-7, Math.min(7, songPref('key', 0) + d)); setSongPref('key', k); eng.key = k; st.pitchSemitones = k; st.tempo = eng.tempo; restartAtNow(); updatePads(); }
+function changeTempo(d){ if (!st) return; const t = Math.round(Math.max(0.7, Math.min(1.3, songPref('tempo', 1) + d)) * 100) / 100; setSongPref('tempo', t); eng.tempo = t; st.tempo = t; st.pitchSemitones = eng.key; restartAtNow(); updatePads(); }
 $('#keyDn').onclick = () => changeKey(-1); $('#keyUp').onclick = () => changeKey(1);
 $('#tmpDn').onclick = () => changeTempo(-0.05); $('#tmpUp').onclick = () => changeTempo(0.05);
 $('#guide').oninput = () => { eng.guide = +$('#guide').value / 100; LS.set('guide', eng.guide); $('#guideVal').textContent = $('#guide').value + '%'; updateSoundSum(); };
