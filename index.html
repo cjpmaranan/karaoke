@@ -687,6 +687,24 @@ button:active{transform:scale(.96)}
 @media (hover:hover){.pill:hover,.big:hover,.icon-btn:hover{filter:brightness(1.12)}}
 @media (prefers-reduced-motion:reduce){.ripple{display:none}}
 
+/* ====== v13 fit and finish ====== */
+/* comfortable touch targets everywhere (44 px, Apple's guideline) */
+.stepper button{min-width:48px;height:44px;border-radius:12px}
+.seg button{padding:12px 0;min-height:42px}
+#soundPanel input[type=range],#lyrSheet input[type=range]{height:32px}
+.sw input[type=checkbox],.tog input[type=checkbox]{width:26px;height:26px}
+.ctl{min-width:44px;min-height:44px}
+/* the page behind the karaoke screen and sheets stays still */
+html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
+/* karaoke header: cover + title on the left, like a real player */
+.stop .stArt{width:44px;height:44px;flex:none;border-radius:10px;overflow:hidden;box-shadow:0 8px 20px -10px #000c}
+.stop .stArt > *{width:100%;height:100%;border-radius:10px;margin:0}
+.stop .stArt:empty{display:none}
+.stop .t{flex:1;min-width:0;text-align:left}
+.stop .t .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stop h2{font-size:17px;line-height:1.2}
+.stop .chips{justify-content:flex-start}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -752,6 +770,7 @@ button:active{transform:scale(.96)}
   <div id="stageBg" aria-hidden="true"></div><div id="stageGlow" aria-hidden="true"></div>
   <div class="stop">
     <button class="ctl" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+    <div class="stArt" id="stArt" aria-hidden="true"></div>
     <div class="t">
       <h2 class="name" id="stTitle"></h2>
       <div class="sub name" id="stSub"></div>
@@ -973,7 +992,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1240';
+const APP_VERSION = 'v26.12.13-1255';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2443,7 +2462,7 @@ function showSongInfo(s){
   stg.style.setProperty('--h1', hue(titleOf(s)));
   $('#ldCover').innerHTML = songCover(s, 'xl'); hydrate($('#ldCover'));
   $('#stTitle').textContent = titleOf(s);
-  $('#stSub').textContent = detailsOf(s) || s.pl || '';
+  $('#stSub').textContent = artistOf(s) || s.pl || '';   // short and clean; album and year are on the song pages
   const chip = $('#stChip');
   if (filter) { chip.className = 'chip ' + eng.mode; chip.textContent = eng.mode === 'ai' ? 'AI instrumental' : 'Basic vocal remover'; }
   else { chip.className = 'chip'; chip.textContent = ''; }
@@ -2458,6 +2477,7 @@ function showSongInfo(s){
   $('#mini').classList.add('show');
   $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = artistOf(s) || s.pl || '';
   $('#miniArt').innerHTML = songCover(s, 'xs'); hydrate($('#miniArt'));
+  $('#stArt').innerHTML = songCover(s, 'xs'); hydrate($('#stArt'));
   if ('mediaSession' in navigator) {
     const art = [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }];
     navigator.mediaSession.metadata = new MediaMetadata({ title: titleOf(s), artist: artistOf(s) || 'My Karaoke', album: (s.info && s.info.album) || s.pl || '', artwork: art });
@@ -2603,6 +2623,14 @@ async function keepAwake(on){
   try { if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
 }
 addEventListener('resize', () => { lastLine = -2; });
+(() => {
+  const lock = () => {
+    const open = !!document.querySelector('.sheet.show');
+    document.documentElement.classList.toggle('locked', open);
+    document.querySelectorAll('header, #view, #tabs, #mini').forEach(el => { el.inert = open; });
+  };
+  new MutationObserver(lock).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+})();
 function openStage(){ $('#stage').classList.add('show'); lastLine = -2; keepAwake(true); updateUpNext(); }
 function closeStage(){ soundPanel(false); moreMenu(false); exitTv(); $('#stage').classList.remove('show'); keepAwake(false); }
 
