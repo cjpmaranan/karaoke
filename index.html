@@ -619,6 +619,33 @@ button:active{transform:scale(.96)}
 /* very narrow phones (iPhone SE 1st gen, small Androids): icon-only buttons instead of cut-off words */
 @media (max-width:360px){.btnrow .big span{display:none}.btnrow .big{padding:0}.btnrow .big .i{width:22px;height:22px}}
 
+/* ====== karaoke touches: intro / interlude / ending card, chorus marks ====== */
+#interlude{grid-area:lyr;align-self:center;justify-self:center;z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;
+  padding:0 24px;pointer-events:none;opacity:0;transform:translateY(14px) scale(.96);transition:opacity .5s ease,transform .6s cubic-bezier(.22,.9,.24,1)}
+#stage > #interlude{position:relative}
+#interlude.show{opacity:1;transform:none}
+.ilKind{font-family:var(--disp);font-weight:800;font-stretch:85%;font-size:30px;letter-spacing:.01em;color:var(--paper)}
+.ilKind::before,.ilKind::after{content:"♪";color:var(--wipe);margin:0 .4em;display:inline-block;animation:note 1.6s ease-in-out infinite}
+.ilKind::after{animation-delay:.8s}
+@keyframes note{50%{transform:translateY(-5px) rotate(-8deg)}}
+.ilRing{position:relative;width:132px;height:132px;display:grid;place-items:center}
+.ilRing svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ilTrack{fill:none;stroke:#ffffff1a;stroke-width:7}
+.ilFill{fill:none;stroke:var(--wipe);stroke-width:7;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset .25s linear;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--wipe) 60%,transparent))}
+.ilRing b{font-family:var(--disp);font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--paper)}
+.ilSub{color:var(--mut);font-weight:600;font-size:14px;max-width:320px}
+.ilNext{max-width:360px;font-family:var(--disp);font-weight:700;font-size:18px;color:var(--paper);opacity:.85;padding:8px 14px;border-radius:14px;background:#ffffff0f;border:1px solid var(--line)}
+.ilNext::before{content:"Next: ";color:var(--wipe);font-weight:800}
+.ilNext.none{display:none}
+#lyr.dim{opacity:0;transition:opacity .5s ease}
+#lyr{transition:opacity .5s ease}
+#stage.tv .ilKind{font-size:clamp(34px,5vw,64px)}
+#stage.tv .ilRing{width:clamp(132px,16vw,220px);height:clamp(132px,16vw,220px)}
+/* chorus */
+.ln.chostart .lt::before{content:"Chorus";display:block;font-family:-apple-system,"Segoe UI",sans-serif;font-size:11px;font-weight:800;letter-spacing:.04em;color:var(--wipe);opacity:.85;margin-bottom:4px}
+.ln.cho.on{text-shadow:none}
+@media (prefers-reduced-motion:reduce){.ilKind::before,.ilKind::after{animation:none}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -693,6 +720,12 @@ button:active{transform:scale(.96)}
     <button class="ctl" id="moreBtn" title="More" aria-label="More options" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
   </div>
   <div id="lyr"></div>
+  <div id="interlude" aria-live="polite">
+    <div class="ilKind" id="ilKind">Interlude</div>
+    <div class="ilRing"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ilTrack"/><circle cx="60" cy="60" r="52" class="ilFill" id="ilFill"/></svg><b id="ilTime">0:00</b></div>
+    <div class="ilSub" id="ilSub"></div>
+    <div class="ilNext" id="ilNext"></div>
+  </div>
   <div id="fb" aria-live="polite"></div>
   <button id="skipIntro" class="pill alt">Skip intro</button>
   <div id="laneWrap"><canvas id="lane" height="64"></canvas><div class="lanehint" id="laneHint"></div></div>
@@ -897,7 +930,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1145';
+const APP_VERSION = 'v26.12.13-1216';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1502,7 +1535,7 @@ async function loadSong(song){
   stopRecording(true); closeScore();
   eng.playing = false; eng.a = eng.b = null; filter = null; venv = null; anchors.length = 0;
   current = song; resetScore(); showSongInfo(song);
-  setLyrics('', ''); $('#lyr').innerHTML = '';
+  setLyrics('', ''); $('#lyr').innerHTML = ''; il.kind = ''; il.shown = false; $('#interlude').classList.remove('show'); $('#lyr').classList.remove('dim');
   setLoading('Getting the song', 0);
   try {
     const offline = !online(), om = offlineMode(song);
@@ -2127,7 +2160,15 @@ function setLyrics(text, source){
   $('#lyrSrc').textContent = source ? 'Source: ' + source : '';
   autoSync();
 }
+// Lines that come back again and again are the chorus: they get a small "Chorus" mark where the chorus starts
+function markChorus(){
+  const L = lyr.lines, key = t => (t || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim(), n = {};
+  for (const l of L) { const k = key(l.text); if (k.split(' ').length >= 3) n[k] = (n[k] || 0) + 1; }
+  let prev = false;
+  for (const l of L) { const k = key(l.text); l.cho = lyr.synced && n[k] >= 2; l.choStart = l.cho && !prev; if (l.text) prev = l.cho; }
+}
 function drawLyrics(){
+  markChorus();
   const box = $('#lyr'), duet = cfg.duet && eng.mode === 'ai' && lyr.synced;
   box.classList.toggle('plain', !lyr.synced && lyr.lines.length > 0);
   if (!lyr.lines.length) {
@@ -2135,7 +2176,7 @@ function drawLyrics(){
   } else {
     box.innerHTML = lyr.lines.map((l, i) => {
       const words = l.text ? l.text.split(/\s+/).map(w => `<span class="w">${esc(w)}</span>`).join(' ') : '<span class="w brkw">♪ ♪ ♪</span>';
-      return `<div class="ln${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}<span class="lt">${words}</span></div>`;
+      return `<div class="ln${l.cho ? ' cho' : ''}${l.choStart ? ' chostart' : ''}${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}<span class="lt">${words}</span></div>`;
     }).join('');
     // word weights for the fill (longer words take longer to sing)
     lyr.lines.forEach((l, i) => {
@@ -2234,6 +2275,34 @@ function updateLyrics(t){
   }
   if (cdLine >= 0 && (cdLine !== j || !cd)) { const o = box.children[cdLine]; if (o) o.classList.remove('cd1', 'cd2', 'cd3'); cdLine = -1; }
   if (cd) { const o = box.children[j]; if (o) { o.classList.remove('cd1', 'cd2', 'cd3'); o.classList.add('cd' + cd); cdLine = j; } }
+  updateInterlude(t, i, j, end);
+}
+// Videoke-style card for the music-only parts: intro, interludes and the ending, with a timer to the next line
+const il = { kind: '', shown: false, sec: -1 };
+function updateInterlude(t, i, j, end){
+  const L = lyr.lines, el = $('#interlude');
+  let kind = '', from = 0, to = 0;
+  const firstText = L.findIndex(l => l.text);
+  if (firstText >= 0 && i < firstText) {                      // before the first line
+    to = lineTiming(firstText).s; from = 0;
+    if (to - t > 4) kind = 'Intro';
+  } else if (j < L.length && i >= 0) {                        // between lines
+    from = L[i].text ? end : L[i].t; to = lineTiming(j).s;
+    if (to - from >= 8 && to - t > 3.2 && t > from + 0.6) kind = 'Interlude';
+  } else if (j >= L.length && i >= 0 && L[i].text && t > end + 2 && eng.dur - t > 3) { kind = 'Ending'; from = end; to = eng.dur; }
+  const show = !!kind && eng.playing !== undefined;
+  if (show !== il.shown) { il.shown = show; el.classList.toggle('show', show); $('#lyr').classList.toggle('dim', show); }
+  if (!show) return;
+  if (kind !== il.kind) {
+    il.kind = kind; $('#ilKind').textContent = kind;
+    const nx = kind === 'Ending' ? '' : (L[kind === 'Intro' ? firstText : j] || {}).text || '';
+    $('#ilNext').textContent = nx; $('#ilNext').classList.toggle('none', !nx);
+    $('#ilSub').textContent = kind === 'Intro' ? (current ? [titleOf(current), artistOf(current)].filter(Boolean).join(' · ') : '') : kind === 'Ending' ? 'Great singing! Song ends in' : 'Next line in';
+  }
+  const left = Math.max(0, to - t), sec = Math.ceil(left);
+  if (sec !== il.sec) { il.sec = sec; $('#ilTime').textContent = fmt(sec); }
+  const p = Math.max(0, Math.min(1, (t - from) / Math.max(0.1, to - from)));
+  $('#ilFill').style.strokeDashoffset = (326.7 * (1 - p)).toFixed(1);
 }
 // "Skip intro" when the singing starts more than 8 seconds from now
 function updateSkip(t){
