@@ -795,7 +795,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0823';
+const APP_VERSION = 'v26.12.13-0829';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -898,7 +898,7 @@ async function driveToken(){
   if (driveTok && driveTok.exp > Date.now()) return driveTok.t;
   const j = await api({ action: 'driveToken' });
   if (!j.token) throw new Error('no token');
-  driveTok = { t: j.token, exp: Date.now() + 40 * 60000 };
+  driveTok = { t: j.token, exp: Date.now() + 40 * 60000, root: j.root || '' };
   return driveTok.t;
 }
 // Fast path: download straight from Google Drive (full speed, real progress). Falls back to the Apps Script server.
@@ -914,6 +914,69 @@ async function fetchDirect(fileId, expected, onp){
     return new Blob(parts, { type: r.headers.get('content-type') || 'audio/mpeg' });
   }
   return await r.blob();
+}
+// ---- Song list read straight from Google Drive (a second or two, instead of waiting on the server) ----
+const SYS_FOLDERS = ['Instrumentals', 'Lyrics', 'Recordings'], AUD_EXT = /\.(mp3|m4a|aac|wav|ogg|flac)$/i, PIC_EXT = /\.(jpe?g|png|webp)$/i;
+async function gdList(q){
+  const tok = await driveToken(), out = []; let page = '';
+  do {
+    const u = 'https://www.googleapis.com/drive/v3/files?' + new URLSearchParams({ q, pageSize: '1000', fields: 'nextPageToken,files(id,name,size,mimeType)', ...(page ? { pageToken: page } : {}) });
+    const r = await timedFetch(u, { headers: { Authorization: 'Bearer ' + tok } }, 30000);
+    if (r.status === 401) driveTok = null;
+    if (!r.ok) throw new Error('drive ' + r.status);
+    const d = await r.json(); out.push(...(d.files || [])); page = d.nextPageToken || '';
+  } while (page);
+  return out;
+}
+async function gdText(id){
+  const r = await timedFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?alt=media', { headers: { Authorization: 'Bearer ' + await driveToken() } }, 30000);
+  if (!r.ok) throw new Error('drive ' + r.status);
+  return r.text();
+}
+let savedLyr = {};
+async function libraryDirect(){
+  await driveToken();
+  const root = driveTok.root; if (!root) throw new Error('no folder');
+  const kids = await gdList(`'${root}' in parents and trashed=false`);
+  const isDir = f => f.mimeType === 'application/vnd.google-apps.folder';
+  const dirs = kids.filter(isDir), sys = n => dirs.find(d => d.name === n);
+  const lists = await Promise.all([
+    sys('Instrumentals') ? gdList(`'${sys('Instrumentals').id}' in parents and trashed=false`) : [],
+    sys('Lyrics') ? gdList(`'${sys('Lyrics').id}' in parents and trashed=false`) : [],
+    ...dirs.filter(d => !SYS_FOLDERS.includes(d.name)).map(d => gdList(`'${d.id}' in parents and trashed=false`))
+  ]);
+  const [stemFiles, lyrFiles, ...plFiles] = lists;
+  savedLyr = {}; for (const f of lyrFiles) savedLyr[f.name] = f.id;
+  const stems = {}, infoJobs = [];
+  for (const f of stemFiles) {
+    const m = f.name.match(/^(.*) \[(inst|vocals|cover|info|lyrics)\]\.[^.]+$/); if (!m) continue;
+    const e = stems[m[1]] = stems[m[1]] || {};
+    if (m[2] === 'inst') { e.inst = f.id; e.instSize = +f.size || 0; }
+    else if (m[2] === 'vocals') { e.voc = f.id; e.vocSize = +f.size || 0; }
+    else if (m[2] === 'cover') e.cover = f.id;
+    else if (m[2] === 'lyrics') e.lyr = f.id;
+    else infoJobs.push((async () => {
+      const k = 'info:' + f.id; let t = LS.get(k, null);
+      if (t === null) { t = await gdText(f.id).catch(() => ''); if (t) LS.set(k, t); }
+      try { e.info = JSON.parse(t); } catch (x) {}
+    })());
+  }
+  await Promise.all(infoJobs);
+  const songsOf = files => {
+    const imgs = {}; let plCover = null;
+    for (const f of files) if (PIC_EXT.test(f.name)) { const b = f.name.replace(/\.[^.]+$/, ''); if (/^(cover|folder)$/i.test(b)) plCover = f.id; else imgs[b] = f.id; }
+    const songs = files.filter(f => AUD_EXT.test(f.name) || /^audio\//.test(f.mimeType)).map(f => {
+      const name = f.name.replace(/\.[^.]+$/, ''), s = stems[name] || {};
+      return { id: f.id, name, size: +f.size || 0, inst: s.inst || null, voc: s.voc || null, instSize: s.instSize || 0, vocSize: s.vocSize || 0,
+               cover: imgs[name] || s.cover || null, info: s.info || null, lyr: s.lyr || null };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+    return { songs, cover: plCover };
+  };
+  const playlists = dirs.filter(d => !SYS_FOLDERS.includes(d.name)).map((d, i) => { const p = songsOf(plFiles[i]); return { id: d.id, name: d.name, cover: p.cover, songs: p.songs }; })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const loose = songsOf(kids.filter(f => !isDir(f)));
+  if (loose.songs.length) playlists.push({ id: root, name: 'Unsorted', cover: null, songs: loose.songs });
+  return { playlists, updated: new Date().toISOString() };
 }
 async function fetchFile(fileId, expected, onp, cache = true, key){
   key = key || fileId;
@@ -996,9 +1059,13 @@ async function sync(quiet){
   $('#syncBtn').classList.add('spin');
   try {
     // the song list can take a while the first time after new songs are added, so wait longer and try twice
-    const q = { action: 'library', fresh: quiet ? '' : '1' };
-    try { library = await api(q, 150000); }
-    catch (e) { if (/wrong token/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500)); library = await api(q, 150000); }
+    try { library = await libraryDirect(); }
+    catch (e0) {
+      console.warn('direct song list failed, asking the server', e0);
+      const q = { action: 'library', fresh: quiet ? '' : '1' };
+      try { library = await api(q, 150000); }
+      catch (e) { if (/wrong token/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500)); library = await api(q, 150000); }
+    }
     LS.set('library', library); indexLibrary(); render();
     const all = Object.values(songsById), ai = all.filter(hasAI).length;
     if (!quiet) toast(`${all.length} songs · ${ai} with AI instrumental`);
@@ -1952,6 +2019,16 @@ async function loadLyrics(song){
   if (!online() || (cached && cached.source !== 'none' && (wordTimed(cached) || !song.lyr || (timed(cached) && cached.source === 'your Drive')))) return;
   if (cached === null) $('#lyr').innerHTML = `<div class="nolyr">Finding lyrics…</div>`;
   try {
+    const safe = n => String(n).replace(/[\/\\:*?"<>|]/g, '_').slice(0, 150);
+    const mine = savedLyr[safe(song.name) + '.lrc'];
+    if (mine || song.lyr) {
+      try {
+        const t = await gdText(mine || song.lyr);
+        if (current !== song) return;
+        const src = mine ? 'your Drive' : /\[re:lrclib\]/.test(t) ? 'LRCLIB, timed word by word to the singer' : "AI, from the singer's voice";
+        LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); return;
+      } catch (e) { console.warn('direct lyrics failed', e); }
+    }
     const j = await api({ action: 'lyrics', name: artistOf(song) ? `${artistOf(song)} ${titleOf(song)}` : song.name, dur: Math.round(eng.dur), lyr: song.lyr || '', file: song.name });
     if (current !== song) return;
     const src = j.source === 'saved' ? 'your Drive' : j.source === 'voice' ? 'LRCLIB, timed word by word to the singer' : j.source === 'ai' ? 'AI, from the singer\'s voice' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
