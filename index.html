@@ -914,6 +914,12 @@ input[type=range]{touch-action:none}
   #stage.listen .npart{width:min(100cqh - 8px,45cqw)}
   #stage.listen .npt{text-align:left;max-width:50cqw}
 }
+/* v17: less empty space at the bottom of the player */
+#stage{padding-bottom:max(10px,calc(env(safe-area-inset-bottom) - 8px))}
+/* moving text fades at both edges while it moves */
+.mq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent)}
+#mixBtn span{min-width:0}
+#settings .sh{margin-top:26px}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1039,17 +1045,17 @@ input[type=range]{touch-action:none}
       <button class="big rec sng" id="recBtn"><svg class="i" aria-hidden="true"><use href="#i-rec"/></svg><span>Record</span></button>
       <button class="big lsn" id="singThis"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg><span>Sing this</span></button>
       <button class="big lsn" id="queueBtn" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-queue"/></svg><span>Up next</span></button>
-      <button class="big snd" id="soundBtn" aria-expanded="false" aria-controls="soundPanel"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>Sound</span></button>
+      <button class="big lsn" id="mixBtn"><svg class="i" aria-hidden="true"><use href="#i-vocal"/></svg><span>Original</span></button>
+      <button class="big snd sng" id="soundBtn" aria-expanded="false" aria-controls="soundPanel"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg><span>Sound</span></button>
     </div>
     <button class="upnext" id="upNext"></button>
   </div>
   <div id="recCount" aria-live="assertive"></div>
   <div id="soundScrim"></div>
   <div id="moreMenu" role="menu" aria-label="More options">
-    <button role="menuitem" id="lyrBtn"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg><span><b>Lyrics and timing</b><small>Fix early or late lyrics, search, text size</small></span></button>
-    <button role="menuitem" id="tvBtn"><svg class="i" aria-hidden="true"><use href="#i-tv"/></svg><span><b>TV mode</b><small>Big lyrics only, for parties and screen mirroring</small></span></button>
+    <button role="menuitem" class="sng" id="lyrBtn"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg><span><b>Lyrics and timing</b><small>Fix early or late lyrics, search, text size</small></span></button>
+    <button role="menuitem" class="sng" id="tvBtn"><svg class="i" aria-hidden="true"><use href="#i-tv"/></svg><span><b>TV mode</b><small>Big lyrics only, for parties and screen mirroring</small></span></button>
     <button role="menuitem" id="fullBtn"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg><span><b id="fullLbl">Full screen</b><small>Hide the browser bars</small></span></button>
-    <button role="menuitem" id="restartMenu"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg><span><b>Start over</b><small>Sing this song again from the top</small></span></button>
   </div>
   <div id="soundPanel" role="dialog" aria-label="Sound">
     <div class="sphead"><b>Sound</b><span class="sum" id="soundSum"></span><button class="sheetx" id="soundClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
@@ -1060,8 +1066,6 @@ input[type=range]{touch-action:none}
           <div class="stepper"><button id="keyDn" aria-label="Lower key">♭</button><b id="keyVal">0</b><button id="keyUp" aria-label="Raise key">♯</button></div></div>
         <div class="ctlpad"><div class="lbl">Tempo</div>
           <div class="stepper"><button id="tmpDn" aria-label="Slower">−</button><b id="tmpVal">100%</b><button id="tmpUp" aria-label="Faster">+</button></div></div>
-        <div class="ctlpad wide"><div class="lbl">What you hear</div><div class="seg" id="mixSeg">
-          <button data-mix="karaoke">Karaoke</button><button data-mix="original">Original</button><button data-mix="vocals">Vocals only</button></div></div>
         <div class="ctlpad wide" id="guidePad"><div class="lbl"><span>Singer's voice, softly (guide)</span><span id="guideVal">0%</span></div>
           <input type="range" id="guide" min="0" max="100" value="0" aria-label="Guide vocal"></div>
         <button class="spreset wide" id="sndReset">Reset key and tempo</button>
@@ -1151,6 +1155,19 @@ input[type=range]{touch-action:none}
   <button class="sheetx" id="setClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 style="margin:0 0 14px">Settings</h2>
   <div class="acct"><div class="t"><div class="sub">Signed in as</div><div class="name" id="acUser"></div></div><button class="pill alt" id="signOut">Sign out</button></div>
+
+  <h3 class="sh">Karaoke</h3>
+  <div class="latrow"><span><b>Lyrics timing for your speaker</b><br><span class="sub" id="latInfo"></span></span><button class="pill alt" id="latOpen">Check</button></div>
+
+  <h3 class="sh">Songs on this device</h3>
+  <label class="f" for="cfgKeep">Keep recent songs for offline use</label>
+  <select class="inp" id="cfgKeep">
+    <option value="5">Last 5 songs</option><option value="10">Last 10 songs</option>
+    <option value="20">Last 20 songs</option><option value="40">Last 40 songs</option>
+  </select>
+  <div class="note" id="storageInfo"></div>
+  <div class="actions two"><button class="pill alt" id="syncNow">Sync songs now</button><button class="pill alt" id="clearCache">Clear saved songs</button></div>
+
   <h3 class="sh">Username and password</h3>
   <div class="sub wrap">Use these to sign in on your other phones and laptops.</div>
   <label class="f" for="cfgUser">Username</label>
@@ -1158,19 +1175,10 @@ input[type=range]{touch-action:none}
   <label class="f" for="cfgPass">New password</label>
   <input class="inp" id="cfgPass" type="password" autocomplete="new-password" placeholder="At least 6 characters">
   <div class="actions"><button class="pill alt" id="saveLogin">Save username and password</button></div>
-  <h3 class="sh">This device</h3>
-  <label class="f" for="cfgKeep">Keep recent songs offline</label>
-  <select class="inp" id="cfgKeep">
-    <option value="5">Last 5 songs</option><option value="10">Last 10 songs</option>
-    <option value="20">Last 20 songs</option><option value="40">Last 40 songs</option>
-  </select>
-  <label class="sw"><span>Hear my voice live<br><span class="sub">Use earphones, or you'll get feedback</span></span><input type="checkbox" id="cfgMonitor"></label>
-  <div class="latrow"><span><b>Lyrics timing for your speaker</b><br><span class="sub" id="latInfo"></span></span><button class="pill alt" id="latOpen">Check</button></div>
-  <div class="note" id="storageInfo"></div>
-  <div class="actions"><button class="pill" id="saveCfg">Save and sync</button></div>
-  <div class="actions"><button class="pill alt" id="clearCache">Clear saved songs</button></div>
-  <div class="note">App version: <b id="appVer"></b></div>
-  <div class="note"><b>AI</b> songs use the clean instrumental from the Colab notebook. <b>Basic</b> songs remove the voice on this device, so some singing may remain. Scores, the pitch guide and duet need AI songs.</div>
+
+  <h3 class="sh">About</h3>
+  <div class="note"><b>AI</b> songs use the clean instrumental made by the Colab notebook. <b>Basic</b> songs remove the voice on this device, so some singing may remain. Scores, the pitch guide, duet and Vocals only need AI songs.</div>
+  <div class="note">App version <b id="appVer"></b></div>
 </div>
 
 <!-- Fix words -->
@@ -1256,7 +1264,7 @@ input[type=range]{touch-action:none}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1412';
+const APP_VERSION = 'v26.12.13-1430';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1582,7 +1590,7 @@ function render(){
   else if (nav.view === 'search') renderSearch(v);
   else if (nav.view === 'favs') renderList(v, 'Favorites', favSongs(), 'favs');
   else if (nav.view === 'recs') renderRecs(v);
-  else if (nav.view === 'recent') renderList(v, 'Recently sung', recentSongs(), 'recent');
+  else if (nav.view === 'recent') renderList(v, 'Recently played', recentSongs(), 'recent');
   else if (nav.view === 'all') renderList(v, 'All songs', allSongs(), 'all');
   else {
     const p = library.playlists.find(x => x.id === nav.id);
@@ -1616,7 +1624,7 @@ function renderHome(v){
   if (feat) {
     h += `<section class="hero2" style="--h1:${hue(titleOf(feat))}"><div class="hbg" aria-hidden="true"></div>
       <div class="hrow">${songCover(feat, 'lg')}
-      <div class="t"><span class="kick">${rec[0] ? 'Sing it again' : 'Start here'}</span><div class="htitle">${esc(titleOf(feat))}</div><div class="sub">${esc(artistOf(feat) || feat.pl || '')}</div></div></div>
+      <div class="t"><span class="kick">${rec[0] ? 'Play it again' : 'Start here'}</span><div class="htitle">${esc(titleOf(feat))}</div><div class="sub">${esc(artistOf(feat) || feat.pl || '')}</div></div></div>
       <div class="hacts"><button class="pill" data-hs>${icon('mic')}Sing</button><button class="pill alt" data-hl>${icon('phones')}Listen</button></div></section>`;
   }
   h += `<div class="quick">
@@ -1629,7 +1637,7 @@ function renderHome(v){
        <button class="ghost" data-rm="${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`).join('') + `</div>`;
   }
   if (rec.length > 1) {
-    h += `<div class="sechead"><h2 class="sec">Recently sung</h2><button class="link" data-go="recent">See all</button></div>
+    h += `<div class="sechead"><h2 class="sec">Recently played</h2><button class="link" data-go="recent">See all</button></div>
       <div class="shelf">` + rec.slice(0, 12).map((s, i) =>
         `<button class="shelfitem" data-r="${i}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || (isCached(s) ? 'Works offline' : s.pl || ''))}</div></button>`).join('') + `</div>`;
   }
@@ -1779,8 +1787,9 @@ async function shareBlob(blob, name){
 const BS = 4096;
 let ctx, master, recDest, recMix, recMusic, node, filter, st, micAnalyser, comp, musicGain;
 // Karaoke (sing) is the main mode; Listen plays the song like a music player on the same screen.
-const play = { mode: 'sing', mixS: LS.get('mix:sing', 'karaoke'), mixL: LS.get('mix:listen', 'original'), shuffle: false, repeat: 0, history: [], list: [] };
-const mixNow = () => play.mode === 'listen' ? play.mixL : play.mixS;
+const play = { mode: 'sing', mixL: LS.get('mix:listen', 'original'), shuffle: false, repeat: 0, history: [], list: [] };
+// Karaoke is always the instrumental (plus the guide voice if you want it); Listen can be the original, the instrumental or vocals only.
+const mixNow = () => play.mode === 'listen' ? play.mixL : 'karaoke';
 const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, ig: 1, playing: false, t: 0, dur: 0, sr: 44100, tempo: 1, key: 0, direct: true, pos: 0 };
 let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 // Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
@@ -2812,15 +2821,15 @@ function updatePads(){
   $('#guide').value = Math.round(eng.guide * 100); $('#guideVal').textContent = Math.round(eng.guide * 100) + '%';
   $('#laneTog').checked = cfg.lane; $('#duetTog').checked = cfg.duet;
   const m = mixNow();
-  document.querySelectorAll('#mixSeg button').forEach(b => { b.classList.toggle('on', b.dataset.mix === m); b.disabled = b.dataset.mix === 'vocals' && !!filter && eng.mode !== 'ai'; });
-  $('#guidePad').hidden = m !== 'karaoke' || (cfg.duet && play.mode === 'sing');
+  $('#mixBtn span').textContent = MIXNAME[play.mixL];
+  $('#guidePad').hidden = !!cfg.duet;
   $('#sndReset').disabled = k === 0 && tp === 1;
   updateSoundSum();
 }
 function updateSoundSum(){
   const k = songPref('key', 0);
-  const t = Math.round(songPref('tempo', 1) * 100), m = { karaoke: 'Karaoke', original: 'Original', vocals: 'Vocals only' }[mixNow()];
-  $('#soundSum').textContent = [k ? `Key ${k > 0 ? '+' : ''}${k}` : '', t !== 100 ? `${t}%` : '', m].filter(Boolean).join(' · ');
+  const t = Math.round(songPref('tempo', 1) * 100), gv = Math.round(eng.guide * 100);
+  $('#soundSum').textContent = [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${t}%`, cfg.duet ? 'Duet' : gv ? `Guide ${gv}%` : ''].filter(Boolean).join(' · ');
   const b = $('#soundBtn span'); if (b) b.textContent = k ? `Key ${k > 0 ? '+' : ''}${k}` : 'Sound';
 }
 function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; $('#micState').textContent = on ? 'On' : 'Off'; $('#micSec').classList.toggle('off', !on); }
@@ -2864,11 +2873,11 @@ function drawWave(t){
   const bw = w / wv.n, played = t / (eng.dur || 1) * w;
   for (let b = 0; b < wv.n; b++) {
     const x = b * bw, v = Math.min(1, wv.bars[b]), bh = Math.max(2, (0.18 + 0.82 * Math.sqrt(v)) * (h - 6));
-    g.fillStyle = x + bw / 2 <= played ? gold : (wv.sung[b] ? 'rgba(246,241,227,.42)' : 'rgba(246,241,227,.16)');
+    g.fillStyle = x + bw / 2 <= played ? gold : (wv.sung[b] && play.mode === 'sing' ? 'rgba(246,241,227,.42)' : 'rgba(246,241,227,.16)');
     const r = Math.min(1.5, bw / 3); g.beginPath();
     if (g.roundRect) g.roundRect(x + bw * 0.18, (h - 4 - bh) / 2, bw * 0.64, bh, r); else g.rect(x + bw * 0.18, (h - 4 - bh) / 2, bw * 0.64, bh);
     g.fill();
-    if (wv.sung[b]) { g.fillStyle = x + bw / 2 <= played ? gold : 'rgba(255,201,60,.55)'; g.fillRect(x, h - 2, bw + 0.5, 2); }
+    if (wv.sung[b] && play.mode === 'sing') { g.fillStyle = x + bw / 2 <= played ? gold : 'rgba(255,201,60,.55)'; g.fillRect(x, h - 2, bw + 0.5, 2); }
   }
 }
 function musicGlow(t){
@@ -2894,7 +2903,6 @@ function checkHowl(){
   if (howl.n >= 9) {             // ringing for about 0.6 s
     howl.n = 0; cfg.monitor = false; LS.set('monitor', false); LS.set('outMode', 'spk');
     mic.monitor.gain.setTargetAtTime(0, ctx.currentTime, 0.01); applyMicSettings();
-    $('#cfgMonitor').checked = false;
     toast('Whistling stopped: "Hear my voice" is now off. Turn it on only with earphones.');
   }
 }
@@ -2932,8 +2940,9 @@ function tick(){
       if (sec % 5 === 0) prefetchNext();
     }
     if (!onStage && tickN % 6 === 0) UI.mini.style.setProperty('--mp', eng.dur ? (t / eng.dur * 100).toFixed(2) + '%' : '0%');
-    updateLyrics(t);
-    if (onStage) { drawLane(); micLevel(); if (eng.playing) musicGlow(t); drawWave(seeking ? +UI.seek.value : t); if (il.shown) eqTick(t); }
+    const sing = play.mode === 'sing';
+    if (sing && (onStage || cfg.duet)) updateLyrics(t);
+    if (onStage) { if (sing) { drawLane(); micLevel(); if (il.shown) eqTick(t); } if (eng.playing) musicGlow(t); drawWave(seeking ? +UI.seek.value : t); }
   }
   requestAnimationFrame(tick);
 }
@@ -2972,7 +2981,6 @@ function tvUi(){ const s = $('#stage'); if (!s.classList.contains('tv')) return;
 function moreMenu(open){ $('#stage').classList.toggle('moreopen', open); $('#moreBtn').setAttribute('aria-expanded', open); }
 $('#moreBtn').onclick = e => { e.stopPropagation(); moreMenu(!$('#stage').classList.contains('moreopen')); };
 document.addEventListener('pointerdown', e => { if ($('#stage').classList.contains('moreopen') && !e.target.closest('#moreMenu,#moreBtn')) moreMenu(false); });
-$('#restartMenu').onclick = () => { moreMenu(false); seekTo(0); resetScore(); if (!eng.playing) togglePlay(); };
 $('#tvBtn').onclick = () => { moreMenu(false); enterTv(); };
 $('#tvExit').onclick = e => { e.stopPropagation(); exitTv(); };
 $('#tvPlay').onclick = e => { e.stopPropagation(); togglePlay(); tvUi(); };
@@ -3002,7 +3010,7 @@ $('#queueBtn').onclick = () => queuePanel(!$('#stage').classList.contains('qopen
 $('#upNext').onclick = () => queuePanel(true);
 $('#queueClose').onclick = () => queuePanel(false);
 document.querySelectorAll('#modeSw button').forEach(b => b.onclick = () => setMode(b.dataset.m));
-document.querySelectorAll('#mixSeg button').forEach(b => b.onclick = () => setMix(b.dataset.mix));
+$('#mixBtn').onclick = () => { const o = ['original', 'karaoke', 'vocals'], n = o[(o.indexOf(play.mixL) + 1) % 3]; setMix(n === 'vocals' && filter && eng.mode !== 'ai' ? 'original' : n); toast(MIXNAME[play.mixL]); };
 $('#sndReset').onclick = () => { if (!st) return; setSongPref('key', 0); setSongPref('tempo', 1); eng.key = 0; eng.tempo = 1; st.pitchSemitones = 0; st.tempo = 1; restartAtNow(); updatePads(); toast('Back to the original key and tempo'); };
 $('#fullBtn').onclick = () => { moreMenu(false); goFull(!fsEl()); };
 $('#fsHelpOk').onclick = () => $('#fsHelp').classList.remove('show');
@@ -3214,7 +3222,7 @@ function openSettings(){
   const u = LS.get('user', '');
   $('#acUser').textContent = u || 'your account';
   $('#cfgUser').value = u; $('#cfgPass').value = '';
-  $('#cfgKeep').value = String(cfg.keep); $('#cfgMonitor').checked = cfg.monitor;
+  $('#cfgKeep').value = String(cfg.keep);
   const n = Object.keys(cacheMeta).length, mb = Object.values(cacheMeta).reduce((a, m) => a + (m.size || 0), 0) / 1048576;
   $('#storageInfo').textContent = `Saved on this device: ${plural(n, 'song')} · ${mb.toFixed(1)} MB`;
   latInfoTxt();
@@ -3267,7 +3275,6 @@ $('#latClose').onclick = latClose; $('#latDone').onclick = latClose;
 $('#latUp').onclick = () => setOutDelay((cfg.outDelay || 0) + 0.02);
 $('#latDn').onclick = () => setOutDelay((cfg.outDelay || 0) - 0.02);
 $('#latReset').onclick = () => { setOutDelay(0); $('#latRes').textContent = ''; };
-$('#cfgMonitor').onchange = () => { cfg.monitor = $('#cfgMonitor').checked; LS.set('monitor', cfg.monitor); applyMicSettings(); };
 $('#saveLogin').onclick = async () => {
   const user = $('#cfgUser').value.trim(), pass = $('#cfgPass').value;
   if (!user || !pass) return toast('Enter a username and a new password');
@@ -3276,10 +3283,8 @@ $('#saveLogin').onclick = async () => {
   catch (e) { toast(e.message); }
   b.textContent = 'Save username and password';
 };
-$('#saveCfg').onclick = () => {
-  cfg.keep = +$('#cfgKeep').value; LS.set('keep', cfg.keep);
-  $('#settings').classList.remove('show'); render(); sync(false);
-};
+$('#cfgKeep').onchange = () => { cfg.keep = +$('#cfgKeep').value; LS.set('keep', cfg.keep); toast(`Keeping the last ${cfg.keep} songs offline`); };
+$('#syncNow').onclick = () => { $('#settings').classList.remove('show'); sync(false); };
 $('#clearCache').onclick = async () => { await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); openSettings(); render(); toast('Saved songs cleared'); };
 
 let toastT;
@@ -3309,7 +3314,7 @@ function setMode(m, quiet){
   if (m === 'listen' && rec.active) return toast('Stop the recording first');
   play.mode = m;
   if (m === 'listen' && mic.stream) { micOff(); updateMicBtn(); }
-  if (m === 'listen') { soundPanel(false); $('#fb').innerHTML = ''; endBrowse(true); }
+  if (m === 'listen') { soundPanel(false); exitTv(); moreMenu(false); $('#fb').innerHTML = ''; endBrowse(true); }
   applyModeUi(); updatePads(); lastLine = -2;
 }
 function applyModeUi(){
@@ -3323,11 +3328,13 @@ function applyModeUi(){
   $('#repBtn').setAttribute('aria-label', 'Repeat: ' + ['off', 'all songs', 'this song'][play.repeat]);
   $('#nextBtn').setAttribute('aria-label', L ? 'Next song' : 'Next reserved song');
   if (current) $('#miniSub').textContent = (artistOf(current) || current.pl || '') + (L ? ' · Listening' : '');
-  updateLane(); mqAll();
+  $('#moreBtn').hidden = L && $('#fullBtn').hidden;      // in Listen the menu only has Full screen
+  wv.last = -1; updateLane(); mqAll();
 }
+const MIXNAME = { original: 'Original', karaoke: 'Instrumental', vocals: 'Vocals only' };
 function setMix(m){
   if (m === 'vocals' && filter && eng.mode !== 'ai') return toast('Vocals only needs an AI song (made by the Colab notebook)');
-  if (play.mode === 'listen') { play.mixL = m; LS.set('mix:listen', m); } else { play.mixS = m; LS.set('mix:sing', m); }
+  play.mixL = m; LS.set('mix:listen', m);
   updatePads();
 }
 function setShuffle(on){
