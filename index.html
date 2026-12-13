@@ -646,6 +646,21 @@ button:active{transform:scale(.96)}
 .ln.cho.on{text-shadow:none}
 @media (prefers-reduced-motion:reduce){.ilKind::before,.ilKind::after{animation:none}}
 
+/* ====== song map scrubber ====== */
+.wavewrap{position:relative;height:38px}
+#wave{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wavewrap input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+.wavewrap input[type=range]::-webkit-slider-runnable-track{background:transparent;height:100%}
+.wavewrap input[type=range]::-moz-range-track{background:transparent;height:100%}
+.wavewrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:4px;height:34px;margin-top:0;border-radius:3px;background:var(--paper);box-shadow:0 0 0 3px #0006,0 0 12px color-mix(in srgb,var(--wipe) 70%,transparent)}
+.wavewrap input[type=range]::-moz-range-thumb{width:4px;height:34px;border:0;border-radius:3px;background:var(--paper);box-shadow:0 0 0 3px #0006}
+.wavewrap input[type=range]:active::-webkit-slider-thumb{width:6px}
+/* interlude equaliser */
+.ilEq{display:flex;gap:5px;align-items:flex-end;height:30px;margin:-2px 0 2px}
+.ilEq i{display:block;width:6px;height:30px;border-radius:3px;background:linear-gradient(var(--wipe),color-mix(in srgb,var(--wipe) 40%,transparent));transform-origin:bottom;transform:scaleY(.2);transition:transform .09s linear}
+/* song numbers: quiet chip like a videoke book */
+.row .sub .code{color:var(--mut);font-variant-numeric:tabular-nums;font-weight:600}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -722,6 +737,7 @@ button:active{transform:scale(.96)}
   <div id="lyr"></div>
   <div id="interlude" aria-live="polite">
     <div class="ilKind" id="ilKind">Interlude</div>
+    <div class="ilEq" id="ilEq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="ilRing"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ilTrack"/><circle cx="60" cy="60" r="52" class="ilFill" id="ilFill"/></svg><b id="ilTime">0:00</b></div>
     <div class="ilSub" id="ilSub"></div>
     <div class="ilNext" id="ilNext"></div>
@@ -734,7 +750,8 @@ button:active{transform:scale(.96)}
   <div id="loading"><div class="ldbox"><div id="ldCover"></div><div id="loadMsg">Getting the song…</div><div class="ldbar"><i id="ldBar"></i></div></div></div>
   <div class="dock">
     <div class="prog">
-      <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Song position">
+      <div class="wavewrap"><canvas id="wave" aria-hidden="true"></canvas>
+      <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="Song position"></div>
       <div class="times"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
     </div>
     <div class="ctrls">
@@ -930,7 +947,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1216';
+const APP_VERSION = 'v26.12.13-1230';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1339,7 +1356,7 @@ function renderList(v, title, list, kind, pl){
 function songRows(list, showPl){
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}">
     <button class="main" data-i="${i}">${songCover(s, 'sm')}<div class="t"><div class="name">${esc(titleOf(s))}</div>
-      <div class="sub"><span class="code">${songCode(s)}</span>${artistOf(s) ? ` · <span class="artist">${esc(artistOf(s))}</span>` : ''}${showPl && s.pl ? ' · ' + esc(s.pl) : ''}${isCached(s) ? ' · <span class="off">offline</span>' : ''}</div></div>
+      <div class="sub"><span class="code">No. ${songCode(s)}</span>${artistOf(s) ? ` · <span class="artist">${esc(artistOf(s))}</span>` : ''}${showPl && s.pl ? ' · ' + esc(s.pl) : ''}${isCached(s) ? ' · <span class="off">offline</span>' : ''}</div></div>
       ${favs.has(s.id) ? icon('heartf', 'fav') : ''}<span class="badge${hasAI(s) ? ' ai' : ''}">${hasAI(s) ? 'AI' : 'Basic'}</span></button>
     <button class="add" data-q="${i}" title="Reserve" aria-label="Reserve ${esc(titleOf(s))}">${icon('plus')}</button></div>`).join('');
 }
@@ -1569,6 +1586,7 @@ async function loadSong(song){
     showSongInfo(song); updatePads(); updateLane();
     setLoading(null);
     loadLyrics(song);
+    setTimeout(buildWave, 0);
     eng.playing = true; updatePlay(); render();
     if (eng.mode === 'basic' && a.channels < 2) toast('This song is mono, so the basic vocal remover won\'t work well');
   } catch (e) {
@@ -2159,6 +2177,7 @@ function setLyrics(text, source){
   drawLyrics();
   $('#lyrSrc').textContent = source ? 'Source: ' + source : '';
   autoSync();
+  buildWave();
 }
 // Lines that come back again and again are the chorus: they get a small "Chorus" mark where the chorus starts
 function markChorus(){
@@ -2279,6 +2298,13 @@ function updateLyrics(t){
 }
 // Videoke-style card for the music-only parts: intro, interludes and the ending, with a timer to the next line
 const il = { kind: '', shown: false, sec: -1 };
+function eqTick(t){
+  if (!menv) return; const bars = $('#ilEq').children;
+  for (let b = 0; b < bars.length; b++) {
+    const k = Math.floor((t - b * 0.045) / EF), e = Math.min(1, (menv[k] || 0) / mnorm), wob = 0.55 + 0.45 * Math.abs(Math.sin(t * (3 + b * 0.7) + b));
+    bars[b].style.transform = `scaleY(${(0.15 + 0.85 * e * wob).toFixed(3)})`;
+  }
+}
 function updateInterlude(t, i, j, end){
   const L = lyr.lines, el = $('#interlude');
   let kind = '', from = 0, to = 0;
@@ -2423,6 +2449,40 @@ function updateUpNext(){ $('#miniNext').hidden = !reserve.length; $('#upNext').t
 let seeking = false, lvl = 0;
 const lvlBuf = new Float32Array(1024);
 let glow = 0;
+// Song map: the progress bar shows the music's shape, with the parts where you sing marked in gold
+const wv = { bars: null, sung: null, n: 0, last: -1, w: 0 };
+function buildWave(){
+  const cv = $('#wave'); if (!cv || !menv || !eng.dur) { wv.bars = null; return; }
+  const w = cv.clientWidth || 300, n = Math.max(40, Math.min(140, Math.floor(w / 4)));
+  const per = menv.length / n, bars = new Float32Array(n), sung = new Uint8Array(n);
+  for (let b = 0; b < n; b++) { let s = 0, c = 0; for (let k = Math.floor(b * per); k < Math.floor((b + 1) * per); k++) { s += menv[k] || 0; c++; } bars[b] = c ? s / c / mnorm : 0; }
+  if (lyr.synced) for (let li = 0; li < lyr.lines.length; li++) {
+    const l = lyr.lines[li]; if (!l.text) continue;
+    const tm = lineTiming(li), a = Math.floor((tm.s + lyrOffset) / eng.dur * n), e = Math.ceil((tm.e + lyrOffset) / eng.dur * n);
+    for (let b = Math.max(0, a); b < Math.min(n, e); b++) sung[b] = 1;
+  }
+  wv.bars = bars; wv.sung = sung; wv.n = n; wv.last = -1; wv.w = w;
+}
+function drawWave(t){
+  const cv = $('#wave'); if (!cv || !wv.bars) return;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  if (w !== wv.w) buildWave();
+  const pos = Math.round((t / (eng.dur || 1)) * wv.n * 4);       // quarter-bar steps
+  if (pos === wv.last) return; wv.last = pos;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const st = getComputedStyle($('#stage')), gold = st.getPropertyValue('--wipe').trim() || '#ffc93c';
+  const bw = w / wv.n, played = t / (eng.dur || 1) * w;
+  for (let b = 0; b < wv.n; b++) {
+    const x = b * bw, v = Math.min(1, wv.bars[b]), bh = Math.max(2, (0.18 + 0.82 * Math.sqrt(v)) * (h - 6));
+    g.fillStyle = x + bw / 2 <= played ? gold : (wv.sung[b] ? 'rgba(246,241,227,.42)' : 'rgba(246,241,227,.16)');
+    const r = Math.min(1.5, bw / 3); g.beginPath();
+    if (g.roundRect) g.roundRect(x + bw * 0.18, (h - 4 - bh) / 2, bw * 0.64, bh, r); else g.rect(x + bw * 0.18, (h - 4 - bh) / 2, bw * 0.64, bh);
+    g.fill();
+    if (wv.sung[b]) { g.fillStyle = x + bw / 2 <= played ? gold : 'rgba(255,201,60,.55)'; g.fillRect(x, h - 2, bw + 0.5, 2); }
+  }
+}
 function musicGlow(t){
   if (!menv) return;
   const k = Math.floor(t / EF), e = Math.min(1.2, (menv[k] || 0) / mnorm);
@@ -2485,7 +2545,7 @@ function tick(){
     }
     if (!onStage && tickN % 6 === 0) UI.mini.style.setProperty('--mp', eng.dur ? (t / eng.dur * 100).toFixed(2) + '%' : '0%');
     updateLyrics(t);
-    if (onStage) { drawLane(); micLevel(); if (eng.playing) musicGlow(t); }
+    if (onStage) { drawLane(); micLevel(); if (eng.playing) musicGlow(t); drawWave(seeking ? +UI.seek.value : t); if (il.shown) eqTick(t); }
   }
   requestAnimationFrame(tick);
 }
@@ -2625,7 +2685,8 @@ $('#lyrBtn').onclick = () => {
   moreMenu(false);
   if (!current) return;
   $('#lyrQ').value = (artistOf(current) ? artistOf(current) + ' ' : '') + titleOf(current).replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim();
-  $('#lyrText').value = lyr.text || ''; $('#lyrRes').innerHTML = '';
+  const clean = (lyr.text || '').replace(/<\d+:\d+(?:\.\d+)?>/g, '').replace(/[ \t]+/g, ' ').replace(/^\[(re|fa|cm):[^\]]*\]\n?/gm, '');
+  $('#lyrText').value = clean; $('#lyrText').dataset.clean = clean; $('#lyrRes').innerHTML = '';
   updatePads(); $('#lyrSheet').classList.add('show');
 };
 $('#lyrClose').onclick = () => $('#lyrSheet').classList.remove('show');
@@ -2678,7 +2739,7 @@ async function saveLyrics(text, source){
   try { await apiPost({ action: 'saveLyrics', name: current.name, text }); toast('Lyrics saved'); }
   catch (e) { toast('Saved on this device only (' + e.message + ')'); }
 }
-$('#lyrSave').onclick = () => saveLyrics($('#lyrText').value, 'your Drive');
+$('#lyrSave').onclick = () => { const v = $('#lyrText').value; if (v === $('#lyrText').dataset.clean) return toast('No changes to save'); saveLyrics(v, 'your Drive'); };
 
 // ---- Fix words: correct spelling or add missing words, keeping each line's timing ----
 const tsx = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return String(m).padStart(2, '0') + ':' + (t - m * 60).toFixed(2).padStart(5, '0'); };
