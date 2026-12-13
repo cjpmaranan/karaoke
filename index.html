@@ -795,7 +795,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-0812';
+const APP_VERSION = 'v26.12.13-0823';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -893,11 +893,37 @@ const blobToB64 = blob => new Promise((res, rej) => {
   const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob);
 });
 // Downloads one Drive file through the server (with progress). cache=false for recordings.
+let driveTok = null;
+async function driveToken(){
+  if (driveTok && driveTok.exp > Date.now()) return driveTok.t;
+  const j = await api({ action: 'driveToken' });
+  if (!j.token) throw new Error('no token');
+  driveTok = { t: j.token, exp: Date.now() + 40 * 60000 };
+  return driveTok.t;
+}
+// Fast path: download straight from Google Drive (full speed, real progress). Falls back to the Apps Script server.
+async function fetchDirect(fileId, expected, onp){
+  const tok = await driveToken();
+  const r = await timedFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media', { headers: { Authorization: 'Bearer ' + tok } }, 180000);
+  if (r.status === 401) driveTok = null;
+  if (!r.ok) throw new Error('drive ' + r.status);
+  const total = +r.headers.get('content-length') || expected || 0;
+  if (r.body && r.body.getReader && total && onp) {
+    const rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onp(Math.min(0.99, got / total)); }
+    return new Blob(parts, { type: r.headers.get('content-type') || 'audio/mpeg' });
+  }
+  return await r.blob();
+}
 async function fetchFile(fileId, expected, onp, cache = true, key){
   key = key || fileId;
   const rec = await idbGet(key).catch(() => null);
   if (rec && rec.blob) { if (onp) onp(1); return rec.blob; }
   if (!online()) throw new Error('offline');
+  try {
+    const blob = await fetchDirect(fileId, expected, onp);
+    if (blob && blob.size) { if (cache) await idbPut({ id: key, blob }).catch(e => console.warn('cache failed', e)); if (onp) onp(1); return blob; }
+  } catch (e) { console.warn('direct download failed, using the server', e); }
   const r = await timedFetch(cfg.url + '?' + new URLSearchParams({ action: 'song', id: fileId, token: cfg.token }), null, 240000);
   if (!r.ok) throw new Error('server error ' + r.status);
   let text;
@@ -970,8 +996,9 @@ async function sync(quiet){
   $('#syncBtn').classList.add('spin');
   try {
     // the song list can take a while the first time after new songs are added, so wait longer and try twice
-    try { library = await api({ action: 'library' }, 150000); }
-    catch (e) { if (/wrong token/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500)); library = await api({ action: 'library' }, 150000); }
+    const q = { action: 'library', fresh: quiet ? '' : '1' };
+    try { library = await api(q, 150000); }
+    catch (e) { if (/wrong token/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500)); library = await api(q, 150000); }
     LS.set('library', library); indexLibrary(); render();
     const all = Object.values(songsById), ai = all.filter(hasAI).length;
     if (!quiet) toast(`${all.length} songs · ${ai} with AI instrumental`);
@@ -980,6 +1007,8 @@ async function sync(quiet){
     toast(have && !/wrong token/.test(e.message) ? "Couldn't refresh the song list right now, showing your saved list. Tap ⟳ to try again." : 'Sync failed: ' + e.message); if (/wrong token/.test(e.message)) { cfg.token = ''; LS.set('token', ''); openSignin('Please sign in again.'); } }
   finally { $('#syncBtn').classList.remove('spin'); }
 }
+
+$('#syncBtn').onclick = () => { if (!$('#syncBtn').classList.contains('spin')) sync(false); };
 
 // ================= views =================
 const recentSongs = () => Object.entries(cacheMeta).sort((a, b) => b[1].lastPlayed - a[1].lastPlayed).map(([id]) => songsById[id]).filter(Boolean);
@@ -1186,7 +1215,7 @@ function songTime(){
   const last = anchors[anchors.length - 1];
   const lat = ctx ? (ctx.outputLatency || ctx.baseLatency || 0) : 0;
   if (!last || !ctx || typeof last.pt !== 'number' || isNaN(last.pt) || (eng.playing && last.pt < ctx.currentTime - 1))
-    return Math.max(0, eng.t - (anchors.length ? (BS / eng.sr) * (st ? st.tempo : 1) + lat : 0));
+    return Math.max(0, eng.t - (anchors.length ? (BS / eng.sr) * (eng.tempo || 1) + lat : 0));
   const now = ctx.currentTime - lat;
   for (let i = anchors.length - 1; i >= 0; i--) {
     const a = anchors[i];
@@ -1229,8 +1258,8 @@ function ensureCtx(){
       const n = filter.extract(buf, BS);
       for (let i = 0; i < n; i++) { L[i] = buf[2*i]; R[i] = buf[2*i+1]; }
       for (let i = n; i < BS; i++) { L[i] = 0; R[i] = 0; }
-      eng.t += n / eng.sr * st.tempo;
-      if (n) { anchors.push({ pt: e.playbackTime, t0, tempo: st.tempo, n }); if (anchors.length > 12) anchors.shift(); }
+      eng.t += n / eng.sr * eng.tempo;      // the tempo you chose (st.tempo is SoundTouch's internal value and changes with the key)
+      if (n) { anchors.push({ pt: e.playbackTime, t0, tempo: eng.tempo, n }); if (anchors.length > 12) anchors.shift(); }
       if (n === 0) { eng.playing = false; setTimeout(onSongEnd, 0); }
     };
     node.connect(musicGain); node.connect(recMusic);
@@ -1295,6 +1324,7 @@ async function loadSong(song){
   stopRecording(true); closeScore();
   eng.playing = false; eng.a = eng.b = null; filter = null; venv = null; anchors.length = 0;
   current = song; resetScore(); showSongInfo(song);
+  setLyrics('', ''); $('#lyr').innerHTML = '';
   setLoading('Getting the song', 0);
   try {
     const offline = !online(), om = offlineMode(song);
@@ -1320,7 +1350,7 @@ async function loadSong(song){
     eng.a = a; eng.b = b; eng.mode = b ? mode : 'basic'; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
     buildEnvelope();
     lp1 = [0, 0]; lp2 = [0, 0]; lpA = 1 - Math.exp(-2 * Math.PI * 160 / eng.sr);
-    st = new SoundTouch(); st.tempo = songPref('tempo', 1); st.pitchSemitones = songPref('key', 0);
+    st = new SoundTouch(); eng.tempo = songPref('tempo', 1); st.tempo = eng.tempo; st.pitchSemitones = songPref('key', 0);
     filter = new SimpleFilter(source, st, () => {});
     lyrOffset = songPref('offset', 0);
     refPitch = new Float32Array(Math.ceil(a.duration / FRAME) + 2).fill(NaN);
@@ -2175,8 +2205,11 @@ $('#fwdBtn').onclick = () => seekTo(eng.t + 10);
 $('#nextBtn').onclick = playNext;
 $('#seek').addEventListener('input', () => { seeking = true; $('#tCur').textContent = fmt(+$('#seek').value); });
 $('#seek').addEventListener('change', () => { seekTo(+$('#seek').value); seeking = false; });
-function changeKey(d){ if (!st) return; const k = Math.max(-7, Math.min(7, songPref('key', 0) + d)); setSongPref('key', k); st.pitchSemitones = k; updatePads(); }
-function changeTempo(d){ if (!st) return; const t = Math.round(Math.max(0.7, Math.min(1.3, songPref('tempo', 1) + d)) * 100) / 100; setSongPref('tempo', t); st.tempo = t; updatePads(); }
+// After a key or tempo change, restart the sound engine at the exact spot you are hearing,
+// so nothing processed with the old setting is left over and the lyrics stay locked to the music.
+function restartAtNow(){ if (!filter) return; const now = songTime(); filter.sourcePosition = Math.floor(now * eng.sr); eng.t = now; anchors.length = 0; }
+function changeKey(d){ if (!st) return; const k = Math.max(-7, Math.min(7, songPref('key', 0) + d)); setSongPref('key', k); restartAtNow(); st.pitchSemitones = k; st.tempo = eng.tempo; updatePads(); }
+function changeTempo(d){ if (!st) return; const t = Math.round(Math.max(0.7, Math.min(1.3, songPref('tempo', 1) + d)) * 100) / 100; setSongPref('tempo', t); restartAtNow(); eng.tempo = t; st.tempo = t; updatePads(); }
 $('#keyDn').onclick = () => changeKey(-1); $('#keyUp').onclick = () => changeKey(1);
 $('#tmpDn').onclick = () => changeTempo(-0.05); $('#tmpUp').onclick = () => changeTempo(0.05);
 $('#guide').oninput = () => { eng.guide = +$('#guide').value / 100; LS.set('guide', eng.guide); $('#guideVal').textContent = $('#guide').value + '%'; updateSoundSum(); };
