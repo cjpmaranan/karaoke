@@ -565,6 +565,34 @@ button:active{transform:scale(.96)}
   background:radial-gradient(closest-side,#fff8,#ffc93c44 60%,transparent);pointer-events:none;mix-blend-mode:screen}
 @media (prefers-reduced-motion:reduce){.ln.on .w.lit,.ln.on .w.lit.hold{animation:none}}
 
+/* ====== lyrics motion v10: the column glides with a soft cascade (no browser scrolling) ====== */
+#lyr:not(.plain){overflow:hidden;--y:0px}
+#lyr:not(.plain) .ln{--s:.82;transform:translate3d(0,var(--y),0) scale(var(--s));
+  transition:transform .75s cubic-bezier(.22,.9,.24,1),opacity .55s ease,filter .55s ease;transition-delay:0s}
+#lyr:not(.plain) .ln.next{--s:.88}
+#lyr:not(.plain) .ln.past{--s:.8}
+#lyr:not(.plain) .ln.on{--s:1}
+#lyr:not(.plain) .ln.far{opacity:.14;filter:blur(1.2px)}
+#lyr.jump .ln{transition:none!important}
+#lyr .ln.on{animation:lnin .6s cubic-bezier(.22,.9,.24,1)}
+@keyframes lnin{from{opacity:.55}}
+@media (prefers-reduced-motion:reduce){#lyr:not(.plain) .ln{transition:opacity .3s}#lyr .ln.on{animation:none}}
+/* fix words */
+.fixrow{display:flex;gap:8px;align-items:center;margin:8px 0}
+.fixrow .inp{flex:1;margin:0}
+.fixplay{width:40px;height:40px;border-radius:50%;background:#ffffff14;flex:none;font-size:13px}
+/* app-wide motion: lists arrive in a soft stagger, sheets spring open */
+#view.fade .row,#view.fade .card{animation:rowin .42s cubic-bezier(.22,.9,.24,1) both}
+#view.fade .row:nth-child(2),#view.fade .card:nth-child(2){animation-delay:.03s}
+#view.fade .row:nth-child(3),#view.fade .card:nth-child(3){animation-delay:.06s}
+#view.fade .row:nth-child(4),#view.fade .card:nth-child(4){animation-delay:.09s}
+#view.fade .row:nth-child(5),#view.fade .card:nth-child(5){animation-delay:.12s}
+#view.fade .row:nth-child(n+6),#view.fade .card:nth-child(n+6){animation-delay:.15s}
+@keyframes rowin{from{opacity:0;transform:translateY(10px)}}
+.sheet{transition:transform .5s cubic-bezier(.22,1,.3,1),visibility 0s linear .5s}
+.sheet.show{transition:transform .5s cubic-bezier(.22,1,.3,1),visibility 0s}
+@media (prefers-reduced-motion:reduce){#view.fade .row,#view.fade .card{animation:none}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -719,6 +747,7 @@ button:active{transform:scale(.96)}
   <label class="f">Timing (if lyrics are early or late)</label>
   <div class="stepper"><button id="offDn">−0.5s</button><b id="offVal">0.0s</b><button id="offUp">+0.5s</button></div>
   <div class="actions"><button class="pill alt" id="tapSyncBtn">Sync by tapping along</button></div>
+  <div class="actions"><button class="pill alt" id="fixBtn">Fix spelling or missing words</button></div>
   <label class="f">Lyrics size</label>
   <div class="stepper"><button id="lsDn">A−</button><b id="lsVal">100%</b><button id="lsUp">A+</button></div>
   <label class="f">Search for other lyrics</label>
@@ -770,6 +799,15 @@ button:active{transform:scale(.96)}
   <div class="actions"><button class="pill alt" id="clearCache">Clear saved songs</button></div>
   <div class="note">App version: <b id="appVer"></b></div>
   <div class="note"><b>AI</b> songs use the clean instrumental from the Colab notebook. <b>Basic</b> songs remove the voice on this device, so some singing may remain. Scores, the pitch guide and duet need AI songs.</div>
+</div>
+
+<!-- Fix words -->
+<div class="sheet pad" id="fixSheet">
+  <button class="sheetx" id="fixClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 style="margin:0">Fix the lyrics</h2>
+  <div class="sub wrap">Correct any word, or add missing words. The timing of each line is kept. Tap ▶ to hear a line.</div>
+  <div id="fixList"></div>
+  <div class="actions"><button class="pill" id="fixSave">Save corrections</button></div>
 </div>
 
 <!-- Speaker delay check -->
@@ -833,7 +871,7 @@ button:active{transform:scale(.96)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.13-1014';
+const APP_VERSION = 'v26.12.13-1109';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2079,6 +2117,7 @@ async function loadLyrics(song){
         const t = await gdText(mine || song.lyr);
         if (current !== song) return;
         const src = mine ? 'your Drive' : /\[re:lrclib\]/.test(t) ? 'LRCLIB, timed word by word to the singer' : "AI, from the singer's voice";
+        if (cached && cached.source === 'your Drive' && !mine) return;        // your own corrections win
         if (!cached || cached.text !== t) { LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); }
         return;
       } catch (e) { console.warn('direct lyrics failed', e); }
@@ -2106,11 +2145,18 @@ function updateLyrics(t){
   if (i !== lastLine) {
     const els = box.children;
     for (let k = 0; k < els.length; k++) {
-      els[k].classList.toggle('on', k === i); els[k].classList.toggle('past', k < i); els[k].classList.toggle('next', k === i + 1);
+      const d = k - Math.max(0, i), e = els[k];
+      e.classList.toggle('on', k === i); e.classList.toggle('past', k < i); e.classList.toggle('next', k === i + 1);
+      e.classList.toggle('far', Math.abs(d) >= 3);
+      e.style.transitionDelay = d > 0 ? Math.min(d, 6) * 0.045 + 's' : '0s';     // lines below follow one after another
       if (k !== i && L[k] && L[k].ws) for (const w of L[k].ws) if (w.st !== (k < i ? 2 : 0)) { w.st = k < i ? 2 : 0; w.el.className = 'w' + (k < i ? ' done' : ''); w.el.style.removeProperty('--p'); }
     }
     const el = els[Math.max(0, i)];
-    if (el && $('#stage').classList.contains('show')) box.scrollTo({ top: el.offsetTop - box.clientHeight * 0.42 + el.clientHeight / 2, behavior: lastLine === -2 ? 'auto' : 'smooth' });
+    if (el && $('#stage').classList.contains('show')) {
+      const y = box.clientHeight * 0.42 - (el.offsetTop + el.offsetHeight / 2);
+      box.classList.toggle('jump', lastLine === -2);
+      box.style.setProperty('--y', y.toFixed(1) + 'px');
+    }
     lastLine = i;
   }
   // word-by-word fill (moves while the singer is singing, waits during their breaths)
@@ -2295,6 +2341,7 @@ let wakeLock = null;
 async function keepAwake(on){
   try { if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {}
 }
+addEventListener('resize', () => { lastLine = -2; });
 function openStage(){ $('#stage').classList.add('show'); lastLine = -2; keepAwake(true); updateUpNext(); }
 function closeStage(){ soundPanel(false); moreMenu(false); exitTv(); $('#stage').classList.remove('show'); keepAwake(false); }
 
@@ -2478,6 +2525,35 @@ async function saveLyrics(text, source){
   catch (e) { toast('Saved on this device only (' + e.message + ')'); }
 }
 $('#lyrSave').onclick = () => saveLyrics($('#lyrText').value, 'your Drive');
+
+// ---- Fix words: correct spelling or add missing words, keeping each line's timing ----
+const tsx = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return String(m).padStart(2, '0') + ':' + (t - m * 60).toFixed(2).padStart(5, '0'); };
+function lineToLrc(l, words){
+  if (!words.length) return `[${tsx(l.t)}]`;
+  const tm = l.wt || null, s = tm ? tm[0].s : l.t, e = tm ? tm[tm.length - 1].e : (l.end || l.t + Math.max(1.5, words.length * 0.35));
+  let starts;
+  if (tm && tm.length === words.length) starts = tm.map(x => x.s);              // same words: keep the exact times
+  else {                                                                       // words changed: share the line's time by word length
+    const tot = words.reduce((a, w) => a + w.length + 1, 0); let acc = 0;
+    starts = words.map(w => { const v = s + (e - s) * acc / tot; acc += w.length + 1; return v; });
+  }
+  return `[${tsx(Math.max(0, starts[0] - 0.1))}]` + words.map((w, k) => `<${tsx(starts[k])}>${w}`).join(' ') + ` <${tsx(e)}>`;
+}
+$('#fixBtn').onclick = () => {
+  if (!lyr.synced || !lyr.lines.length) return toast('Add synced lyrics first');
+  $('#fixList').innerHTML = lyr.lines.map((l, i) => l.text
+    ? `<div class="fixrow"><button class="fixplay" data-i="${i}" aria-label="Play this line">▶</button><input class="inp" data-i="${i}" value="${esc(l.text)}" autocapitalize="off" spellcheck="true"></div>` : '').join('');
+  $('#fixList').querySelectorAll('.fixplay').forEach(b => b.onclick = () => { const l = lyr.lines[+b.dataset.i]; seekTo(Math.max(0, (l.wt ? l.wt[0].s : l.t) + lyrOffset - 0.4)); if (!eng.playing) togglePlay(); });
+  $('#fixSheet').classList.add('show');
+};
+$('#fixClose').onclick = () => $('#fixSheet').classList.remove('show');
+$('#fixSave').onclick = async () => {
+  const edits = {}; $('#fixList').querySelectorAll('input').forEach(inp => edits[inp.dataset.i] = inp.value.replace(/\s+/g, ' ').trim());
+  const out = ['[re:edited]'];
+  lyr.lines.forEach((l, i) => { const txt = i in edits ? edits[i] : l.text; out.push(txt ? lineToLrc(l, txt.split(' ')) : `[${tsx(l.t)}]`); });
+  $('#fixSheet').classList.remove('show');
+  await saveLyrics(out.join('\n') + '\n', 'your Drive');
+};
 
 // sign in (username + password)
 function openSignin(note){
