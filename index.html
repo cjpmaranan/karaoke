@@ -1649,6 +1649,37 @@ html,body{overflow-x:hidden}
 .ln .w{display:inline-block}
 .row.swiping .main{background:#0b1027f2}
 
+/* fine timing stepper */
+.stepper.fine{display:flex;gap:6px;align-items:center}
+.stepper.fine button{min-width:0;flex:1;padding:0 6px;font-size:14px}
+.stepper.fine b{min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+/* Timing studio */
+#studio{padding-bottom:calc(env(safe-area-inset-bottom) + 90px)}
+.stutools{position:sticky;top:-1px;z-index:2;display:flex;align-items:center;gap:10px;margin:14px -4px 6px;padding:10px 4px;background:linear-gradient(180deg,#0b1030 80%,#0b103000)}
+.stutools .pill{flex:none;height:44px;padding:0 16px;gap:8px}
+.stutools .pill .i{width:18px;height:18px}
+#stuTime{flex:1;text-align:center;font-family:var(--disp);font-size:20px;font-variant-numeric:tabular-nums}
+.sturow{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 4px;border-radius:14px;transition:background .2s}
+.sturow.on{background:#ffffff12;box-shadow:inset 3px 0 0 var(--wipe)}
+.stuline{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:6px 8px}
+.stt{font-size:12.5px;font-weight:700;color:var(--wipe);font-variant-numeric:tabular-nums}
+.stx{font-size:15.5px;font-weight:600;line-height:1.3;color:var(--paper);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sturow:not(.on) .stx{color:#ffffffb3}
+.stub{display:flex;gap:6px;flex:none}
+.stub button{width:40px;height:40px;border-radius:12px;background:#ffffff12;font-size:20px;font-weight:700;color:var(--paper)}
+.stub button.now{width:auto;padding:0 12px;font-size:14px;background:#ffc93c26;color:#ffd76a}
+.stub button:active{transform:scale(.94)}
+.stuact{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 6px);display:flex;gap:10px;padding-top:12px;background:linear-gradient(180deg,#0b103000,#0b1030 35%)}
+.stuact .pill{flex:1}
+#studio{background:#070b1f}
+.stutools{background:linear-gradient(180deg,#070b1f 82%,#070b1f00)}
+.stuact{background:linear-gradient(180deg,#070b1f00,#070b1f 35%)}
+.stutools .pill,.stuact .pill{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;white-space:nowrap}
+@media (min-width:900px){#studio .sturow{padding-right:10px}}
+#studio.sheet{background:#070b1f!important}
+.stutools .pill{padding:0 14px}
+#stuTime{min-width:0;font-size:18px}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1858,7 +1889,8 @@ html,body{overflow-x:hidden}
   <h2 style="margin:0">Lyrics</h2>
   <div class="sub" id="lyrSrc"></div>
   <label class="f">Timing (if lyrics are early or late)</label>
-  <div class="stepper"><button id="offDn">−0.5s</button><b id="offVal">0.0s</b><button id="offUp">+0.5s</button></div>
+  <div class="stepper fine"><button id="offDn">−0.5</button><button id="offDn2">−0.05</button><b id="offVal">0.00s</b><button id="offUp2">+0.05</button><button id="offUp">+0.5</button></div>
+  <div class="actions"><button class="pill" id="studioBtn">Timing studio · fix line by line</button></div>
   <div class="actions"><button class="pill alt" id="tapSyncBtn">Sync by tapping along</button></div>
   <div class="actions"><button class="pill alt" id="fixBtn">Fix spelling or missing words</button></div>
   <label class="f">Search for other lyrics</label>
@@ -1934,6 +1966,20 @@ html,body{overflow-x:hidden}
     <div class="note">Songs ready from the Colab notebook have clean music, a vocals track and lyrics timed to every word. Songs not ready yet still play, with the voice lowered on this phone.</div>
     <div class="note">My Karaoke <b id="appVer"></b></div>
   </div>
+</div>
+
+<!-- Timing studio: every line's start, nudged or set while you listen, or matched to the singer automatically -->
+<div class="sheet pad" id="studio">
+  <button class="sheetx" id="stuClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <h2 style="margin:0">Timing studio</h2>
+  <div class="sub wrap">Play the song. If a line comes early or late, nudge it or tap <b>Now</b> the moment the singer starts it. You hear the change right away.</div>
+  <div class="stutools">
+    <button class="pill alt" id="stuPlay"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span></button>
+    <b id="stuTime">0:00.00</b>
+    <button class="pill alt" id="stuAuto"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg><span>Auto-match</span></button>
+  </div>
+  <div id="stuList"></div>
+  <div class="actions stuact"><button class="pill alt" id="stuUndo">Undo all</button><button class="pill" id="stuSave">Save to Drive</button></div>
 </div>
 
 <!-- Fix words -->
@@ -2027,7 +2073,7 @@ html,body{overflow-x:hidden}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1626';
+const APP_VERSION = 'v26.12.14-1638';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4103,7 +4149,7 @@ function updatePads(){
   const k = songPref('key', 0), tp = songPref('tempo', 1), off = songPref('offset', 0);
   $('#keyVal').textContent = (k > 0 ? '+' : '') + k;
   $('#tmpVal').textContent = Math.round(tp * 100) + '%';
-  $('#offVal').textContent = (off > 0 ? '+' : '') + off.toFixed(1) + 's';
+  $('#offVal').textContent = (off > 0 ? '+' : '') + off.toFixed(2) + 's';
   $('#guide').value = Math.round(eng.guide * 100); $('#guideVal').textContent = Math.round(eng.guide * 100) + '%';
   $('#laneTog').checked = cfg.lane; $('#duetTog').checked = cfg.duet;
   const m = mixNow();
@@ -4411,9 +4457,10 @@ $('#lyrBtn').onclick = () => {
   updatePads(); $('#lyrSheet').classList.add('show');
 };
 $('#lyrClose').onclick = () => $('#lyrSheet').classList.remove('show');
-function setOffset(o, manual){ o = Math.round(o * 10) / 10; setSongPref('offset', o); if (manual) setSongPref('offsetSet', true); lyrOffset = o; lyr.lines.forEach(l => { delete l.end; delete l.vf; delete l.tm; }); lastLine = -2; updatePads(); }
+function setOffset(o, manual){ o = Math.round(o * 100) / 100; setSongPref('offset', o); if (manual) setSongPref('offsetSet', true); lyrOffset = o; lyr.lines.forEach(l => { delete l.end; delete l.vf; delete l.tm; }); lastLine = -2; updatePads(); }
 function changeOffset(d){ setOffset(songPref('offset', 0) + d, true); }
 $('#offDn').onclick = () => changeOffset(-0.5); $('#offUp').onclick = () => changeOffset(0.5);
+$('#offDn2').onclick = () => changeOffset(-0.05); $('#offUp2').onclick = () => changeOffset(0.05);
 // Tap along: tap "Now" when the singer starts the shown line
 let tsIdx = -1;
 function tsPick(from){
@@ -5020,6 +5067,75 @@ function tvInfo(){
   };
   setTimeout(offer, 1500);
 }
+
+// ================= Timing studio =================
+const stu = { orig: null, dirty: false, raf: 0, cur: -1 };
+const stx = t => { t = Math.max(0, t); const m = Math.floor(t / 60); return m + ':' + (t - m * 60).toFixed(2).padStart(5, '0'); };
+function shiftLine(i, d){
+  const L = lyr.lines, l = L[i]; if (!l) return;
+  const prev = L.slice(0, i).reverse().find(x => x.text), next = L.slice(i + 1).find(x => x.text);
+  const lo = prev ? prev.t + 0.05 : 0, hi = next ? next.t - 0.05 : (eng.dur || 1e9);
+  const nt = Math.max(lo, Math.min(hi, l.t + d)); d = nt - l.t; if (!d) return;
+  l.t = nt; if (l.wt) for (const w of l.wt) { w.s += d; w.e += d; }
+  delete l.tm; delete l.end; delete l.vf; stu.dirty = true; lastLine = -2;
+  const row = $(`#stuList [data-i="${i}"] .stt`); if (row) row.textContent = stx(l.t);
+}
+// the singer's real start for a line: the strongest voice onset within ±0.8 s, closest wins on a tie
+function snapLine(i){
+  const l = lyr.lines[i]; if (!vons || !l || !l.text) return false;
+  const k = Math.round((l.t + lyrOffset) / EF), R = Math.round(0.8 / EF);
+  let best = null, bv = 0;
+  for (let d = -R; d <= R; d++) { const v = (vons[k + d] || 0) * (1 - Math.abs(d) / (R * 2.2)); if (v > bv) { bv = v; best = d; } }
+  if (best === null || bv <= 0) return false;
+  const d = best * EF; if (Math.abs(d) < 0.03) return false;
+  shiftLine(i, d); return true;
+}
+function openStudio(){
+  if (!lyr.synced || !lyr.lines.length) return toast('This song needs timed lyrics first');
+  if (!stu.orig || stu.song !== current) { stu.orig = lyr.lines.map(l => ({ t: l.t, wt: l.wt ? l.wt.map(w => ({ s: w.s, e: w.e })) : null })); stu.song = current; stu.dirty = false; }
+  $('#stuList').innerHTML = lyr.lines.map((l, i) => l.text ? `<div class="sturow" data-i="${i}">
+      <button class="stuline"><span class="stt">${stx(l.t)}</span><span class="stx">${esc(l.text)}</span></button>
+      <div class="stub"><button data-d="-0.05" aria-label="Earlier">−</button><button data-d="0.05" aria-label="Later">+</button><button class="now" aria-label="Starts now">Now</button></div></div>` : '').join('');
+  $('#stuAuto').disabled = !vons;
+  $('#studio').classList.add('show');
+  cancelAnimationFrame(stu.raf); const loop = () => { stuTick(); stu.raf = requestAnimationFrame(loop); }; loop();
+}
+function stuTick(){
+  if (!$('#studio').classList.contains('show')) return;
+  const t = songTime(); $('#stuTime').textContent = stx(t);
+  $('#stuPlay use').setAttribute('href', eng.playing ? '#i-pause' : '#i-play'); $('#stuPlay span').textContent = eng.playing ? 'Pause' : 'Play';
+  const tl = t - lyrOffset; let i = -1; lyr.lines.forEach((l, k) => { if (l.text && l.t <= tl + 0.02) i = k; });
+  if (i !== stu.cur) {
+    stu.cur = i; document.querySelectorAll('#stuList .sturow.on').forEach(r => r.classList.remove('on'));
+    const r = $(`#stuList [data-i="${i}"]`); if (r) { r.classList.add('on'); const box = $('#studio'), y = r.offsetTop - box.clientHeight * 0.4; box.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+  }
+}
+$('#studioBtn').onclick = () => { $('#lyrSheet').classList.remove('show'); openStudio(); };
+$('#stuClose').onclick = () => { $('#studio').classList.remove('show'); cancelAnimationFrame(stu.raf); if (stu.dirty) toast('Timing changed for now. Tap Save in the Timing studio to keep it.'); };
+$('#stuPlay').onclick = () => { ensureCtx(); togglePlay(); };
+$('#stuList').addEventListener('click', e => {
+  const row = e.target.closest('.sturow'); if (!row) return; const i = +row.dataset.i, l = lyr.lines[i];
+  const b = e.target.closest('button');
+  if (b && b.dataset.d) { shiftLine(i, +b.dataset.d); return; }
+  if (b && b.classList.contains('now')) { if (!eng.dur) return; shiftLine(i, songTime() - lyrOffset - l.t); toast('Line set to the singer'); return; }
+  if (b && b.classList.contains('stuline')) { seekTo(Math.max(0, l.t + lyrOffset - 1.2)); if (!eng.playing) togglePlay(); }
+});
+$('#stuAuto').onclick = () => {
+  if (!vons) return toast('Matching needs the singer\'s track (songs ready with clean music)');
+  let n = 0; lyr.lines.forEach((l, i) => { if (l.text && snapLine(i)) n++; });
+  toast(n ? `${n} line${n === 1 ? '' : 's'} matched to the singer` : 'Every line already matches the singer');
+};
+$('#stuUndo').onclick = () => {
+  if (!stu.orig) return;
+  lyr.lines.forEach((l, i) => { const o = stu.orig[i]; if (!o) return; l.t = o.t; l.wt = o.wt ? o.wt.map(w => ({ s: w.s, e: w.e })) : null; delete l.tm; delete l.end; delete l.vf; });
+  stu.dirty = false; lastLine = -2; openStudio(); toast('Back to the saved timing');
+};
+$('#stuSave').onclick = async () => {
+  const out = ['[re:manual]', '[lx:5]'];
+  lyr.lines.forEach(l => out.push(l.text ? lineToLrc(l, l.text.split(' ')) : `[${tsx(l.t)}]`));
+  await saveLyrics(out.join('\n') + '\n', 'your Drive (timed by you)');
+  stu.orig = null; stu.dirty = false; $('#studio').classList.remove('show'); cancelAnimationFrame(stu.raf);
+};
 </script>
 </body>
 </html>
