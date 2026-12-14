@@ -2042,6 +2042,7 @@ html:not(.onstage) #sky{visibility:visible}
       <div class="seg mini" id="setTap"><button data-v="sing">Karaoke</button><button data-v="listen">Listen</button></div></div>
     <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-full"/></svg></span><span><b>Keep the screen on</b><small>While a song is open</small></span><input type="checkbox" id="setWake"></label>
     <label class="setrow tog"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Moving background</b><small>Cover colours and slow stars</small></span><input type="checkbox" id="setMotion"></label>
+    <label class="setrow tog"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-phones"/></svg></span><span><b>Smooth transitions</b><small>In Listen, each song blends into the next</small></span><input type="checkbox" id="setXf"></label>
   </div>
 
   <h3 class="sh">Karaoke</h3>
@@ -2186,7 +2187,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2125';
+const APP_VERSION = 'v26.12.14-2201';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2211,7 +2212,7 @@ const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQX
 const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
               lane: LS.get('lane', true), outDelay: LS.get('outDelay', 0), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1),
               style: LS.get('style', 'natural'), tapMode: LS.get('tapMode', 'sing'), motion: LS.get('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches),
-              dots: LS.get('dots', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
+              dots: LS.get('dots', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
 let favs = new Set(LS.get('favs', []));
@@ -2879,7 +2880,7 @@ async function shareBlob(blob, name){
 
 // ================= audio engine =================
 const BS = 4096;
-let ctx, master, recVoice, recMusic, node, filter, st, micAnalyser, comp, musicGain, bus;
+let ctx, master, recVoice, recMusic, node, filter, st, micAnalyser, comp, musicGain, bus, songIn;
 // Sound styles: change the mood of the song (on top of key and tempo)
 const eq = {};
 // Five gentle sound styles. Each one is clearly different, and none of them pushes the sound into distortion.
@@ -2964,9 +2965,10 @@ function ensureCtx(){
     bus.connect(eq.low); eq.low.connect(eq.mid); eq.mid.connect(eq.pres); eq.pres.connect(eq.high); eq.high.connect(eq.out);
     eq.out.connect(eq.room); eq.room.connect(eq.wet);
     for (const o of [eq.out, eq.wet]) { o.connect(musicGain); o.connect(recMusic); }
-    node.connect(bus);
+    songIn = ctx.createGain(); songIn.connect(bus);            // the song itself (it fades in here after a smooth transition)
+    node.connect(songIn);
     nat.ig = ctx.createGain(); nat.vg = ctx.createGain(); nat.vg.gain.value = 0; nat.og = ctx.createGain(); nat.og.gain.value = 0;
-    for (const g of [nat.ig, nat.vg, nat.og]) g.connect(bus);
+    for (const g of [nat.ig, nat.vg, nat.og]) g.connect(songIn);
     applyStyle(cfg.style, true);
   }
   if (ctx.state !== 'running') ctx.resume();
@@ -3115,6 +3117,67 @@ async function attachVocals(song, tok, vocP, fileId){
   updatePads(); updateLane();
 }
 function dropOrig(){ if (nat.org) { try { nat.org.stop(); nat.org.disconnect(); } catch (e) {} nat.org = null; } eng.o = null; eng.oId = null; }
+// ===== Smooth transitions =====
+// The last seconds of the song you hear are copied into a small separate sound that fades out by itself,
+// while the next song loads and fades in. Only one song is ever fully in memory (the copy is ~2 MB).
+// It copies exactly what you hear (Original, Instrumental or Vocals, at the same loudness).
+const xf = { src: null, g: null, end: 0, fired: null, songId: null, endAt: 0 };
+const XF_SECS = 6;
+function killTail(fast){
+  if (!xf.src || !ctx) return;
+  const t = ctx.currentTime, g = xf.g.gain, d = fast ? 0.08 : 0.3;
+  try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + d); xf.src.stop(t + d + 0.02); } catch (e) {}
+  xf.src = null;
+}
+function startTail(len){
+  if (!ctx || !nat.on || !eng.a || !eng.a.L) return 0;
+  killTail(true);
+  const when = ctx.currentTime + 0.05, pos = nat.p0 + (when - nat.t0), sr = eng.a.sampleRate || eng.sr;
+  len = Math.min(len, eng.dur - pos); if (len < 0.05) return 0;
+  const n = Math.floor(len * sr), p0 = Math.floor(pos * sr), out = ctx.createBuffer(2, n, sr), L = out.getChannelData(0), R = out.getChannelData(1);
+  const gi = Math.max(0, nat.gi), gv = Math.max(0, nat.gv), go = Math.max(0, nat.go), A = eng.a, B = eng.b, O = nat.org && eng.o ? eng.o : null;
+  if (gi && A) { const m = Math.min(n, A.length - p0); for (let i = 0; i < m; i++) { L[i] += gi * A.L[p0 + i]; R[i] += gi * A.R[p0 + i]; } }
+  if (gv && B && B.L) { const m = Math.min(n, B.length - p0); for (let i = 0; i < m; i++) { const v = gv * B.L[p0 + i]; L[i] += v; R[i] += v; } }
+  if (go && O) { const oL = O.getChannelData(0), oR = O.numberOfChannels > 1 ? O.getChannelData(1) : oL, m = Math.min(n, O.length - p0); for (let i = 0; i < m; i++) { L[i] += go * oL[p0 + i]; R[i] += go * oR[p0 + i]; } }
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = out; src.connect(g); g.connect(bus);
+  const c = new Float32Array(64); for (let k = 0; k < 64; k++) c[k] = Math.cos(k / 63 * Math.PI / 2);   // equal-power fade: no dip in the middle
+  try { g.gain.setValueCurveAtTime(c, when, len); } catch (e) { g.gain.setValueAtTime(1, when); g.gain.linearRampToValueAtTime(0, when + len); }
+  src.start(when); xf.src = src; xf.g = g; xf.end = when + len;
+  src.onended = () => { if (xf.src === src) xf.src = null; try { src.disconnect(); g.disconnect(); } catch (e) {} };
+  // the song itself stops exactly where its fading copy begins (no gap, no double)
+  for (const s of [nat.inst, nat.voc, nat.org]) if (s) { s.onended = null; try { s.stop(when); } catch (e) {} }
+  nat.inst = nat.voc = nat.org = null; nat.on = false; eng.playing = false;
+  return len;
+}
+// the next song comes up gently while the last one is still fading out
+function fadeInSong(){
+  if (!ctx || !songIn) return;
+  const now = ctx.currentTime, g = songIn.gain, left = xf.src ? xf.end - now : 0;
+  g.cancelScheduledValues(now);
+  if (left > 0.4) {
+    const d = Math.min(3, left), c = new Float32Array(64); for (let k = 0; k < 64; k++) c[k] = Math.max(0.0001, Math.sin(k / 63 * Math.PI / 2));
+    try { g.setValueCurveAtTime(c, now + 0.03, d); } catch (e) { g.setValueAtTime(1, now); }
+  } else g.setValueAtTime(1, now);
+}
+// where the music really ends: a quiet ending is not waited out
+function musicEnd(){
+  if (!menv || !menv.length) return eng.dur;
+  const thr = mnorm * 0.04; let k = menv.length - 1;
+  while (k > 0 && menv[k] < thr && !(venv && venv[k] >= vthr)) k--;               // the music or the singer, whichever ends last
+  return Math.min(eng.dur, (k + 1) * EF + 0.4);
+}
+// Listen: when a song nears its end, the next one starts under it (also with the screen locked)
+setInterval(() => {
+  try {
+    if (!cfg.xfade || !ctx || !current || !nat.on || !eng.playing || play.mode !== 'listen' || play.repeat === 2 || rec.active || xf.fired === current.id) return;
+    if (eng.dur < 30 || (!upcoming().length && !(play.repeat === 1 && play.list.length))) return;   // very short clips just end
+    if (xf.songId !== current.id) { xf.songId = current.id; xf.endAt = musicEnd(); }
+    const left = xf.endAt - natPos();
+    if (left > XF_SECS || left < 0.8) return;
+    xf.fired = current.id;
+    if (startTail(left + 0.3)) listenEnd();
+  } catch (e) { console.warn('smooth transition skipped', e); }
+}, 200);
 function natStart(at){
   natStop();
   const A = eng.a; if (!A || !A.buf) return;
@@ -3148,6 +3211,8 @@ async function loadSong(song, opt){
   pendingAt = 0;
   ensureCtx();
   const tok = ++loadTok;
+  if (song !== current && nat.on && eng.playing) startTail(play.mode === 'listen' ? 0.7 : 0.35);   // a short fade, never a hard cut
+  if (song !== current) { xf.fired = null; xf.songId = null; }
   natStop();
   if (play.back) play.back = false;
   else if (current && current !== song && play.history[play.history.length - 1] !== current) { play.history.push(current); if (play.history.length > 50) play.history.shift(); }
@@ -3157,7 +3222,7 @@ async function loadSong(song, opt){
   current = song; resetScore(); showSongInfo(song);
   if (!same) { setLyrics('', ''); $('#lyr').innerHTML = ''; }
   il.kind = ''; il.shown = false; $('#interlude').classList.remove('show'); $('#lyr').classList.remove('dim');
-  const busy = opt.quiet ? () => {} : setLoading;
+  const busy = opt.quiet || (xf.src && ctx && xf.end - ctx.currentTime > 1.5) ? () => {} : setLoading;   // during a smooth transition the old song is still playing: no loading screen
   busy('Getting the song', 0);
   try {
     const offline = !online(), om = offlineMode(song), orig = useOrig(song);
@@ -3217,7 +3282,7 @@ async function loadSong(song, opt){
     if (!same || !lyr.lines.length) loadLyrics(song);
     setTimeout(buildWave, 0);
     if (opt.at) seekTo(opt.at);
-    eng.playing = opt.play !== false; updatePlay(); natSync(); render();
+    eng.playing = opt.play !== false; updatePlay(); natSync(); render(); fadeInSong();
     if (play.mode === 'listen') loadOrig(song);
     if (vocLater) attachVocals(song, tok, vocLater, files[1]);
     if (eng.mode === 'basic' && !orig && a.channels < 2) toast('This song is mono, so the basic vocal remover won\'t work well');
@@ -3236,6 +3301,7 @@ function seekTo(sec){
 }
 function togglePlay(){
   if (!current) return;
+  if (xf.src) killTail(false);
   ensureCtx();
   if (!filter) { const at = pendingAt; pendingAt = 0; return loadSong(current, at ? { at } : null); }
   if (!eng.playing && eng.t >= eng.dur - 0.1) { seekTo(0); resetScore(); }
@@ -4747,12 +4813,12 @@ function styleButtons(){
 function setUi(){
   document.querySelectorAll('#setTap button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.tapMode));
   document.querySelectorAll('#setRecQ button').forEach(b => b.classList.toggle('on', +b.dataset.v === +cfg.recQ));
-  $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setMotion').checked = cfg.motion;
+  $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setMotion').checked = cfg.motion; $('#setXf').checked = cfg.xfade;
   document.documentElement.classList.toggle('still', !cfg.motion);
 }
 document.querySelectorAll('#setTap button').forEach(b => b.onclick = () => { cfg.tapMode = b.dataset.v; LS.set('tapMode', cfg.tapMode); setUi(); });
 document.querySelectorAll('#setRecQ button').forEach(b => b.onclick = () => { cfg.recQ = +b.dataset.v; LS.set('recQ', cfg.recQ); setUi(); });
-for (const [id, k] of [['setWake', 'wake'], ['setDots', 'dots'], ['setMotion', 'motion']])
+for (const [id, k] of [['setWake', 'wake'], ['setDots', 'dots'], ['setMotion', 'motion'], ['setXf', 'xfade']])
   $('#' + id).onchange = () => { cfg[k] = $('#' + id).checked; LS.set(k, cfg[k]); setUi(); if (k === 'wake' && $('#stage').classList.contains('show')) keepAwake(cfg.wake); };
 $('#setBtn').onclick = () => cfg.token ? openSettings() : openSignin();
 $('#setClose').onclick = () => $('#settings').classList.remove('show');
@@ -5081,7 +5147,7 @@ if ('serviceWorker' in navigator) {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 loadLibrary();
 if (!cfg.token) openSignin(); else sync(true);
-window._k = { eng, play, nat, get take(){ return take; }, cap, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, upcoming: () => upcoming(), get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
+window._k = { eng, play, nat, xf, songIn: () => songIn, get take(){ return take; }, cap, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, upcoming: () => upcoming(), get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
 
 // phones: a glass top bar with the page name appears once you scroll
 { let tick = false; const on = () => { tick = false; document.documentElement.classList.toggle('scrolled', scrollY > 36); };
