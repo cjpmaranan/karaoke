@@ -1807,6 +1807,24 @@ html:not(.onstage) #sky{visibility:visible}
 /* pitch guide: a quiet glass strip that matches the player */
 #lane,#stage #lane{height:84px;border-radius:20px;background:linear-gradient(180deg,#0a0f27a6,#0a0f2766);border:0;box-shadow:inset 0 0 0 1px #ffffff12;backdrop-filter:none;-webkit-backdrop-filter:none}
 
+/* TV mode turned sideways on an upright phone: the whole player is laid out as a landscape screen and turned 90° */
+#stage.tv.rot{--lw:calc(var(--rh) / 100);--lh:calc(var(--rw) / 100);
+  top:0!important;left:0!important;right:auto!important;bottom:auto!important;width:var(--rh)!important;height:var(--rw)!important;
+  transform:translateX(var(--rw)) rotate(90deg)!important;transform-origin:0 0;transition:none;
+  padding:max(14px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-top))}
+#stage.tv.rot #lyr{padding-left:calc(var(--lw) * 4);padding-right:calc(var(--lw) * 4)}
+#stage.tv.rot .ln{font-size:calc(clamp(30px,calc(var(--lw) * 6),80px) * var(--ls,1));line-height:1.12}
+#stage.tv.rot #interlude{padding:0 calc(var(--lw) * 6)}
+#stage.tv.rot .ilts b{font-size:clamp(24px,calc(var(--lw) * 4.4),56px)}
+#stage.tv.rot .ilart{width:clamp(64px,calc(var(--lw) * 9),120px);height:clamp(64px,calc(var(--lw) * 9),120px)}
+#stage.tv.rot .ilNext{font-size:clamp(24px,calc(var(--lw) * 4.6),60px)}
+#stage.tv.rot .ilcap,#stage.tv.rot .ilbar{width:min(calc(var(--lw) * 80),760px)}
+#stage.tv.rot #ilKind,#stage.tv.rot #ilTime{font-size:clamp(15px,calc(var(--lw) * 2),24px)}
+#stage.tv.rot #tvTop{padding-left:max(18px,env(safe-area-inset-top));padding-right:max(18px,env(safe-area-inset-bottom))}
+#stage.tv.rot #tvbar{bottom:16px}
+#tvRot.on{background:#ffffff2e;color:#fff}
+#tvRot[hidden]{display:none}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1814,6 +1832,7 @@ html:not(.onstage) #sky{visibility:visible}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="10" rx="2.2"/><path d="M8 5.5a7 7 0 0 1 9.5 1"/><path d="M17.8 3.6l-.2 3-3-.4"/></g></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><rect fill="currentColor" x="6" y="5" width="4.2" height="14" rx="1.2"/><rect fill="currentColor" x="13.8" y="5" width="4.2" height="14" rx="1.2"/></symbol>
     <symbol id="i-restart" viewBox="0 0 24 24"><rect fill="currentColor" x="5" y="5" width="2.4" height="14" rx="1"/><path fill="currentColor" d="M19 6.2v11.6a1 1 0 0 1-1.55.83L9.2 13.03a1.2 1.2 0 0 1 0-2.06l8.25-5.6A1 1 0 0 1 19 6.2z"/></symbol>
@@ -1996,6 +2015,7 @@ html:not(.onstage) #sky{visibility:visible}
     <button class="ctl tvplay" id="tvPlay" aria-label="Play or pause"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
     <button class="ctl" id="tvNext" aria-label="Next song in Up next"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
     <i class="tvsep" aria-hidden="true"></i>
+    <button class="ctl" id="tvRot" aria-label="Landscape" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-rotate"/></svg></button>
     <button class="ctl tvx" id="tvExit" aria-label="Exit TV mode"><svg class="i" aria-hidden="true"><use href="#i-unfull"/></svg><span>Exit</span></button>
   </div>
 </div>
@@ -2206,7 +2226,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2221';
+const APP_VERSION = 'v26.12.14-2319';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2231,7 +2251,7 @@ const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQX
 const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
               lane: LS.get('lane', true), outDelay: LS.get('outDelay', 0), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1),
               style: LS.get('style', 'natural'), tapMode: LS.get('tapMode', 'sing'), motion: LS.get('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches),
-              dots: LS.get('dots', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
+              dots: LS.get('dots', true), tvLand: LS.get('tvLand', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
 let favs = new Set(LS.get('favs', []));
@@ -4568,14 +4588,25 @@ function closeStage(){ soundPanel(false); queuePanel(false); moreMenu(false); ex
 
 // TV mode: full screen, giant lyrics, controls hide by themselves
 let tvT;
+// TV mode on a phone held upright: the picture turns sideways by itself, so it reads like a TV
+// without having to rotate the screen (works with the iPhone's rotation lock on). The button switches it back.
+function tvRot(){
+  const s = $('#stage'), phone = matchMedia('(pointer: coarse)').matches, up = innerHeight > innerWidth;
+  const on = s.classList.contains('tv') && cfg.tvLand && phone && up;
+  document.documentElement.style.setProperty('--rw', innerWidth + 'px'); document.documentElement.style.setProperty('--rh', innerHeight + 'px');
+  if (on !== s.classList.contains('rot')) { s.classList.toggle('rot', on); lastLine = -2; setTimeout(() => { lastLine = -2; mqAll(); }, 60); }
+  const b = $('#tvRot'); if (b) { b.hidden = !(phone && up); b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); }
+}
+addEventListener('resize', () => { if ($('#stage').classList.contains('tv')) tvRot(); });
+$('#tvRot').onclick = e => { e.stopPropagation(); cfg.tvLand = !cfg.tvLand; LS.set('tvLand', cfg.tvLand); tvRot(); tvUi(); };
 function enterTv(){
-  const s = $('#stage'); s.classList.add('tv'); tvUi(); tvInfo();
+  const s = $('#stage'); s.classList.add('tv'); tvRot(); tvUi(); tvInfo();
   play.tvFs = !fsEl(); if (play.tvFs) goFull(true, true);
   lastLine = -2;
 }
 function exitTv(){
   const s = $('#stage'); if (!s.classList.contains('tv')) return;
-  s.classList.remove('tv', 'ui');
+  s.classList.remove('tv', 'ui', 'rot');
   if (play.tvFs && fsEl()) goFull(false);
   play.tvFs = false; lastLine = -2;
 }
