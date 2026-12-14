@@ -1490,6 +1490,18 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 /* sharp text always: depth comes from brightness only (scaling text blurs it while it moves) */
 .ln,.ln.on,.ln.next{--s:1}
 
+/* Listen › lyrics view */
+#stLyr{display:none}
+#stage.listen.lsnlyr #stLyr{display:grid}
+#stage.listen.lsnlyr #np{display:none!important}
+#stage.listen.lsnlyr .stinfo{display:flex!important}
+#stage.listen.lsnlyr #lyr{display:block!important}
+.ctl.hb.lyrtg.on{color:var(--lyc,#fff);background:#ffffff14!important}
+#stage:not(.listen) #npLyr{display:none}
+#stage.listen.lsnlyr .stop .stArt,#stage.listen.lsnlyr .stop .t{display:block!important;visibility:visible!important}
+#stage.listen.lsnlyr .stop .stArt{display:block!important}
+#stage.listen.lsnlyr .stinfo .chips{display:none}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1578,11 +1590,13 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
         <div class="sub name" id="stSub"></div>
         <div class="chips"><span class="chip" id="stChip"></span><span class="chip best" id="stBest"></span><span class="chip recchip" id="recChip"></span></div>
       </div>
+      <button class="ctl hb lyrtg" id="stLyr" title="Lyrics" aria-label="Show the cover" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg></button>
       <button class="ctl hb" id="favBtn" title="Favorite" aria-label="Add to favorites" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button>
     </div>
   </div>
   <div id="np"><div class="npart" id="npArt" aria-hidden="true"></div>
     <div class="nprow"><div class="npt"><h2 class="name" id="npTitle"></h2><div class="sub name" id="npSub"></div></div>
+      <button class="ctl hb lyrtg" id="npLyr" aria-label="Show lyrics" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg></button>
       <button class="ctl hb" id="npFav" aria-label="Add to favorites" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button></div></div>
   <div id="lyr"></div>
   <div id="lyrHint" aria-hidden="true">Tap a line to start from there</div>
@@ -1862,7 +1876,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1507';
+const APP_VERSION = 'v26.12.14-1525';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4052,7 +4066,7 @@ function tick(){
     }
     if (!onStage && tickN % 6 === 0) UI.mini.style.setProperty('--mp', eng.dur ? (t / eng.dur * 100).toFixed(2) + '%' : '0%');
     const sing = play.mode === 'sing';
-    if (sing && (onStage || cfg.duet)) updateLyrics(t);
+    if ((sing && (onStage || cfg.duet)) || (!sing && onStage && cfg.lsnLyr)) updateLyrics(t);
     if (onStage) { if (sing) { drawLane(); micLevel(); } if (eng.playing) musicGlow(t); if (sing) drawWave(seeking ? +UI.seek.value : t); skyDraw(); }
   }
   requestAnimationFrame(tick);
@@ -4718,6 +4732,18 @@ async function fetchArtistPics(names){
     if (nav.view === 'search' && !searchQ.trim()) searchResults();
   } catch (e) { need.forEach(n => artistAsked.delete(n)); }
 }
+
+// Listen: lyrics instead of the big cover (the lyrics button next to the heart switches between them)
+cfg.lsnLyr = LS.get('lsnLyr', false);
+function setLsnLyr(on){
+  cfg.lsnLyr = !!on; LS.set('lsnLyr', cfg.lsnLyr);
+  $('#stage').classList.toggle('lsnlyr', cfg.lsnLyr);
+  for (const b of [$('#npLyr'), $('#stLyr')]) { b.classList.toggle('on', cfg.lsnLyr); b.setAttribute('aria-pressed', cfg.lsnLyr); }
+  lastLine = -2; updateLyrics.tgt = -1; mqAll();
+}
+$('#npLyr').onclick = () => setLsnLyr(true);
+$('#stLyr').onclick = () => setLsnLyr(false);
+setLsnLyr(cfg.lsnLyr);
 </script>
 </body>
 </html>
