@@ -2172,7 +2172,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2100';
+const APP_VERSION = 'v26.12.14-2104';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5124,7 +5124,7 @@ function queueSong(s, next){
   if (!current) { openSong(s); return; }
   autoNext = autoNext.filter(x => x.id !== s.id); reserve = reserve.filter(x => x.id !== s.id);
   if (next) reserve.unshift(s); else reserve.push(s);
-  updateUpNext();
+  toast(next ? 'Plays next' : 'Added to Up next'); updateUpNext();      // the one confirmation kept: nothing else on screen shows it happened
   if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
 }
 function songMenu(s){
