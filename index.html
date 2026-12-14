@@ -509,7 +509,7 @@ button:active{transform:scale(.96)}
 @media (prefers-reduced-motion:reduce){#view.fade .row,#view.fade .card{animation:none}}
 
 /* ====== premium v11: colours from the cover, living background, confetti, pull to refresh ====== */
-#stage.tinted{--wipe:color-mix(in srgb,var(--tint) 55%,#ffc93c)}
+@supports (color:color-mix(in srgb,red,blue)){#stage.tinted{--wipe:color-mix(in srgb,var(--tint) 55%,#ffc93c)}}      /* older iPhones keep the gold */
 #stage.tinted .big.on,#stage.tinted #playBtn{box-shadow:0 14px 34px -14px var(--tint)}
 #stage.tinted .prog input[type=range]{accent-color:var(--wipe)}
 @keyframes drift{from{transform:scale(1.05) translate3d(-1.5%,-1%,0)}to{transform:scale(1.18) translate3d(1.5%,1.5%,0)}}
@@ -876,6 +876,7 @@ header h1,#tabs .brand,.signbox h2{font-family:"Bricolage",var(--disp)}
 #stage{background:#04060d}
 #aura{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:.8;transition:opacity .4s linear}
 #aura .ab{position:absolute;width:120vmax;height:120vmax;border-radius:50%;opacity:.62;will-change:transform;
+  background:radial-gradient(circle at 50% 50%,var(--c) 0%,transparent 64%);
   background:radial-gradient(circle at 50% 50%,var(--c) 0%,color-mix(in srgb,var(--c) 45%,transparent) 32%,transparent 66%)}
 #aura .a1{--c:var(--c1,#3a4bd8);left:-55vmax;top:-55vmax;animation:drift1 34s ease-in-out infinite alternate}
 #aura .a2{--c:var(--c2,#b03a8c);right:-60vmax;top:-30vmax;animation:drift2 41s ease-in-out infinite alternate}
@@ -1091,6 +1092,38 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 /* the player screen never scrolls as a whole (focus on a control used to shift it up) */
 #stage{overflow:clip}
 
+/* ====== v21: one sky for the whole app (the player's cover colours and stars), frosted-glass surfaces ====== */
+html,body{background:#04060d}
+body{background:transparent}
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#04060d}
+#sky .ab{position:absolute;width:110vmax;height:110vmax;border-radius:50%;opacity:.34;will-change:transform;transition:background 1.6s;
+  background:radial-gradient(circle at 50% 50%,var(--c) 0%,transparent 64%);
+  background:radial-gradient(circle at 50% 50%,var(--c) 0%,color-mix(in srgb,var(--c) 40%,transparent) 30%,transparent 64%)}
+#sky .a1{--c:var(--g1,#3a4bd8);left:-52vmax;top:-58vmax;animation:drift1 44s ease-in-out infinite alternate}
+#sky .a2{--c:var(--g2,#8a3aa8);right:-62vmax;top:-40vmax;animation:drift2 52s ease-in-out infinite alternate}
+#sky .a3{--c:var(--g3,#1f6aa8);left:-46vmax;bottom:-70vmax;animation:drift3 48s ease-in-out infinite alternate}
+#sky .a4{--c:var(--g4,#5b3ad1);right:-60vmax;bottom:-64vmax;opacity:.26;animation:drift4 58s ease-in-out infinite alternate}
+#sky::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#04060d99 0%,#04060d55 30%,#04060d88 70%,#04060de6 100%)}
+#sky .stars{position:absolute;inset:-20% 0 0 0;height:140%;opacity:.55;
+  background-image:radial-gradient(1.1px 1.1px at 23px 41px,#fff,transparent),radial-gradient(.8px .8px at 141px 17px,#fff,transparent),radial-gradient(1.3px 1.3px at 87px 133px,#fffdf3,transparent),
+    radial-gradient(.7px .7px at 199px 91px,#fff,transparent),radial-gradient(1px 1px at 61px 207px,#dfe6ff,transparent),radial-gradient(.9px .9px at 171px 183px,#fff,transparent);
+  background-size:230px 230px;animation:skyrise 160s linear infinite,twinkle 7s ease-in-out infinite alternate}
+#sky .s2{background-size:370px 370px;opacity:.35;animation-duration:240s,9s;animation-delay:0s,-3s}
+@keyframes skyrise{to{transform:translate3d(0,-230px,0)}}
+@keyframes twinkle{from{opacity:.25}to{opacity:.6}}
+html.still #sky .ab,html.still #sky .stars{animation:none}
+@media (prefers-reduced-motion:reduce){#sky .ab,#sky .stars{animation:none}}
+/* glass: the sky shows softly through every surface */
+.sheet:not(#stage){background:#05081acc;backdrop-filter:blur(28px) saturate(1.3);-webkit-backdrop-filter:blur(28px) saturate(1.3)}
+.qa,.setgroup,#settings .acct{background:linear-gradient(180deg,#ffffff14,#ffffff07);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff12}
+#tabs{background:#05081ab8;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border-color:#ffffff12}
+@media (min-width:900px){#tabs{background:#05081a8c}}
+#mini{background:#0b1230cc;border-color:#ffffff1c}
+.row .main:hover,.card:hover{background:#ffffff0b}
+#sky .ab{opacity:.48}
+#sky .a4{opacity:.34}
+#sky::after{background:linear-gradient(180deg,#04060d80 0%,#04060d2e 30%,#04060d55 70%,#04060dcc 100%)}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1132,6 +1165,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 <symbol id="i-vocal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></g></symbol>
   </defs>
 </svg>
+<div id="sky" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><i class="stars s1"></i><i class="stars s2"></i></div>
 <div id="app">
   <header>
     <h1><img src="logo-256.png" alt="" class="hlogo">My Karaoke<span>.</span></h1>
@@ -1475,7 +1509,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1017';
+const APP_VERSION = 'v26.12.14-1039';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3260,6 +3294,13 @@ function updateLyrics(t){
 // Videoke-style card for the music-only parts: intro, interludes and the ending, with a timer to the next line
 const il = { kind: '', shown: false, sec: -1, dots: null };
 const IL_LEAD = 1.2;       // the card leaves this many seconds before the singing, so you can read the line first
+// is the singer really quiet from time a to b? (uses the singer's own track when there is one)
+function voiceQuiet(a, b){
+  if (!venv) return true;
+  const k0 = Math.max(0, Math.floor((a + lyrOffset) / EF)), k1 = Math.min(venv.length - 1, Math.ceil((b + lyrOffset) / EF));
+  let on = 0; for (let k = k0; k <= k1; k++) if (venv[k] >= vthr) on++;
+  return on <= Math.max(2, (k1 - k0 + 1) * 0.08);
+}
 function updateInterlude(t, i, j, end){
   const L = lyr.lines, el = $('#interlude');
   let kind = '', from = 0, to = 0, nxt = -1;
@@ -3267,11 +3308,11 @@ function updateInterlude(t, i, j, end){
   const st = k => Math.min(L[k].t, lineTiming(k).s);
   if (firstText >= 0 && i < firstText) {                      // before the first line
     to = st(firstText); from = 0; nxt = firstText;
-    if (to >= 5 && t < to - IL_LEAD) kind = 'Intro';
+    if (to >= 5 && t < to - IL_LEAD && voiceQuiet(Math.max(0, t - 1), t)) kind = 'Intro';
   } else if (j < L.length && i >= 0) {                        // between lines
     from = L[i].text ? end : L[i].t; to = st(j); nxt = j;
-    if (to - from >= 8 && t > from + 0.5 && t < to - IL_LEAD) kind = 'Instrumental';
-  } else if (j >= L.length && i >= 0 && L[i].text && t > end + 2 && eng.dur - t > 3) { kind = 'Outro'; from = end; to = eng.dur; }
+    if (to - from >= 8 && t > from + 1 && t < to - IL_LEAD && to - t >= 3 && voiceQuiet(t - 1.5, t)) kind = 'Instrumental';
+  } else if (j >= L.length && i >= 0 && L[i].text && t > end + 2 && eng.dur - t > 3 && voiceQuiet(t - 2, t)) { kind = 'Outro'; from = end; to = eng.dur; }
   const show = !!kind && cfg.dots !== false;
   if (show !== il.shown) { il.shown = show; el.classList.toggle('show', show); $('#lyr').classList.toggle('dim', show); if (show) endBrowse(true); }
   if (!show) return;
@@ -3342,7 +3383,7 @@ function vivid([r, g, b]){
 function applyPalette(pal, seed){
   const st = $('#stage'), h = hue(seed || '');
   pal = pal || [`hsl(${h} 70% 46%)`, `hsl(${(h + 40) % 360} 65% 40%)`, `hsl(${(h + 200) % 360} 60% 38%)`, `hsl(${(h + 300) % 360} 55% 34%)`];
-  pal.forEach((c, k) => st.style.setProperty('--c' + (k + 1), c));
+  pal.forEach((c, k) => { st.style.setProperty('--c' + (k + 1), c); document.documentElement.style.setProperty('--g' + (k + 1), c); });   // the whole app shares the song's sky
   st.style.setProperty('--tint', pal[0]); st.classList.add('tinted');
 }
 // slow, twinkling stars over the colours
