@@ -1844,6 +1844,8 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 #lyr.lyrin{animation:lyrin .45s ease}
 @keyframes lyrin{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#lyr.lyrin{animation:none}}
+/* tapping a line: all lines glide together (no staircase delay), a little slower and softer */
+#lyr.seekglide .ln{transition:transform .7s cubic-bezier(.22,1,.36,1),color .45s ease,opacity .45s ease!important;transition-delay:0s!important}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2246,7 +2248,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2336';
+const APP_VERSION = 'v26.12.14-2345';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3377,6 +3379,20 @@ function seekTo(sec){
   filter.sourcePosition = Math.floor(sec * eng.sr); eng.pos = Math.floor(sec * eng.sr); eng.t = sec; anchors.length = 0;
   if (nat.on) natStart(sec);
   lastLine = -2;
+}
+// Jumping to another spot: the sound dips for a moment and comes back (no click), and the lyrics glide to the new line
+let seekT = 0;
+function smoothSeek(sec){
+  if (!filter) return;
+  if (!ctx || !songIn || !eng.playing) { seekTo(sec); lastLine = -3; return; }
+  const g = songIn.gain, now = ctx.currentTime;
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.0001, now + 0.09);
+  clearTimeout(seekT);
+  seekT = setTimeout(() => {
+    seekTo(sec); lastLine = -3;
+    const t = ctx.currentTime, c = new Float32Array(32); for (let k = 0; k < 32; k++) c[k] = Math.max(0.0001, Math.sin(k / 31 * Math.PI / 2));
+    g.cancelScheduledValues(t); try { g.setValueCurveAtTime(c, t + 0.03, 0.35); } catch (e) { g.setValueAtTime(1, t); }
+  }, 100);
 }
 function togglePlay(){
   if (!current) return;
@@ -4684,8 +4700,8 @@ document.querySelectorAll('#mixSeg button').forEach(b => b.onclick = () => setMi
 $('#sndReset').onclick = () => { if (!st) return; setSongPref('key', 0); setSongPref('tempo', 1); eng.key = 0; eng.tempo = 1; st.pitchSemitones = 0; st.tempo = 1; restartAtNow(); natSync(); updatePads(); toast('Back to the original key and tempo'); };
 $('#fullBtn').onclick = () => { moreMenu(false); goFull(!fsEl()); };
 $('#fsHelpOk').onclick = () => $('#fsHelp').classList.remove('show');
-$('#backBtn').onclick = () => seekTo(eng.t - 10);
-$('#fwdBtn').onclick = () => seekTo(eng.t + 10);
+$('#backBtn').onclick = () => smoothSeek(eng.t - 10);
+$('#fwdBtn').onclick = () => smoothSeek(eng.t + 10);
 $('#nextBtn').onclick = playNext;
 $('#seek').addEventListener('input', () => { seeking = true; $('#tCur').textContent = fmt(+$('#seek').value); });
 $('#seek').addEventListener('change', () => { seekTo(+$('#seek').value); seeking = false; });
@@ -5205,7 +5221,13 @@ function lbStart(){ lb.on = true; clearTimeout(lb.t); $('#lyr').classList.add('b
     if (lb.moved) { lb.t = setTimeout(() => endBrowse(), 4000); return; }
     if (!lb.on) return;
     const ln = e.target.closest && e.target.closest('.ln'), k = ln ? +ln.dataset.i : -1;
-    if (k >= 0 && lyr.lines[k]) { seekTo(Math.max(0, lyr.lines[k].t + lyrOffset - 1)); resetScore(); if (!eng.playing) togglePlay(); }
+    if (k >= 0 && lyr.lines[k]) {
+      const at = Math.max(0, lyr.lines[k].t + lyrOffset - 0.8);
+      endBrowse(true); $('#lyr').classList.add('seekglide');                       // the lines glide together to the new spot
+      setTimeout(() => $('#lyr').classList.remove('seekglide'), 900);
+      if (eng.playing) smoothSeek(at); else { seekTo(at); lastLine = -3; togglePlay(); }
+      resetScore(); return;
+    }
     endBrowse();
   };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', e => { if (e.pointerId === lb.id) { lb.id = null; if (lb.on) lb.t = setTimeout(() => endBrowse(), 4000); } });
