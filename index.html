@@ -1758,6 +1758,22 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.onstage #sky{visibility:hidden;transition:visibility 0s .6s}
 html:not(.onstage) #sky{visibility:visible}
 
+/* a tiny dot after the title: this song is fully done (clean music and timed lyrics) */
+.row .name .okdot{display:inline-block;width:6px;height:6px;margin:0 0 0 7px;border-radius:50%;background:#7ee2a8;opacity:.75;vertical-align:middle;position:relative;top:-1px}
+/* songs still being made: the karaoke parts are visibly off */
+.modesw button:disabled{opacity:.35;pointer-events:none}
+#mixSeg button:disabled{opacity:.3;pointer-events:none}
+.hacts .pill:disabled{opacity:.4;pointer-events:none;filter:grayscale(1)}
+/* no hint bubbles over the lyrics */
+#lyrHint{display:none!important}
+/* lyrics: the line being sung stands out from the lines around it */
+.ln{padding:12px 0}
+.ln{color:#ffffff38}
+.ln.next{color:#ffffff4d}
+.ln.past{color:#ffffff24}
+.ln.on{color:#ffffff8c}
+.ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 7%),#ffffff8c calc(var(--p,0%) + 7%));-webkit-background-clip:text;background-clip:text}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -2156,7 +2172,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2041';
+const APP_VERSION = 'v26.12.14-2100';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2210,6 +2226,7 @@ const titleOf = s => (s.info && s.info.title) || s.name;
 const artistOf = s => (s.info && s.info.artist) || '';
 const detailsOf = s => [artistOf(s), s.info && s.info.album, s.info && s.info.year].filter(Boolean).join(' · ');
 const hasAI = s => !!(s.inst && s.voc);
+const ready = s => hasAI(s) && !!s.lyr;          // clean music and timed lyrics made: the song is fully done
 const cachedFiles = s => (cacheMeta[s.id] && cacheMeta[s.id].files) || [];
 function offlineMode(s){
   // a song can have both its original and its AI tracks saved
@@ -2492,7 +2509,6 @@ async function sync(quiet){
     }
     saveLibrary(); indexLibrary(); render();
     const all = Object.values(songsById), ai = all.filter(hasAI).length;
-    if (!quiet) toast(ai === all.length ? `${all.length} songs, all ready` : `${all.length} songs · ${ai} ready with clean music`);
   } catch (e) {
     const have = library && library.playlists && library.playlists.length;
     toast(have && !/wrong token/.test(e.message) ? "Couldn't refresh the song list right now, showing your saved list. Tap ⟳ to try again." : 'Sync failed: ' + e.message); if (/wrong token/.test(e.message)) { cfg.token = ''; LS.set('token', ''); openSignin('Please sign in again.'); } }
@@ -2593,7 +2609,7 @@ function renderHome(v){
     h += `<section class="stagecard" style="--h1:${hue(titleOf(feat))}"><div class="scbg" aria-hidden="true"></div>
       <div class="sck">${rec[0] ? 'Back on stage' : 'Tonight’s first song'}</div>
       <div class="scrow">${songCover(feat, 'lg')}<div class="t"><div class="sctitle">${esc(titleOf(feat))}</div><div class="sub">${esc(artistOf(feat) || feat.pl || '')}</div></div></div>
-      <div class="hacts"><button class="pill" data-hs data-sid="${esc(feat.id)}">${icon('mic')}Sing</button><button class="pill alt" data-hl data-sid="${esc(feat.id)}">${icon('phones')}Listen</button></div></section>`;
+      <div class="hacts"><button class="pill" data-hs data-sid="${esc(feat.id)}"${hasAI(feat) ? '' : ' disabled'}>${icon('mic')}Sing</button><button class="pill alt" data-hl data-sid="${esc(feat.id)}">${icon('phones')}Listen</button></div></section>`;
   }
   h += `<div class="quick">
     <button class="qa" data-qa="sing"><span class="qi">${icon('shuffle')}</span><b>Shuffle all</b><small>Sing every song</small></button>
@@ -2618,7 +2634,7 @@ function renderHome(v){
   softBg(v.querySelector('.scbg'), feat && feat.cover);
   if (all.length) mountRows($('#homeRows'), all.slice(0, 8), true);
   v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { reserve.splice(+b.dataset.rm, 1); updateUpNext(); });
-  const clr = v.querySelector('[data-clr]'); if (clr) clr.onclick = () => { reserve = []; updateUpNext(); toast('Up next cleared'); };
+  const clr = v.querySelector('[data-clr]'); if (clr) clr.onclick = () => { reserve = []; updateUpNext(); };
   v.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { if (el.dataset.go === 'favs') return setTab('favs'); scrollMem[viewKey()] = scrollY; nav = { tab: 'home', view: el.dataset.go }; render(); scrollTo(0, 0); });
   v.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => { scrollMem[viewKey()] = scrollY; nav = { tab: 'home', view: 'pl', id: el.dataset.pl }; render(); scrollTo(0, 0); });
   const hs = v.querySelector('[data-hs]'); if (hs) hs.onclick = () => singNow(feat);
@@ -2682,7 +2698,7 @@ function renderList(v, title, list, kind, pl){
   const art = isFav ? (list.length >= 4 ? mosaic(list, title, 'xl', `<span class="favbadge">${icon('heartf')}</span>`) : `<div class="cov xl favcov" aria-hidden="true">${icon('heartf')}</div>`)
             : mosaic(pl ? pl.songs : list, title, 'xl');
   const kick = isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' ? 'On this device' : 'Playlist';
-  const sub = kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : (aiCount(list) === list.length ? plural(list.length, 'song') : `${plural(list.length, 'song')} · ${aiCount(list)} ready with clean music`);
+  const sub = kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : plural(list.length, 'song');
   const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Home'}</button>`;
   const bgId = (list.find(s => s.cover) || {}).cover, big = list.length > 12;
   if (isFav && !list.length) {           // nothing saved yet: a plain page like Recordings, no big empty header
@@ -2723,7 +2739,7 @@ function renderList(v, title, list, kind, pl){
 function songRows(list, showPl, off){
   off = off || 0;
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}"><span class="swp l" aria-hidden="true">${icon('next')}Play next</span><span class="swp r" aria-hidden="true">Up next${icon('queue')}</span>
-    <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name">${esc(titleOf(s))}</div>
+    <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name">${esc(titleOf(s))}${ready(s) ? '<i class="okdot" aria-hidden="true"></i>' : ''}</div>
       <div class="sub">${[artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span>` : '', showPl && s.pl ? esc(s.pl) : ''].filter(Boolean).join(' · ')}${isCached(s) ? ' · <span class="off">offline</span>' : ''}</div></div>
       ${favs.has(s.id) ? icon('heartf', 'fav') : ''}</button>
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
@@ -2750,15 +2766,15 @@ function mountRows(box, list, showPl, groupOf){
 }
 function singNow(s){
   if (!playable(s)) return toast('This song is not saved for offline use');
+  if (!hasAI(s)) { const p = plOf(s); return listenFrom(p ? p.songs : allSongs(), s); }   // still being made: it plays as the original song
   setMode('sing', true); openStage(); loadSong(live(s));
 }
 function singList(list){
-  const ok = list.filter(playable).map(live);
-  if (!ok.length) return toast('None of these songs are saved for offline use');
+  const ok = list.filter(playable).filter(hasAI).map(live);          // karaoke plays only songs with clean music
+  if (!ok.length) return list.some(playable) ? listenFrom(list) : toast('None of these songs are saved for offline use');
   play.list = ok.slice(); play.shuffle = false;
   reserve = ok.slice(1); updateUpNext();
   singNow(ok[0]);
-  if (reserve.length) toast(`${plural(ok.length, 'song')} in the queue`);
 }
 function bindRows(){}       // rows bind themselves (mountRows)
 
@@ -3099,6 +3115,7 @@ let loadTok = 0;
 const useOrig = s => false;      // Listen plays the original next to the AI tracks (see loadOrig), so nothing reloads
 async function loadSong(song, opt){
   opt = opt || {};
+  if (song && !hasAI(song) && play.mode !== 'listen' && !rec.active) setMode('listen', true);   // still being made: plays as the original
   pendingAt = 0;
   ensureCtx();
   const tok = ++loadTok;
@@ -3214,7 +3231,7 @@ function prefetchNext(){
     .then(() => rememberSong(s, ids.map(x => x[0]), 0)).catch(() => { prefetching = null; });
 }
 function continueQueue(){
-  if (reserve.length) { const s = reserve.shift(); updateUpNext(); toast('Next: ' + titleOf(s)); setTimeout(() => loadSong(s), 900); }
+  if (reserve.length) { const s = reserve.shift(); updateUpNext(); setTimeout(() => loadSong(s), 900); }
 }
 function playNext(){
   if (!upcoming().length && listening() && play.list.length) return listenEnd(true);
@@ -3590,7 +3607,6 @@ function autoSync(){
   if (Math.abs(best) >= 0.2 && bs > s0 * 1.12) {
     best = Math.round(best * 10) / 10;
     setOffset(best, false);
-    toast(`Lyrics matched to the singer (${best > 0 ? '+' : ''}${best.toFixed(1)}s)`);
   }
 }
 // When the line really ends: last moment the singer is heard before the next line.
@@ -4218,7 +4234,7 @@ function showSongInfo(s){
   const chip = $('#stChip');
   if (filter) { chip.className = 'chip ' + eng.mode; chip.textContent = eng.mode === 'ai' ? 'Clean music' : 'Voice lowered on this phone'; }
   else { chip.className = 'chip'; chip.textContent = ''; }
-  updateBest(); updateFav();
+  updateBest(); updateFav(); updWait();
   applyPalette(null, titleOf(s));
   if (s.cover) imgUrl(s.cover).then(u => u && coverPalette(u)).then(pal => { if (pal && current === s) applyPalette(pal); });
   $('#mini').classList.add('show'); document.documentElement.classList.add('hasmini');
@@ -4514,7 +4530,7 @@ $('#recBtn').onclick = () => rec.active ? stopRecording(false) : startRecording(
 $('#npFav').onclick = () => $('#favBtn').onclick();
 $('#favBtn').onclick = () => {
   if (!current) return;
-  if (favs.has(current.id)) { favs.delete(current.id); toast('Removed from favorites'); } else { favs.add(current.id); toast('Added to favorites'); }
+  if (favs.has(current.id)) favs.delete(current.id); else favs.add(current.id);
   LS.set('favs', [...favs]); updateFav(); render();
 };
 
@@ -4663,7 +4679,7 @@ $('#siForm').onsubmit = async e => {
     cfg.token = j.token; LS.set('token', j.token); LS.set('user', j.user);
     $('#siPass').value = '';
     $('#signin').classList.remove('show');
-    toast('Signed in'); render(); sync(true);
+    render(); sync(true);
   } catch (err) { toast(err.message); }
   finally { btn.textContent = 'Sign in'; btn.disabled = false; }
 };
@@ -4764,7 +4780,7 @@ $('#saveLogin').onclick = async () => {
   catch (e) { toast(e.message); }
   b.textContent = 'Save username and password';
 };
-$('#cfgKeep').onchange = () => { cfg.keep = +$('#cfgKeep').value; LS.set('keep', cfg.keep); toast(`Keeping the last ${cfg.keep} songs offline`); };
+$('#cfgKeep').onchange = () => { cfg.keep = +$('#cfgKeep').value; LS.set('keep', cfg.keep); };
 $('#syncNow').onclick = () => { $('#settings').classList.remove('show'); sync(false); };
 $('#clearCache').onclick = async () => { await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); saveLibrary(); openSettings(); render(); toast('Saved songs cleared'); };
 
@@ -4824,13 +4840,20 @@ function applyModeUi(){
   $('#nextBtn').setAttribute('aria-label', L ? 'Next song' : 'Next reserved song');
   if (current) $('#miniSub').textContent = (artistOf(current) || current.pl || '') + (L ? ' · Listening' : '');
   $('#moreBtn').hidden = true;                              // TV mode and Full screen are their own buttons now
+  updWait();
   wv.last = -1; updateLane(); mqAll(); knob();
+}
+// a song still being made: Karaoke, Instrumental and Vocals stay off until it is ready
+function updWait(){
+  const wait = !!current && !hasAI(current);
+  $('#modeSw [data-m="sing"]').disabled = wait; $('#modeSw').classList.toggle('wait', wait);
+  $('#mixSeg').querySelectorAll('[data-mix="karaoke"],[data-mix="vocals"]').forEach(b => b.disabled = wait);
 }
 // the light part of the switch sits under the chosen mode
 function knob(){ const sw = $('#modeSw'), on = sw.querySelector('button.on'); if (!on || !on.offsetWidth) return; sw.style.setProperty('--kw', on.offsetWidth + 'px'); sw.style.setProperty('--kx', (on.offsetLeft - 3) + 'px'); }
 const MIXNAME = { original: 'Original', karaoke: 'Instrumental', vocals: 'Vocals only' };
 function setMix(m){
-  if (m !== 'original' && current && !hasAI(current)) return toast('Instrumental and Vocals come once this song is ready (made by Colab)');
+  if (m !== 'original' && current && !hasAI(current)) return;
   play.mixL = m; LS.set('mix:listen', m);
   updatePads(); syncSource(); if (nat.on) natGains(false); else if (eng.playing) natSync();
   if (m === 'original' && current) loadOrig(current);
@@ -4840,9 +4863,9 @@ function setShuffle(on){
   if (listening()) { if (current) fillAuto(true); }
   else if (on) reserve = shuffled(reserve);
   else if (play.list.length) { const ix = s => { const k = play.list.findIndex(x => x.id === s.id); return k < 0 ? 1e9 : k; }; reserve.sort((a, b) => ix(a) - ix(b)); }
-  updateUpNext(); applyModeUi(); toast(on ? 'Shuffle on' : 'Shuffle off');
+  updateUpNext(); applyModeUi();
 }
-function setRepeat(r){ play.repeat = r; applyModeUi(); toast(['Repeat off', 'Repeat all songs', 'Repeat this song'][r]); }
+function setRepeat(r){ play.repeat = r; applyModeUi(); }
 function playPrev(){
   if (!current) return;
   if (songTime() > 3 || !play.history.length) { seekTo(0); resetScore(); if (!eng.playing) togglePlay(); return; }
@@ -5101,7 +5124,7 @@ function queueSong(s, next){
   if (!current) { openSong(s); return; }
   autoNext = autoNext.filter(x => x.id !== s.id); reserve = reserve.filter(x => x.id !== s.id);
   if (next) reserve.unshift(s); else reserve.push(s);
-  toast(next ? `Plays next: ${titleOf(s)}` : `Up next #${reserve.length}: ${titleOf(s)}`); updateUpNext();
+  updateUpNext();
   if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
 }
 function songMenu(s){
@@ -5125,7 +5148,7 @@ function songMenu(s){
     else if (a === 'listen') { listenFrom(p ? p.songs : allSongs(), s); }
     else if (a === 'next') queueSong(s, true);
     else if (a === 'queue') queueSong(s, false);
-    else if (a === 'fav') { if (favs.has(s.id)) { favs.delete(s.id); toast('Removed from favorites'); } else { favs.add(s.id); toast('Added to favorites'); } LS.set('favs', [...favs]); if (current) updateFav(); render(); }
+    else if (a === 'fav') { if (favs.has(s.id)) favs.delete(s.id); else favs.add(s.id); LS.set('favs', [...favs]); if (current) updateFav(); render(); }
     else if (a === 'pl' && p) { closeStage && $('#stage').classList.contains('show') && closeStage(); scrollMem[viewKey()] = scrollY; nav = { tab: nav.tab, view: 'pl', id: p.id }; render(); scrollTo(0, 0); }
   });
   requestAnimationFrame(() => m.classList.add('show'));
