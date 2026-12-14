@@ -1563,6 +1563,92 @@ html,body{overflow-x:hidden}
 @media (min-width:900px){.ilart{width:96px;height:96px;border-radius:22px}}
 @media (prefers-reduced-motion:reduce){.ileq i{transition:none}}
 
+/* ================= v36 ================= */
+/* no scores */
+#stBest,#fb{display:none!important}
+/* the intro card already shows the song: the small title at the top steps aside meanwhile */
+#stage.ilintro:not(.listen) .stinfo .t,#stage.ilintro:not(.listen) .stinfo .stArt{opacity:0;transition:opacity .4s}
+#stage:not(.ilintro) .stinfo .t,#stage:not(.ilintro) .stinfo .stArt{transition:opacity .4s}
+
+/* ---- TV mode ---- */
+#tvTop,#tvProg{display:none}
+#stage.tv #tvTop{display:flex;position:fixed;z-index:6;left:0;right:0;top:0;align-items:center;gap:16px;
+  padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 28px) 26px calc(env(safe-area-inset-left) + 28px);
+  background:linear-gradient(180deg,#000a,#0000);opacity:0;transform:translateY(-8px);transition:opacity .45s,transform .45s;pointer-events:none}
+#stage.tv.ui #tvTop,#stage.tv.tvcard #tvTop{opacity:1;transform:none}
+.tvart{width:clamp(44px,5.5vw,72px);height:clamp(44px,5.5vw,72px);flex:none;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px -10px #000}
+.tvart .cov{width:100%!important;height:100%!important;border-radius:inherit}
+#tvTop .t{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+#tvTop .t b{font-family:"Bricolage",var(--disp);font-weight:800;font-size:clamp(18px,2.4vw,34px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tvTop .t span{font-size:clamp(13px,1.5vw,20px);color:var(--lyc,#fff);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvnext{display:flex;flex-direction:column;align-items:flex-end;max-width:36%;text-align:right}
+.tvnext small{font-size:clamp(11px,1.2vw,15px);font-weight:700;color:#ffffff99}
+.tvnext b{font-size:clamp(14px,1.8vw,24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#stage.tv #tvProg{display:block;position:fixed;z-index:6;left:0;right:0;bottom:0;height:4px;background:#ffffff14}
+#tvProg i{display:block;height:100%;background:linear-gradient(90deg,var(--tint,#fff),var(--lyc,#fff));transform-origin:0 50%;transform:scaleX(0);transition:transform .2s linear}
+/* lyrics fill the TV: bigger, centred, with room for the title bar */
+#stage.tv #lyr{padding-left:max(4vw,24px);padding-right:max(4vw,24px)}
+#stage.tv .ln{font-size:calc(clamp(34px,6vw,96px) * var(--ls,1));line-height:1.12}
+@media (orientation:portrait){#stage.tv .ln{font-size:calc(clamp(32px,8.6vw,72px) * var(--ls,1))}}
+#stage.tv #interlude{padding:0 6vw}
+#stage.tv .ilts b{font-size:clamp(28px,4.4vw,64px)}
+#stage.tv .ilart{width:clamp(76px,9vw,140px);height:clamp(76px,9vw,140px)}
+#stage.tv .ilNext{font-size:clamp(28px,4.6vw,72px)}
+#stage.tv .ilcap,#stage.tv .ilbar{width:min(80vw,900px)}
+#stage.tv #ilKind{font-size:clamp(17px,2vw,28px)}
+#stage.tv #ilTime{font-size:clamp(17px,2vw,28px)}
+/* TV controls: one glass pill, appears when you tap */
+#stage.tv #tvbar{background:#0b1030cc;box-shadow:inset 0 0 0 1px #ffffff1a,0 20px 50px -20px #000;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:999px;padding:8px;
+  bottom:calc(env(safe-area-inset-bottom) + 22px)}
+@media (min-width:900px){#stage.tv #tvbar{transform-origin:50% 100%}#stage.tv #tvbar button{min-height:48px;font-size:16px}}
+
+/* ---- swipe a song: a coloured panel slides out from under it ---- */
+.row.swiping::before,.row.swiping::after{content:none}
+.row .swp{position:absolute;inset:4px 0;border-radius:14px;display:flex;align-items:center;padding:0 18px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;
+  background:#ffffff0d;color:#ffffffb3;transition:background .15s,color .15s,opacity .15s}
+.row.swiping .swp{opacity:1}
+.row .swp.l{justify-content:flex-start}.row .swp.r{justify-content:flex-end}
+.row .swp .i{width:18px;height:18px;margin:0 8px}
+.row[data-sw=next] .swp.l,.row[data-sw=queue] .swp.r{background:linear-gradient(90deg,#ffc93c,#ffb21f);color:#10162f}
+.row.swiping .main{background:var(--bg,#04060d);border-radius:14px}
+
+/* ---- continue after the page reloaded ---- */
+#resumeChip{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translate(-50%,20px);opacity:0;transition:opacity .3s,transform .3s;
+  display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:20px;width:min(92vw,420px);text-align:left;
+  background:linear-gradient(180deg,#1b2350f2,#10173af2);box-shadow:inset 0 0 0 1px #ffffff1c,0 20px 40px -16px #000}
+#resumeChip.show{opacity:1;transform:translate(-50%,0)}
+#resumeChip > .i{width:22px;height:22px;color:var(--wipe);flex:none}
+#resumeChip span{flex:1;min-width:0;display:flex;flex-direction:column}
+#resumeChip small{font-size:12px;color:var(--mut)}
+#resumeChip b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resumeChip i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff12;flex:none}
+#resumeChip i .i{width:16px;height:16px}
+@media (min-width:900px){#resumeChip{left:calc(50% + 116px)}}
+.row .main,.row .add{position:relative;z-index:1}
+/* ---- Settings: one calm list, an icon for every row ---- */
+#settings .setrow{gap:14px;align-items:center}
+.sico{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff}
+.sico .i{width:18px;height:18px}
+.sico.c1{background:linear-gradient(145deg,#6d7cff,#4a55e0)}
+.sico.c2{background:linear-gradient(145deg,#3ccf91,#22a56f)}
+.sico.c3{background:linear-gradient(145deg,#ff9f5a,#f0743b)}
+.sico.c4{background:linear-gradient(145deg,#a07bff,#7a53e6)}
+.sico.c5{background:linear-gradient(145deg,#ff6b7d,#e0364c)}
+#settings .setrow > span:not(.sico){flex:1;min-width:0}
+#settings .setrow small{display:block;margin-top:2px}
+#settings h3.sh{margin:26px 4px 8px;font-size:13px;letter-spacing:.02em}
+#settings .setgroup{border-radius:20px;overflow:hidden}
+.acctbox summary{list-style:none;cursor:pointer}
+.acctbox summary::-webkit-details-marker{display:none}
+.acctbox .chev{width:18px;height:18px;color:#ffffff80;transition:transform .2s;flex:none}
+.acctbox[open] .chev{transform:rotate(180deg)}
+.acctform{padding:4px 16px 16px}
+.acctform .actions{margin-top:12px}
+#settings .setrow > .sico{flex:0 0 34px!important;width:34px;max-width:34px}
+/* the word being sung always paints, even while its line glides into place */
+.ln .w{display:inline-block}
+.row.swiping .main{background:#0b1027f2}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1661,6 +1747,8 @@ html,body{overflow-x:hidden}
       <button class="ctl hb" id="npFav" aria-label="Add to favorites" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button></div></div>
   <div id="lyr"></div>
   <div id="lyrHint" aria-hidden="true">Tap a line to start from there</div>
+  <div id="tvTop" aria-hidden="true"><div class="tvart" id="tvArt"></div><div class="t"><b id="tvTitle"></b><span id="tvSub"></span></div><div class="tvnext" id="tvNext"></div></div>
+  <div id="tvProg" aria-hidden="true"><i id="tvFill"></i></div>
   <div id="interlude" aria-live="polite">
     <div class="iltitle" id="ilTitle"><div class="ilart" id="ilArt"></div><div class="ilts"><b id="ilSong"></b><span id="ilArtist"></span></div></div>
     <div class="ilcap"><span class="ileq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="ilKind">Intro</span><span id="ilTime">0:00</span></div>
@@ -1805,44 +1893,45 @@ html,body{overflow-x:hidden}
 
   <h3 class="sh">Playing songs</h3>
   <div class="setgroup">
-    <div class="setrow"><span><b>When I tap a song</b><small>You can always switch at the top of the player</small></span>
+    <div class="setrow"><span class="sico c1" aria-hidden="true"><svg class="i"><use href="#i-play"/></svg></span><span><b>When I tap a song</b><small>Open it in Karaoke or Listen</small></span>
       <div class="seg mini" id="setTap"><button data-v="sing">Karaoke</button><button data-v="listen">Listen</button></div></div>
-    <label class="setrow tog"><span><b>Keep the screen on</b><small>While the player is open</small></span><input type="checkbox" id="setWake"></label>
-    <label class="setrow tog"><span><b>Moving background</b><small>Colours from the cover and slow stars behind the lyrics</small></span><input type="checkbox" id="setMotion"></label>
+    <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-full"/></svg></span><span><b>Keep the screen on</b><small>While a song is open</small></span><input type="checkbox" id="setWake"></label>
+    <label class="setrow tog"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Moving background</b><small>Cover colours and slow stars</small></span><input type="checkbox" id="setMotion"></label>
   </div>
 
   <h3 class="sh">Karaoke</h3>
   <div class="setgroup">
-    <div class="setrow"><span><b>Lyrics size</b><small id="lsHint">Bigger is easier to read from far away</small></span>
+    <div class="setrow"><span class="sico c1" aria-hidden="true"><svg class="i"><use href="#i-lyrics"/></svg></span><span><b>Lyrics size</b><small id="lsHint">Bigger reads better from far away</small></span>
       <div class="stepper"><button id="lsDn" aria-label="Smaller lyrics">A−</button><b id="lsVal">100%</b><button id="lsUp" aria-label="Bigger lyrics">A+</button></div></div>
-    <div class="setrow"><span><b>Lyrics timing for your speaker</b><small id="latInfo"></small></span><button class="pill alt sm" id="latOpen">Check</button></div>
-    <label class="setrow tog"><span><b>Countdown in music-only parts</b><small>Dots and a timer during the intro and instrumentals</small></span><input type="checkbox" id="setDots"></label>
-    <label class="setrow tog"><span><b>Show my score</b><small>Your score and stars after you sing with the mic</small></span><input type="checkbox" id="setScore"></label>
-    <div class="setrow"><span><b>Recording quality</b><small>Saved as MP3 in Drive › My Karaoke › Recordings</small></span>
+    <div class="setrow"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-phones"/></svg></span><span><b>Speaker timing</b><small id="latInfo"></small></span><button class="pill alt sm" id="latOpen">Check</button></div>
+    <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-restart"/></svg></span><span><b>Intro and break cards</b><small>Countdown, time left and the next line</small></span><input type="checkbox" id="setDots"></label>
+    <div class="setrow"><span class="sico c5" aria-hidden="true"><svg class="i"><use href="#i-rec"/></svg></span><span><b>Recording quality</b><small>MP3 in Drive › My Karaoke › Recordings</small></span>
       <div class="seg mini" id="setRecQ"><button data-v="128">Good</button><button data-v="192">High</button><button data-v="320">Best</button></div></div>
   </div>
 
   <h3 class="sh">Songs on this device</h3>
   <div class="setgroup">
-    <div class="setrow"><span><b>Keep for offline use</b><small id="storageInfo"></small></span>
+    <div class="setrow"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-down"/></svg></span><span><b>Keep for offline use</b><small id="storageInfo"></small></span>
       <select class="inp sel" id="cfgKeep"><option value="5">Last 5</option><option value="10">Last 10</option><option value="20">Last 20</option><option value="40">Last 40</option><option value="80">Last 80</option></select></div>
-    <div class="setrow"><span><b>Song list</b><small id="libInfo"></small></span><button class="pill alt sm" id="syncNow">Sync now</button></div>
-    <div class="setrow"><span><b>Free up space</b><small>Removes saved songs from this device only</small></span><button class="pill alt sm danger" id="clearCache">Clear</button></div>
+    <div class="setrow"><span class="sico c1" aria-hidden="true"><svg class="i"><use href="#i-sync"/></svg></span><span><b>Song list</b><small id="libInfo"></small></span><button class="pill alt sm" id="syncNow">Sync now</button></div>
+    <div class="setrow"><span class="sico c5" aria-hidden="true"><svg class="i"><use href="#i-x"/></svg></span><span><b>Free up space</b><small>Removes saved songs from this device only</small></span><button class="pill alt sm danger" id="clearCache">Clear</button></div>
   </div>
 
-  <h3 class="sh">Username and password</h3>
-  <div class="setgroup pad">
-    <div class="sub wrap">Use these to sign in on your other phones and laptops.</div>
+  <h3 class="sh">Account</h3>
+  <details class="setgroup acctbox">
+    <summary class="setrow"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-settings"/></svg></span><span><b>Username and password</b><small>For signing in on your other devices</small></span><svg class="i chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+    <div class="acctform">
     <label class="f" for="cfgUser">Username</label>
     <input class="inp" id="cfgUser" autocomplete="username" autocapitalize="none" spellcheck="false">
     <label class="f" for="cfgPass">New password</label>
     <input class="inp" id="cfgPass" type="password" autocomplete="new-password" placeholder="At least 6 characters">
     <div class="actions"><button class="pill alt" id="saveLogin">Save username and password</button></div>
-  </div>
+    </div>
+  </details>
 
   <h3 class="sh">About</h3>
   <div class="setgroup pad">
-    <div class="note">Songs made by the Colab notebook have a clean music track, a vocals track and lyrics timed to every word. Songs not made yet still play, with the voice lowered on this device.</div>
+    <div class="note">Songs ready from the Colab notebook have clean music, a vocals track and lyrics timed to every word. Songs not ready yet still play, with the voice lowered on this phone.</div>
     <div class="note">My Karaoke <b id="appVer"></b></div>
   </div>
 </div>
@@ -1938,7 +2027,7 @@ html,body{overflow-x:hidden}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1601';
+const APP_VERSION = 'v26.12.14-1626';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2274,7 +2363,7 @@ async function sync(quiet){
     }
     saveLibrary(); indexLibrary(); render();
     const all = Object.values(songsById), ai = all.filter(hasAI).length;
-    if (!quiet) toast(`${all.length} songs · ${ai} with AI instrumental`);
+    if (!quiet) toast(ai === all.length ? `${all.length} songs, all ready` : `${all.length} songs · ${ai} ready with clean music`);
   } catch (e) {
     const have = library && library.playlists && library.playlists.length;
     toast(have && !/wrong token/.test(e.message) ? "Couldn't refresh the song list right now, showing your saved list. Tap ⟳ to try again." : 'Sync failed: ' + e.message); if (/wrong token/.test(e.message)) { cfg.token = ''; LS.set('token', ''); openSignin('Please sign in again.'); } }
@@ -2463,7 +2552,7 @@ function renderList(v, title, list, kind, pl){
   const art = isFav ? (list.length >= 4 ? mosaic(list, title, 'xl', `<span class="favbadge">${icon('heartf')}</span>`) : `<div class="cov xl favcov" aria-hidden="true">${icon('heartf')}</div>`)
             : mosaic(pl ? pl.songs : list, title, 'xl');
   const kick = isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' ? 'On this device' : 'Playlist';
-  const sub = kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : `${plural(list.length, 'song')} · ${aiCount(list)} with AI instrumental`;
+  const sub = kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : (aiCount(list) === list.length ? plural(list.length, 'song') : `${plural(list.length, 'song')} · ${aiCount(list)} ready with clean music`);
   const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Home'}</button>`;
   const bgId = (list.find(s => s.cover) || {}).cover, big = list.length > 12;
   if (isFav && !list.length) {           // nothing saved yet: a plain page like Recordings, no big empty header
@@ -2503,9 +2592,9 @@ function renderList(v, title, list, kind, pl){
 
 function songRows(list, showPl, off){
   off = off || 0;
-  return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}">
+  return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}"><span class="swp l" aria-hidden="true">${icon('next')}Play next</span><span class="swp r" aria-hidden="true">Up next${icon('queue')}</span>
     <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name">${esc(titleOf(s))}</div>
-      <div class="sub">${artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span> · ` : ''}<span class="code">No. ${songCode(s)}</span>${showPl && s.pl ? ' · ' + esc(s.pl) : ''}${isCached(s) ? ' · <span class="off">offline</span>' : ''}</div></div>
+      <div class="sub">${[artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span>` : '', showPl && s.pl ? esc(s.pl) : ''].filter(Boolean).join(' · ')}${isCached(s) ? ' · <span class="off">offline</span>' : ''}</div></div>
       ${favs.has(s.id) ? icon('heartf', 'fav') : ''}</button>
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
 }
@@ -2795,7 +2884,7 @@ function natAddOrig(){
 // Listen: the original song file is opened next to the AI tracks, so Original / Instrumental / Vocals switch instantly
 // Listen › Original always plays your real original file. Only very long recordings on phones (over 9 minutes) skip it
 // to stay within the phone's memory; then Original plays the vocals and instrumental together.
-const LOW_MEM_SECS = 540;
+const LOW_MEM_SECS = 330;       // phones: songs longer than 5½ minutes skip the extra Original copy (saves memory, prevents crashes)
 async function loadOrig(song){
   if (!song || play.mode !== 'listen' || eng.mode !== 'ai' || (eng.o && eng.oId === song.id)) return;
   if (matchMedia('(pointer: coarse)').matches && eng.dur > LOW_MEM_SECS) return;
@@ -3092,6 +3181,7 @@ function resetScore(){ score.refFrames = score.micFrames = score.hits = 0; score
 const rate = []; let rateTick = 0, combo = 0;
 // Every second while you sing: Perfect / Great / Good, with a combo for streaks
 function judge(){
+  return;                                   // scores are off: no Perfect / Great pop-ups
   const sung = rate.filter(v => v !== null && v >= 0), ref = rate.filter(v => v !== null);
   if (!mic.stream || ref.length < 8 || sung.length < 6) return;
   const r = sung.reduce((a, b) => a + b, 0) / ref.length;
@@ -3843,6 +3933,7 @@ function updateInterlude(t, i, j, end){
   } else if (j >= L.length && i >= 0 && L[i].text && t > end + 2 && eng.dur - t > 3 && voiceQuiet(end + 0.3, t) && voiceQuiet(t, Math.min(eng.dur, t + 4))) { kind = 'Outro'; from = end; to = eng.dur; }
   const show = !!kind && cfg.dots !== false;
   if (show !== il.shown) { il.shown = show; el.classList.toggle('show', show); $('#lyr').classList.toggle('dim', show); if (show) endBrowse(true); }
+  const intro = show && kind === 'Intro'; if (intro !== il.intro) { il.intro = intro; $('#stage').classList.toggle('ilintro', intro); }
   if (!show) return;
   if (kind !== il.kind || il.song !== current) {
     il.kind = kind; il.song = current; el.dataset.kind = kind.toLowerCase();
@@ -3968,13 +4059,14 @@ function softImage(u){
   softCache.set(u, p); return p;
 }
 function showSongInfo(s){
+  if ($('#stage').classList.contains('tv')) setTimeout(tvInfo, 0);
   const stg = $('#stage');
   stg.style.setProperty('--h1', hue(titleOf(s)));
   $('#ldCover').innerHTML = songCover(s, 'xl'); hydrate($('#ldCover'));
   $('#stTitle').textContent = titleOf(s);
   $('#stSub').textContent = detailsOf(s) || s.pl || '';
   const chip = $('#stChip');
-  if (filter) { chip.className = 'chip ' + eng.mode; chip.textContent = eng.mode === 'ai' ? 'AI instrumental' : 'Basic vocal remover'; }
+  if (filter) { chip.className = 'chip ' + eng.mode; chip.textContent = eng.mode === 'ai' ? 'Clean music' : 'Voice lowered on this phone'; }
   else { chip.className = 'chip'; chip.textContent = ''; }
   updateBest(); updateFav();
   applyPalette(null, titleOf(s));
@@ -4029,6 +4121,7 @@ function updateSoundSum(){
 function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; $('#micState').textContent = on ? 'On' : 'Off'; $('#micSec').classList.toggle('off', !on); }
 function updateRecBtn(){ const on = rec.active; $('#stage').classList.toggle('recording', on); $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop' : 'Record'; }
 function updateUpNext(){
+  if ($('#stage').classList.contains('tv')) setTimeout(tvInfo, 0);
   const up = upcoming();
   $('#miniNext').hidden = !up.length;
   const u = $('#upNext'); u.hidden = !up.length;
@@ -4168,7 +4261,7 @@ function closeStage(){ soundPanel(false); queuePanel(false); moreMenu(false); ex
 // TV mode: full screen, giant lyrics, controls hide by themselves
 let tvT;
 function enterTv(){
-  const s = $('#stage'); s.classList.add('tv'); tvUi();
+  const s = $('#stage'); s.classList.add('tv'); tvUi(); tvInfo();
   play.tvFs = !fsEl(); if (play.tvFs) goFull(true, true);
   lastLine = -2;
 }
@@ -4241,7 +4334,7 @@ $('#echo').oninput = () => { LS.set('echo', +$('#echo').value); applyMicSettings
 $('#laneTog').onchange = () => { cfg.lane = $('#laneTog').checked; LS.set('lane', cfg.lane); updateLane(); };
 $('#duetTog').onchange = () => {
   cfg.duet = $('#duetTog').checked;
-  if (cfg.duet && eng.mode !== 'ai') { cfg.duet = false; $('#duetTog').checked = false; return toast('Duet needs an AI song (run the Colab notebook)'); }
+  if (cfg.duet && eng.mode !== 'ai') { cfg.duet = false; $('#duetTog').checked = false; return toast('Duet works once this song is ready with clean music (made by Colab)'); }
   if (cfg.duet && !lyr.synced) toast('Duet works best with synced lyrics');
   drawLyrics(); updateSoundSum();
 };
@@ -4421,7 +4514,7 @@ $('#siForm').onsubmit = async e => {
 };
 async function signOut(){
   cfg.token = ''; LS.set('token', ''); LS.set('user', '');
-  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); document.documentElement.classList.remove('hasmini'); current = null; reserve = []; autoNext = [];
+  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); document.documentElement.classList.remove('hasmini'); LS.set('resume', null); current = null; reserve = []; autoNext = [];
   library = null; LS.set('library', null); idbDel('library:v1').catch(() => {}); indexLibrary();
   await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); recs = null;
   $('#settings').classList.remove('show'); setTab('home'); openSignin('Signed out. Sign in to open your songs.');
@@ -4454,12 +4547,12 @@ function styleButtons(){
 function setUi(){
   document.querySelectorAll('#setTap button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.tapMode));
   document.querySelectorAll('#setRecQ button').forEach(b => b.classList.toggle('on', +b.dataset.v === +cfg.recQ));
-  $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setScore').checked = cfg.score; $('#setMotion').checked = cfg.motion;
+  $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setMotion').checked = cfg.motion;
   document.documentElement.classList.toggle('still', !cfg.motion);
 }
 document.querySelectorAll('#setTap button').forEach(b => b.onclick = () => { cfg.tapMode = b.dataset.v; LS.set('tapMode', cfg.tapMode); setUi(); });
 document.querySelectorAll('#setRecQ button').forEach(b => b.onclick = () => { cfg.recQ = +b.dataset.v; LS.set('recQ', cfg.recQ); setUi(); });
-for (const [id, k] of [['setWake', 'wake'], ['setDots', 'dots'], ['setScore', 'score'], ['setMotion', 'motion']])
+for (const [id, k] of [['setWake', 'wake'], ['setDots', 'dots'], ['setMotion', 'motion']])
   $('#' + id).onchange = () => { cfg[k] = $('#' + id).checked; LS.set(k, cfg[k]); setUi(); if (k === 'wake' && $('#stage').classList.contains('show')) keepAwake(cfg.wake); };
 $('#setBtn').onclick = () => cfg.token ? openSettings() : openSignin();
 $('#setClose').onclick = () => $('#settings').classList.remove('show');
@@ -4585,7 +4678,7 @@ function applyModeUi(){
 function knob(){ const sw = $('#modeSw'), on = sw.querySelector('button.on'); if (!on || !on.offsetWidth) return; sw.style.setProperty('--kw', on.offsetWidth + 'px'); sw.style.setProperty('--kx', (on.offsetLeft - 3) + 'px'); }
 const MIXNAME = { original: 'Original', karaoke: 'Instrumental', vocals: 'Vocals only' };
 function setMix(m){
-  if (m !== 'original' && current && !hasAI(current)) return toast('Instrumental and Vocals need an AI song (made by the Colab notebook)');
+  if (m !== 'original' && current && !hasAI(current)) return toast('Instrumental and Vocals come once this song is ready (made by Colab)');
   play.mixL = m; LS.set('mix:listen', m);
   updatePads(); syncSource(); if (nat.on) natGains(false); else if (eng.playing) natSync();
   if (m === 'original' && current) loadOrig(current);
@@ -4708,7 +4801,7 @@ function lbMove(y){
 }
 function lbStart(){ lb.on = true; clearTimeout(lb.t); $('#lyr').classList.add('browse'); $('#stage').classList.add('browsing'); }
 (() => {
-  const box = $('#lyr'), ok = () => lyr.synced && lyr.lines.length && !box.classList.contains('plain') && !box.classList.contains('dim') && play.mode === 'sing';
+  const box = $('#lyr'), ok = () => lyr.synced && lyr.lines.length && !box.classList.contains('plain') && !box.classList.contains('dim') && (play.mode === 'sing' || cfg.lsnLyr) && !rec.active;
   box.addEventListener('pointerdown', e => { if (!ok()) return; lb.id = e.pointerId; lb.y0 = e.clientY; lb.moved = false; lb.base = parseFloat(box.style.getPropertyValue('--y')) || 0; clearTimeout(lb.t); });
   box.addEventListener('pointermove', e => {
     if (e.pointerId !== lb.id) return;
@@ -4841,7 +4934,7 @@ function songMenu(s){
   if (!m) { m = document.createElement('div'); m.id = 'songMenu'; m.setAttribute('role', 'dialog'); document.body.appendChild(m);
     m.addEventListener('click', e => { if (e.target === m) closeSongMenu(); }); }
   const fav = favs.has(s.id), p = plOf(s);
-  m.innerHTML = `<div class="smbox"><div class="smhead">${songCover(s, 'sm')}<div class="t"><b>${esc(titleOf(s))}</b><span>${esc(artistOf(s) || s.pl || '')}</span></div></div>
+  m.innerHTML = `<div class="smbox"><div class="smhead">${songCover(s, 'sm')}<div class="t"><b>${esc(titleOf(s))}</b><span>${esc([artistOf(s), 'No. ' + songCode(s)].filter(Boolean).join(' · '))}</span></div></div>
     <button data-a="sing">${icon('mic')}<span>Sing now</span></button>
     <button data-a="listen">${icon('phones')}<span>Listen now</span></button>
     <button data-a="next">${icon('next')}<span>Play next</span></button>
@@ -4891,6 +4984,41 @@ function closeSongMenu(){ const m = $('#songMenu'); if (m) m.classList.remove('s
   document.addEventListener('click', e => { if (fired) { fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener('contextmenu', e => { const d = sOf(e); if (d) { e.preventDefault(); songMenu(songsById[d.dataset.sid]); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSongMenu(); });
+}
+
+// ---- TV mode: title bar (when you tap, and during music parts), Up next, and a thin progress line ----
+function tvInfo(){
+  if (!current) return;
+  $('#tvTitle').textContent = titleOf(current); $('#tvSub').textContent = artistOf(current) || current.pl || '';
+  $('#tvArt').innerHTML = songCover(current, 'sm'); hydrate($('#tvArt'));
+  const up = upcoming()[0]; $('#tvNext').innerHTML = up ? `<small>Up next</small><b>${esc(titleOf(up))}</b>` : '';
+}
+{ let last = 0;
+  const loop = () => {
+    const s = $('#stage');
+    if (s.classList.contains('tv') && eng.dur) {
+      const now = performance.now();
+      if (now - last > 200) { last = now; $('#tvFill').style.transform = `scaleX(${Math.min(1, songTime() / eng.dur).toFixed(4)})`;
+        s.classList.toggle('tvcard', $('#interlude').classList.contains('show')); }
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+// ---- after an unexpected reload (the phone closed the page), offer to continue where you were ----
+{ setInterval(() => { if (current && eng.dur && eng.playing) LS.set('resume', { id: current.id, t: Math.floor(songTime()), m: play.mode, at: Date.now() }); }, 4000);
+  addEventListener('pagehide', () => { if (current && eng.dur) LS.set('resume', { id: current.id, t: Math.floor(songTime()), m: play.mode, at: Date.now() }); });
+  const r = LS.get('resume', null);
+  const offer = () => {
+    const s = r && songsById[r.id]; if (!s || Date.now() - r.at > 3 * 3600e3 || current) return;
+    const b = document.createElement('button'); b.id = 'resumeChip';
+    b.innerHTML = `${icon('play')}<span><small>Continue where you stopped</small><b>${esc(titleOf(s))} · ${fmt(r.t)}</b></span><i aria-label="Dismiss">${icon('x')}</i>`;
+    document.body.appendChild(b); requestAnimationFrame(() => b.classList.add('show'));
+    const done = () => { b.classList.remove('show'); setTimeout(() => b.remove(), 300); LS.set('resume', null); };
+    b.onclick = e => { if (e.target.closest('i')) return done(); done(); setMode(r.m === 'listen' ? 'listen' : 'sing', true); openStage(); loadSong(live(s), { at: Math.max(0, r.t - 2) }); };
+    setTimeout(() => { if (document.body.contains(b)) done(); }, 15000);
+  };
+  setTimeout(offer, 1500);
 }
 </script>
 </body>
