@@ -1821,7 +1821,6 @@ html,body{overflow-x:hidden}
   <div id="recCount" aria-live="assertive"></div>
   <div id="soundScrim"></div>
   <div id="moreMenu" role="menu" aria-label="More options">
-    <button role="menuitem" class="sng" id="lyrBtn"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg><span><b>Lyrics and timing</b><small>Fix early or late lyrics, search, text size</small></span></button>
     <button role="menuitem" class="sng" id="tvBtn"><svg class="i" aria-hidden="true"><use href="#i-tv"/></svg><span><b>TV mode</b><small>Big lyrics only, for parties and screen mirroring</small></span></button>
     <button role="menuitem" id="fullBtn"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg><span><b id="fullLbl">Full screen</b><small>Hide the browser bars</small></span></button>
   </div>
@@ -2073,7 +2072,7 @@ html,body{overflow-x:hidden}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1638';
+const APP_VERSION = 'v26.12.14-1702';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3837,7 +3836,7 @@ function drawLyrics(){
   const box = $('#lyr'), duet = cfg.duet && eng.mode === 'ai' && lyr.synced;
   box.classList.toggle('plain', !lyr.synced && lyr.lines.length > 0);
   if (!lyr.lines.length) {
-    box.innerHTML = `<div class="nolyr">No lyrics for this song yet.<br>Tap the lyrics button at the top right to search or paste them.</div>`;
+    box.innerHTML = `<div class="nolyr">No lyrics for this song yet.<br>They appear once the Colab notebook has made this song.</div>`;
   } else {
     box.innerHTML = lyr.lines.map((l, i) => {
       const words = l.text ? l.text.split(/\s+/).map(w => `<span class="w">${esc(w)}</span>`).join(' ') : '<span class="brkdots" aria-hidden="true"><i></i><i></i><i></i></span>';
@@ -4448,7 +4447,7 @@ $('#recShare').onclick = async () => {
 };
 
 // lyrics sheet
-$('#lyrBtn').onclick = () => {
+if ($('#lyrBtn')) $('#lyrBtn').onclick = () => {
   moreMenu(false);
   if (!current) return;
   $('#lyrQ').value = (artistOf(current) ? artistOf(current) + ' ' : '') + titleOf(current).replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim();
