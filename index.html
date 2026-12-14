@@ -1751,6 +1751,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* words in brackets are backing vocals: a little smaller and softer, like the big music apps */
 .ln .w[data-bv]{font-size:.72em;font-weight:700;opacity:.8;letter-spacing:-.01em}
+/* the glow is one small picture stretched to the screen (light on memory) */
+.glowcv{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#sky .glowcv{z-index:0}
+/* while the player covers the screen, the home background is not drawn at all */
+html.onstage #sky{visibility:hidden;transition:visibility 0s .6s}
+html:not(.onstage) #sky{visibility:visible}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2150,7 +2156,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2001';
+const APP_VERSION = 'v26.12.14-2041';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5281,6 +5287,58 @@ addEventListener('unhandledrejection', e => { console.warn('promise error caught
   };
   setTimeout(restore, 0);
 }
+
+// ===== Background glow, drawn small and stretched =====
+// The coloured glow behind the app used to be 8 huge moving circles. On an iPhone (3× screen) each one
+// needed about 35 MB of graphics memory, almost 300 MB in total, which made iOS close the app.
+// Now each glow is one tiny picture (about 90 px wide) redrawn 15 times a second and stretched to the
+// screen: it looks the same because the glow is soft anyway, and it needs almost no memory.
+(() => {
+  const SETS = {
+    aura: { host: $('#aura'), vars: () => $('#stage'), pre: '--c', def: ['#3a4bd8', '#b03a8c', '#1f7aa8', '#6b3ad1'], S: 120, m1: 0.45, s1: 0.32, s2: 0.66,
+      b: [[5, 5, 0, 0, 24, 28, 22, 1.15, .78], [5, 30, 1, 0, 29, -24, 30, .9, .78], [20, 2, 0, 1, 26, 30, -18, 1.1, .78], [-5, -5, 1, 1, 33, -26, -24, 1.2, .6]] },
+    sky: { host: $('#sky'), vars: () => document.documentElement, pre: '--g', def: ['#3a4bd8', '#8a3aa8', '#1f6aa8', '#5b3ad1'], S: 110, m1: 0.40, s1: 0.30, s2: 0.64,
+      b: [[3, -3, 0, 0, 30, 28, 22, 1.15, .6], [7, 15, 1, 0, 36, -24, 30, .9, .6], [9, 15, 0, 1, 33, 30, -18, 1.1, .6], [5, 9, 1, 1, 40, -26, -24, 1.2, .44]] }
+  };
+  const probe = document.createElement('canvas').getContext('2d');
+  const rgb = c => { probe.fillStyle = '#000'; probe.fillStyle = c || '#000'; const v = probe.fillStyle;
+    if (v[0] === '#') return [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)); const m = v.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(Number); };
+  for (const k in SETS) {
+    const o = SETS[k]; if (!o.host) continue;
+    o.host.querySelectorAll('.ab').forEach(e => e.remove());
+    const cv = document.createElement('canvas'); cv.className = 'glowcv'; cv.setAttribute('aria-hidden', 'true');
+    o.host.insertBefore(cv, o.host.firstChild); o.cv = cv; o.g = cv.getContext('2d'); o.col = o.def.map(rgb); o.tc = 0;
+  }
+  const ease = (t, d) => { let u = (t / d) % 2; if (u > 1) u = 2 - u; return 0.5 - 0.5 * Math.cos(Math.PI * u); };
+  function draw(o, t, now){
+    const vw = innerWidth, vh = innerHeight, V = Math.max(vw, vh) / 100, W = 90, H = Math.max(40, Math.round(W * vh / vw)), f = W / vw;
+    if (o.cv.width !== W || o.cv.height !== H) { o.cv.width = W; o.cv.height = H; }
+    if (now - o.tc > 400) {                       // the song's colours: read now and then, then blended in smoothly
+      o.tc = now; const cs = getComputedStyle(o.vars()); o.tgt = o.def.map((d, i) => rgb(cs.getPropertyValue(o.pre + (i + 1)).trim() || d));
+    }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) o.col[i][j] += (o.tgt[i][j] - o.col[i][j]) * 0.08;
+    const g = o.g; g.clearRect(0, 0, W, H);
+    o.b.forEach(([x, y, rx, by, d, dx, dy, sc, op], i) => {
+      const e = ease(t, d), cx = ((rx ? vw : 0) + x * V + dx * V * e) * f, cy = ((by ? vh : 0) + y * V + dy * V * e) * f;
+      const R = o.S * V * 0.7071 * (1 + (sc - 1) * e) * f, [r, gg, b] = o.col[i].map(Math.round);
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * o.s2);
+      gr.addColorStop(0, `rgba(${r},${gg},${b},${op})`); gr.addColorStop(o.s1 / o.s2, `rgba(${r},${gg},${b},${op * o.m1})`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    });
+  }
+  let last = 0;
+  function loop(now){
+    requestAnimationFrame(loop);
+    if (now - last < 66) return; last = now;
+    try {
+      const still = cfg.motion === false || matchMedia('(prefers-reduced-motion: reduce)').matches, t = still ? 0 : now / 1000;
+      const onStage = $('#stage').classList.contains('show');
+      if (SETS.aura.cv && onStage) draw(SETS.aura, t, now);
+      if (SETS.sky.cv && (!onStage || !document.documentElement.classList.contains('onstage'))) draw(SETS.sky, t, now);
+    } catch (e) { console.warn('glow skipped', e); }
+  }
+  requestAnimationFrame(loop);
+})();
 </script>
 </body>
 </html>
