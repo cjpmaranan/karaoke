@@ -1350,6 +1350,10 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 }
 @media (max-width:360px){.searchbig #search{font-size:15px;padding-left:42px}}
 
+.cov.av.artimg{background:#1a2050}
+.cov.av.artimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.cov.av.artimg.broken img{display:none}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1722,7 +1726,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1402';
+const APP_VERSION = 'v26.12.14-1405';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2227,7 +2231,8 @@ function searchResults(){
     }
     const arts = Object.values(ac).sort((x, y) => y.n - x.n || x.name.localeCompare(y.name)).slice(0, 24);
     if (arts.length) h += `<div class="sechead"><h2 class="sec">Artists</h2></div><div class="artrow">${arts.map(a =>
-      `<button class="artist" data-a="${esc(a.name)}" title="${esc(a.name)}">${cover(a.name, 'av', a.cover)}<span class="an">${esc(a.name)}</span></button>`).join('')}</div>`;
+      `<button class="artist" data-a="${esc(a.name)}" title="${esc(a.name)}">${artistPic(a)}<span class="an">${esc(a.name)}</span></button>`).join('')}</div>`;
+    fetchArtistPics(arts.map(a => a.name));
     h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="grid">${library.playlists.map(plCard).join('')}</div>`;
   }
   box.innerHTML = h; hydrate(box);
@@ -4526,6 +4531,26 @@ window._k = { eng, play, nat, get take(){ return take; }, cap, setMode: m => set
 if (cfg.token && online()) setTimeout(() => driveToken().catch(() => {}), 400);
 // a light tap you can feel (Android) on the actions that change something
 document.addEventListener('click', e => { if (navigator.vibrate && e.target.closest('.add,#favBtn,.modesw button,#tabs button,[data-hs],[data-hl]')) try { navigator.vibrate(8); } catch (x) {} }, { passive: true });
+
+// ---- artist photos (Search › Artists): the artist's own picture; their song cover only when none is found ----
+let artistPics = LS.get('artistPics', {}), artistAsked = new Set();
+function artistPic(a){
+  const u = artistPics[a.name.toLowerCase()];
+  if (u) return `<div class="cov av has-img artimg" aria-hidden="true"><img alt="" decoding="async" loading="lazy" src="${esc(u)}" onerror="this.parentNode.classList.add('broken')"></div>`;
+  return cover(a.name, 'av', a.cover);
+}
+async function fetchArtistPics(names){
+  const need = names.filter(n => !(n.toLowerCase() in artistPics) && !artistAsked.has(n));
+  if (!need.length || !online() || !cfg.token) return;
+  need.forEach(n => artistAsked.add(n));
+  try {
+    const j = await api({ action: 'artists', names: JSON.stringify(need) }, 60000);
+    if (!j || !j.pics) return;
+    for (const [n, u] of Object.entries(j.pics)) artistPics[n.toLowerCase()] = u || '';
+    LS.set('artistPics', artistPics);
+    if (nav.view === 'search' && !searchQ.trim()) searchResults();
+  } catch (e) { need.forEach(n => artistAsked.delete(n)); }
+}
 </script>
 </body>
 </html>
