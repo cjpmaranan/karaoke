@@ -1433,6 +1433,41 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 @media (max-height:700px){#stage .btnrow .big,#stage .seg.mixseg{height:46px}#stage .btnrow .big.qic{flex-basis:46px!important;width:46px}}
 #stage .upnext span{color:#ffd76a}
 
+/* ================= v32 · lyrics and player in the song's own colours ================= */
+/* one lyric colour per song: white warmed by the cover's colour (plain white on older phones) */
+#stage{--lyc:#fff;--lyglow:#ffffff40}
+@supports (color:color-mix(in srgb,red,blue)){
+  #stage.tinted{--lyc:color-mix(in srgb,var(--tint) 30%,#fff);--lyglow:color-mix(in srgb,var(--tint) 70%,transparent)}
+}
+.ln .tag{display:none}
+.ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 7%),#ffffff6b calc(var(--p,0%) + 7%));-webkit-background-clip:text;background-clip:text}
+.ln.on .w.done,.ln.cho.on .w.done{color:var(--lyc);text-shadow:0 0 24px var(--lyglow)}
+/* get-ready dots in the same colour */
+.ln.cd1::before,.ln.cd2::before,.ln.cd3::before{background:var(--lyc);box-shadow:22px 0 0 var(--lyc),44px 0 0 var(--lyc);filter:drop-shadow(0 0 8px var(--lyglow))}
+.ln.cd2::before{box-shadow:22px 0 0 var(--lyc),44px 0 0 transparent}
+.ln.cd1::before{box-shadow:22px 0 0 transparent,44px 0 0 transparent}
+/* the music-only card: quiet label, a thin bar in the song's colour, and the next line shown like a lyric */
+#interlude{gap:12px}
+.ilcap{width:min(100%,560px)}
+#ilKind{font-size:17px;font-weight:700;color:#ffffffd9;letter-spacing:0}
+#ilTime{font-size:15px;font-weight:600;color:#ffffff99}
+.ilbar{width:min(100%,560px);height:4px;background:#ffffff1a}
+.ilbar i{background:linear-gradient(90deg,var(--tint,#fff),var(--lyc))}
+.ilup{margin-top:18px;gap:4px}
+.iluplab{font-size:13px;font-weight:600;color:#ffffff80}
+.ilNext{font-size:calc(30px * var(--ls,1));color:#ffffff5c}
+@media (min-width:900px){.ilNext{font-size:calc(42px * var(--ls,1))}}
+@media (max-height:700px){.ilNext{font-size:calc(25px * var(--ls,1))}}
+#stage .upnext span{color:var(--lyc)}
+/* bottom of the player: even spacing, times that read clearly */
+@media (max-width:899px){
+  #stage > .dock{gap:14px}
+  #stage .ctrls{margin:2px 0 4px}
+}
+#stage .times{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px;letter-spacing:.02em}
+#stage #tCur{color:#fffffff2;font-weight:700}
+#stage #tDur{color:#ffffff8c;font-weight:600}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1805,7 +1840,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1436';
+const APP_VERSION = 'v26.12.14-1441';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3565,7 +3600,7 @@ function drawLyrics(){
   } else {
     box.innerHTML = lyr.lines.map((l, i) => {
       const words = l.text ? l.text.split(/\s+/).map(w => `<span class="w">${esc(w)}</span>`).join(' ') : '<span class="brkdots" aria-hidden="true"><i></i><i></i><i></i></span>';
-      return `<div class="ln${l.cho ? ' cho' : ''}${l.choStart ? ' chostart' : ''}${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}${l.choStart && l.text ? '<span class="tag">Chorus</span>' : ''}<span class="lt">${words}</span></div>`;
+      return `<div class="ln${l.cho ? ' cho' : ''}${l.choStart ? ' chostart' : ''}${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}<span class="lt">${words}</span></div>`;
     }).join('');
     // word weights for the fill (longer words take longer to sing)
     lyr.lines.forEach((l, i) => {
@@ -3708,7 +3743,7 @@ function updateInterlude(t, i, j, end){
     il.kind = kind; $('#ilKind').textContent = kind;
     const nx = nxt >= 0 ? L[nxt].text : '';
     $('#ilNext').textContent = nx; $('#interlude').classList.toggle('nonext', !nx);
-    $('#ilUpLab').textContent = nxt >= 0 && L[nxt].choStart ? 'Next · Chorus' : 'Next';
+    $('#ilUpLab').textContent = 'Next';
   }
   const left = Math.max(0, to - t), sec = Math.ceil(left - 0.05);
   if (sec !== il.sec) { il.sec = sec; $('#ilTime').textContent = fmt(sec); }
