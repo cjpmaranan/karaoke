@@ -1181,6 +1181,8 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 #settings .stydesc{margin-top:2px}
 #settings select,#settings input:not([type=checkbox]){background:#ffffff0d!important;border:1px solid #ffffff22!important;color:var(--paper)}
 #settings select option{background:#0b1030;color:var(--paper)}
+/* Listen has nothing to set in Sound any more (no sound styles) */
+#stage.listen #soundBtn{display:none!important}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1323,10 +1325,6 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
   </div>
   <div id="soundPanel" role="dialog" aria-label="Sound">
     <div class="sphead"><b>Sound</b><span class="sum" id="soundSum"></span><button class="sheetx" id="soundClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
-    <div class="spsec">
-      <div class="sptitle">Sound style</div>
-      <div class="styles" id="styles" role="group" aria-label="Sound style"></div>
-    </div>
     <div class="spsec sng">
       <div class="sptitle">This song</div>
       <div class="pads">
@@ -1426,8 +1424,6 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
   <div class="setgroup">
     <div class="setrow"><span><b>When I tap a song</b><small>You can always switch at the top of the player</small></span>
       <div class="seg mini" id="setTap"><button data-v="sing">Karaoke</button><button data-v="listen">Listen</button></div></div>
-    <div class="setrow col"><span><b>Sound style</b><small>The mood of every song. Change it anytime in Sound.</small></span>
-      <div class="styles" id="setStyles"></div></div>
     <label class="setrow tog"><span><b>Keep the screen on</b><small>While the player is open</small></span><input type="checkbox" id="setWake"></label>
     <label class="setrow tog"><span><b>Moving background</b><small>Colours from the cover and slow stars behind the lyrics</small></span><input type="checkbox" id="setMotion"></label>
   </div>
@@ -1559,7 +1555,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1205';
+const APP_VERSION = 'v26.12.14-1238';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3304,7 +3300,7 @@ async function loadLyrics(song){
         if (/^\s*\{/.test(t)) throw new Error('not a lyrics file');
         const timed = /\[lx:\d\]/.test(t) ? ', every word timed to the singer' : '';
         // where the words came from is written in the file itself
-        const src = /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:file\]/.test(t) ? 'the song file' + timed : /\[re:ai\]/.test(t) ? "AI, from the singer's voice (may have mistakes)" : 'your lyrics' + timed;
+        const src = /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:web\]/.test(t) ? 'lyrics.ovh' + timed : /\[re:file\]/.test(t) ? 'the song file' + timed : /\[re:ai\]/.test(t) ? "AI, from the singer's voice (may have mistakes)" : 'your lyrics' + timed;
         if (cached && cached.source === 'your Drive' && !mine) return;        // your own corrections win
         if (!cached || cached.text !== t) { LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); }
         return;
@@ -3312,8 +3308,8 @@ async function loadLyrics(song){
     }
     const j = await api({ action: 'lyrics', name: artistOf(song) ? `${artistOf(song)} ${titleOf(song)}` : song.name, dur: Math.round(eng.dur), lyr: song.lyr || '', file: song.name });
     if (current !== song) return;
-    const tag = t => /\[re:lrclib\]/.test(t) ? 'LRCLIB' : /\[re:file\]/.test(t) ? 'the song file' : /\[re:ai\]/.test(t) ? "AI, from the singer's voice (may have mistakes)" : 'your Drive';
-    const src = j.source === 'saved' ? tag(j.text || '') + (/\[lx:\d\]/.test(j.text || '') ? ', every word timed to the singer' : '') : j.source === 'voice' ? 'LRCLIB, timed word by word to the singer' : j.source === 'ai' ? 'AI, from the singer\'s voice' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
+    const tag = t => /\[re:lrclib\]/.test(t) ? 'LRCLIB' : /\[re:web\]/.test(t) ? 'lyrics.ovh' : /\[re:file\]/.test(t) ? 'the song file' : /\[re:ai\]/.test(t) ? "AI, from the singer's voice (may have mistakes)" : 'your Drive';
+    const src = j.source === 'saved' ? tag(j.text || '') + (/\[lx:\d\]/.test(j.text || '') ? ', every word timed to the singer' : '') : j.source === 'voice' ? (/\[re:web\]/.test(j.text || '') ? 'lyrics.ovh' : 'LRCLIB') + ', timed word by word to the singer' : j.source === 'ai' ? 'AI, from the singer\'s voice' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
     LS.set('lyr:' + song.id, { text: j.text || '', source: src });
     setLyrics(j.text || '', src === 'none' ? '' : src);
   } catch (e) { if (current === song) setLyrics('', ''); }
@@ -3577,8 +3573,7 @@ function updatePads(){
 function updateSoundSum(){
   const k = songPref('key', 0);
   const t = Math.round(songPref('tempo', 1) * 100), gv = Math.round(eng.guide * 100);
-  const sty = cfg.style !== 'natural' ? (STYLES[cfg.style] || STYLES.natural).name : '';
-  $('#soundSum').textContent = play.mode === 'listen' ? (sty || 'Natural') : [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${t}%`, sty, cfg.duet ? 'Duet' : gv ? `Guide ${gv}%` : ''].filter(Boolean).join(' · ');
+  $('#soundSum').textContent = [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${t}%`, cfg.duet ? 'Duet' : gv ? `Guide ${gv}%` : ''].filter(Boolean).join(' · ');
   const b = $('#soundBtn span'); if (b) b.textContent = k ? `Key ${k > 0 ? '+' : ''}${k}` : 'Sound';
 }
 function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; $('#micState').textContent = on ? 'On' : 'Off'; $('#micSec').classList.toggle('off', !on); }
@@ -3995,6 +3990,7 @@ function openSettings(){
 }
 // draws the style buttons (Sound panel and Settings share them)
 function styleButtons(){
+  cfg.style = 'natural'; LS.set('style', 'natural'); applyStyle('natural', true); return;      // no sound styles: every song plays exactly as recorded
   const h = Object.entries(STYLES).map(([k, s]) => `<button data-st="${k}" aria-pressed="false">${s.name}</button>`).join('');
   for (const box of [$('#styles'), $('#setStyles')]) {
     box.innerHTML = h; box.querySelectorAll('button').forEach(b => b.onclick = () => { applyStyle(b.dataset.st); });
