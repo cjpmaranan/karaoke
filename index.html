@@ -1398,6 +1398,41 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 .ln.brk{padding:6px 0}
 .ln.brk .brkdots{display:none}
 
+/* ================= v31 · player bottom: calmer, lighter, one family ================= */
+/* the three tools (Mic · Record · Sound) and the Listen switch share one shape */
+#stage .btnrow{gap:10px}
+#stage .btnrow .big{height:52px;border-radius:20px;gap:8px;font-size:14.5px;font-weight:650;letter-spacing:.005em;
+  background:#ffffff0f!important;box-shadow:inset 0 0 0 1px #ffffff17!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#stage .btnrow .big .i{width:20px;height:20px}
+#stage .btnrow .big.on{background:linear-gradient(180deg,#fff,#ece6d6)!important;color:#10162f;box-shadow:0 10px 24px -12px #fff8!important}
+#stage .btnrow .big.rec .i{color:#ff6b7d}
+#stage .btnrow .big.rec.on{background:linear-gradient(180deg,#ff6b7d,#e0263f)!important;color:#fff;box-shadow:0 10px 26px -10px #e0263fcc!important}
+#stage .btnrow .big.rec.on .i{color:#fff}
+#stage .btnrow .big.rec.on::after{content:"";position:absolute;inset:-3px;border-radius:23px;box-shadow:0 0 0 2px #ff6b7d88;animation:recring 1.4s ease-out infinite;pointer-events:none}
+@keyframes recring{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.06)}}
+#stage .seg.mixseg{height:52px;border-radius:20px;padding:4px;background:#ffffff0f!important;box-shadow:inset 0 0 0 1px #ffffff17!important}
+#stage .mixseg button{border-radius:16px;font-size:14px;color:#ffffffb8}
+#stage .mixseg button.on{background:linear-gradient(180deg,#fff,#ece6d6);color:#10162f}
+#stage .btnrow .big.qic{flex:0 0 52px!important;width:52px;border-radius:50%}
+/* transport: clear white icons, the play button with a soft glass ring */
+#stage .ctrls .ctl:not(.play){color:#fffffff0}
+#stage .ctrls .ctl:not(.play) .i{width:26px;height:26px}
+#stage .ctrls .ctl.on:not(.play){color:var(--wipe)}
+#stage .ctrls .play{box-shadow:0 0 0 7px #ffffff12,0 16px 36px -14px #000d!important}
+#stage.tinted #playBtn{box-shadow:0 0 0 7px #ffffff12,0 16px 36px -12px var(--tint)!important}
+/* progress: easy-to-read times; the Listen bar a touch thicker with a glowing knob */
+#stage .times{font-size:13px;font-weight:600;color:#ffffffa6;font-variant-numeric:tabular-nums;margin-top:4px}
+#stage.listen .wavewrap::before{height:5px;margin-top:-2.5px}
+#stage.listen .wavewrap input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:4px;box-shadow:0 0 0 5px #ffffff1f,0 2px 8px #0009}
+/* up next: a quiet glass pill, label in gold */
+#stage .upnext{height:38px;padding:0 16px;font-size:14px;line-height:38px;background:#ffffff0f;box-shadow:inset 0 0 0 1px #ffffff14;color:#ffffffc7}
+#stage .upnext span{color:var(--wipe);font-weight:700;margin-right:6px}#stage .upnext em{font-style:normal;color:#ffffff80;margin-left:4px}
+/* skip intro: small glass pill */
+#skipIntro{height:42px;padding:0 18px;font-size:15px;font-weight:700;border-radius:999px;background:#ffffff14!important;box-shadow:inset 0 0 0 1px #ffffff1f!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@media (max-width:360px){#stage .btnrow .big{padding:0}#stage .mixseg button{font-size:12px}}
+@media (max-height:700px){#stage .btnrow .big,#stage .seg.mixseg{height:46px}#stage .btnrow .big.qic{flex-basis:46px!important;width:46px}}
+#stage .upnext span{color:#ffd76a}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1770,7 +1805,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1428';
+const APP_VERSION = 'v26.12.14-1436';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
