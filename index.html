@@ -1846,6 +1846,12 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 @media (prefers-reduced-motion:reduce){#lyr.lyrin{animation:none}}
 /* tapping a line: all lines glide together (no staircase delay), a little slower and softer */
 #lyr.seekglide .ln{transition:transform .7s cubic-bezier(.22,1,.36,1),color .45s ease,opacity .45s ease!important;transition-delay:0s!important}
+/* lyric lines: balanced rows (no lonely last word) and a gentle size step for very long lines */
+.ln{text-wrap:balance}
+.ln .lt{font-size:calc(var(--fit,1) * 100%)}
+/* the word being sung shows only its colour wipe (no half-faded text drawn over it) */
+.ln.on .w.lit{transition:none!important;-webkit-text-fill-color:transparent;color:transparent}
+.ln.on .w.done{transition:none!important}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2248,7 +2254,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2345';
+const APP_VERSION = 'v26.12.15-0626';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4184,9 +4190,24 @@ function drawLyrics(){
     const gaps = []; for (let k = 1; k < lyr.lines.length; k++) if (lyr.synced) gaps.push(lyr.lines[k].t - lyr.lines[k - 1].t);
     gaps.sort((a, b) => a - b); const med = gaps.length ? gaps[gaps.length >> 1] : 3;
     box.style.setProperty('--dur', Math.max(0.3, Math.min(0.9, med * 0.16)).toFixed(2) + 's');
+    fitLines();
   }
   lastLine = -2;
 }
+// A lyric line never runs onto a third row: long lines get a slightly smaller size (down to 78%), so every line
+// reads in one or two balanced rows and the eye never has to hunt for the next word.
+function fitLines(){
+  const box = $('#lyr'); if (!box || box.classList.contains('plain') || !box.clientWidth) return;
+  for (const el of box.children) {
+    const lt = el.querySelector && el.querySelector('.lt'); if (!lt || !lt.textContent.trim()) continue;
+    el.style.removeProperty('--fit');
+    let f = 1;
+    while (lt.getClientRects().length > 2 && f > 0.8) { f = Math.round((f - 0.06) * 100) / 100; el.style.setProperty('--fit', f); }
+  }
+  lastLine = -2;
+}
+let fitT = 0;
+addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitLines, 150); });
 async function loadLyrics(song){
   let cached = LS.get('lyr:' + song.id, null);
   if (cached && /^\s*\{\s*"cands"/.test(cached.text || '')) { cached = null; LS.set('lyr:' + song.id, null); }   // a notebook work file saved by mistake
@@ -4647,19 +4668,19 @@ function tvRot(){
   const s = $('#stage'), phone = matchMedia('(pointer: coarse)').matches, up = innerHeight > innerWidth;
   const on = s.classList.contains('tv') && cfg.tvLand && phone && up;
   document.documentElement.style.setProperty('--rw', innerWidth + 'px'); document.documentElement.style.setProperty('--rh', innerHeight + 'px');
-  if (on !== s.classList.contains('rot')) { s.classList.toggle('rot', on); lastLine = -2; setTimeout(() => { lastLine = -2; mqAll(); }, 60); }
+  if (on !== s.classList.contains('rot')) { s.classList.toggle('rot', on); lastLine = -2; setTimeout(() => { fitLines(); mqAll(); }, 60); }
   const b = $('#tvRot'); if (b) { b.hidden = !(phone && up); b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); }
 }
 addEventListener('resize', () => { if ($('#stage').classList.contains('tv')) tvRot(); });
 $('#tvRot').onclick = e => { e.stopPropagation(); smooth(() => { cfg.tvLand = !cfg.tvLand; LS.set('tvLand', cfg.tvLand); tvRot(); tvUi(); }, 'tv'); };
 function enterTv(){
-  const s = $('#stage'); s.classList.add('tv'); tvRot(); tvUi(); tvInfo();
+  const s = $('#stage'); s.classList.add('tv'); tvRot(); tvUi(); tvInfo(); requestAnimationFrame(fitLines);
   play.tvFs = !fsEl(); if (play.tvFs) goFull(true, true);
   lastLine = -2;
 }
 function exitTv(){
   const s = $('#stage'); if (!s.classList.contains('tv')) return;
-  s.classList.remove('tv', 'ui', 'rot');
+  s.classList.remove('tv', 'ui', 'rot'); requestAnimationFrame(fitLines);
   if (play.tvFs && fsEl()) goFull(false);
   play.tvFs = false; lastLine = -2;
 }
@@ -5036,6 +5057,7 @@ if ('mediaSession' in navigator) {
 
 // ================= listen mode, queue, full screen, touch controls =================
 function setMode(m, quiet){
+  setTimeout(fitLines, 80);
   if (m === play.mode) return applyModeUi();
   if (m === 'listen' && rec.active) return toast('Stop the recording first');
   play.mode = m;
