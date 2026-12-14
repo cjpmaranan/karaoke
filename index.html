@@ -1774,6 +1774,15 @@ html:not(.onstage) #sky{visibility:visible}
 .ln.on{color:#ffffff8c}
 .ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 7%),#ffffff8c calc(var(--p,0%) + 7%));-webkit-background-clip:text;background-clip:text}
 
+/* song rows: title and details never spill out; a long title slides so it can be read; the ready dot always shows */
+.row .t{flex:1;min-width:0}
+.row .name{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.row .name .nt{display:block;min-width:0;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .name .nt.mq{text-overflow:clip}
+.row .name .okdot{flex:none;top:0}
+.row .sub{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (hover:none){.row .main:hover,.card:hover{background:none}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -2172,7 +2181,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2108';
+const APP_VERSION = 'v26.12.14-2114';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2739,7 +2748,7 @@ function renderList(v, title, list, kind, pl){
 function songRows(list, showPl, off){
   off = off || 0;
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}"><span class="swp l" aria-hidden="true">${icon('next')}Play next</span><span class="swp r" aria-hidden="true">Up next${icon('queue')}</span>
-    <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name">${esc(titleOf(s))}${ready(s) ? '<i class="okdot" aria-hidden="true"></i>' : ''}</div>
+    <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name"><span class="nt">${esc(titleOf(s))}</span>${ready(s) ? '<i class="okdot" aria-hidden="true"></i>' : ''}</div>
       <div class="sub">${[artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span>` : '', showPl && s.pl ? esc(s.pl) : ''].filter(Boolean).join(' · ')}${isCached(s) ? ' · <span class="off">offline</span>' : ''}</div></div>
       ${favs.has(s.id) ? icon('heartf', 'fav') : ''}</button>
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
@@ -2753,16 +2762,31 @@ function mountRows(box, list, showPl, groupOf){
     if (groupOf) for (let i = n; i < k; i++) { const g = groupOf(list[i]); if (g !== lastG) { html += `<div class="ghead">${esc(g)}</div>`; lastG = g; } html += songRows([list[i]], showPl, i); }
     else html = songRows(list.slice(n, k), showPl, n);
     sen.remove(); box.insertAdjacentHTML('beforeend', html); n = k;
-    hydrate(box);
+    hydrate(box); rowMq(box);
     if (n < list.length) box.appendChild(sen); else if (io) io.disconnect();
   };
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) more(); }, { rootMargin: '800px 0px' }) : null;
   more(); if (io && n < list.length) io.observe(sen); else if (!io) while (n < list.length) more();
   box.onclick = e => {
     const q = e.target.closest('[data-q]'), m = e.target.closest('[data-i]');
-    if (q) { const s = list[+q.dataset.q]; if (!playable(s)) return toast('This song is not saved for offline use'); if (!current) return openSong(s, list); autoNext = autoNext.filter(x => x.id !== s.id); reserve.push(live(s)); toast(`Up next #${reserve.length}: ${titleOf(s)}`); updateUpNext(); }
+    if (q) { const s = list[+q.dataset.q]; if (!playable(s)) return toast('This song is not saved for offline use'); if (!current) return openSong(s, list); autoNext = autoNext.filter(x => x.id !== s.id); reserve.push(live(s)); toast('Added to Up next'); updateUpNext(); }
     else if (m) openSong(list[+m.dataset.i], list);
   };
+}
+// long song titles in lists slide sideways so you can read them, but only while the row is on screen
+const rowSeen = new Set();
+const rowIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+  for (const e of es) {
+    const el = e.target;
+    if (!el.isConnected) { rowIO.unobserve(el); rowSeen.delete(el); continue; }
+    if (e.isIntersecting) marquee(el);
+    else if (el.classList.contains('mq')) { el.classList.remove('mq'); el.innerHTML = el.dataset.mqSrc || el.textContent; }
+  }
+}, { rootMargin: '0px' }) : null;
+function rowMq(box){
+  if (!rowIO) return;
+  for (const el of rowSeen) if (!el.isConnected) { rowIO.unobserve(el); rowSeen.delete(el); }
+  box.querySelectorAll('.row .nt').forEach(el => { if (!rowSeen.has(el)) { rowSeen.add(el); rowIO.observe(el); } });
 }
 function singNow(s){
   if (!playable(s)) return toast('This song is not saved for offline use');
