@@ -1852,6 +1852,17 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 /* the word being sung shows only its colour wipe (no half-faded text drawn over it) */
 .ln.on .w.lit{transition:none!important;-webkit-text-fill-color:transparent;color:transparent}
 .ln.on .w.done{transition:none!important}
+/* the word being sung rises a hair and settles back when it is done (like the big music apps) */
+.ln.on .w.lit{transform:translateY(-2px);transition:transform .28s cubic-bezier(.2,.8,.2,1)!important}
+.ln.on .w.done{transform:none;transition:transform .45s cubic-bezier(.2,.8,.2,1)!important}
+@media (prefers-reduced-motion:reduce){.ln.on .w.lit{transform:none}}
+/* the next line is easy to read ahead (you prepare it while singing); lines further away stay quiet */
+.ln.next{color:#ffffff73}
+.ln.far{color:#ffffff2e}
+/* the line being sung is clearly the brightest: its coming words sit well above the next line */
+.ln.on{color:#ffffffb8}
+.ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 7%),#ffffffb8 calc(var(--p,0%) + 7%));-webkit-background-clip:text;background-clip:text}
+.ln.singer.on .w.lit{background:linear-gradient(90deg,#9fe3ff calc(var(--p,0%) - 7%),#ffffffb8 calc(var(--p,0%) + 7%));-webkit-background-clip:text;background-clip:text}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2254,7 +2265,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0626';
+const APP_VERSION = 'v26.12.15-0633';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
