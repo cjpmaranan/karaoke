@@ -845,7 +845,7 @@ input[type=range]{touch-action:none}
 .achip:active{transform:scale(.96)}
 .cnt2{font-family:inherit;font-size:14px;color:var(--mut);font-weight:600;margin-left:4px}
 /* recordings */
-.recsum{margin:-8px 0 4px;white-space:normal}
+.recsum{white-space:normal}
 .recrow{position:relative;overflow:hidden}
 .rmain{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left}
 .rmain .t{display:flex;flex-direction:column;min-width:0}
@@ -1203,6 +1203,13 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 .qa b,.qa small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the offline select looks like the other buttons */
 #settings .sel{-webkit-appearance:none;appearance:none;border-radius:999px;padding:0 34px 0 16px;font-weight:600;font-size:14px;color:var(--paper);background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23c9cbe0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid #ffffff22;cursor:pointer}
+
+/* v27b: every tab starts the same way — big title, one quiet line under it */
+.pagesub{margin:-10px 0 22px;color:var(--mut);font-size:15px;font-weight:500}
+.helpicon.fav{color:#ff5d8f;background:#ff5d8f1f}
+/* song rows: one clean line of details */
+.row .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1575,7 +1582,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1322';
+const APP_VERSION = 'v26.12.14-1328';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1930,7 +1937,7 @@ function setTab(tab){
 
 function render(){
   const v = $('#view');
-  $('#hello').textContent = nav.view === 'home' && library ? greet() : '';
+  $('#hello').textContent = '';
   v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade');
   if (!library || !library.playlists) {
     v.innerHTML = `<div class="empty"><div class="emptyart">${cover('My Karaoke', 'xl')}</div>
@@ -1977,7 +1984,8 @@ function openSong(s, list){ if (cfg.tapMode === 'listen') { const p = plOf(s); l
 function renderHome(v){
   const rec = recentSongs(), all = allSongs(), fv = favSongs();
   const feat = rec[0] || all.find(hasAI) || all[0];
-  let h = '';
+  const u = LS.get('user', '');
+  let h = `<h1 class="pagetitle">${esc(greet().split(',')[0])}</h1>` + (u ? `<p class="pagesub">Ready to sing, ${esc(u)}?</p>` : '');
   if (feat) {
     h += `<section class="stagecard" style="--h1:${hue(titleOf(feat))}"><div class="scbg" aria-hidden="true"></div>
       <div class="sck">${rec[0] ? 'Back on stage' : 'Tonight’s first song'}</div>
@@ -2067,6 +2075,11 @@ function renderList(v, title, list, kind, pl){
   const sub = kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : `${plural(list.length, 'song')} · ${aiCount(list)} with AI instrumental`;
   const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Home'}</button>`;
   const bgId = (list.find(s => s.cover) || {}).cover, big = list.length > 12;
+  if (isFav && !list.length) {           // nothing saved yet: a plain page like Recordings, no big empty header
+    v.innerHTML = `<h1 class="pagetitle">Favorites</h1><p class="pagesub">Songs you love, in one place</p>
+      <div class="empty"><div class="helpicon fav">${icon('heartf')}</div><b>No favorites yet</b><p>Tap the heart while a song plays to keep it here.</p><button class="pill" id="goSearch">Find songs</button></div>`;
+    $('#goSearch').onclick = () => setTab('search'); return;
+  }
   v.innerHTML = `<div class="phead album" style="--h1:${isFav ? 340 : hue(title)}"><div class="pbg" aria-hidden="true"></div>${back}
       <div class="phrow">${art}<div class="t"><span class="kick">${kick}</span><h1 class="ph">${esc(title)}</h1><div class="sub">${sub}</div></div></div>
       ${list.length ? `<div class="lacts"><button class="pill" id="singAll">${icon('mic')}Sing all</button><button class="pill alt" id="lsnAll">${icon('phones')}Listen</button><button class="pill alt sq" id="shufAll" aria-label="Shuffle karaoke">${icon('shuffle')}<span>Shuffle</span></button></div>` : ''}</div>` +
@@ -2101,7 +2114,7 @@ function songRows(list, showPl, off){
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}">
     <button class="main" data-i="${i + off}">${songCover(s, 'sm')}<div class="t"><div class="name">${esc(titleOf(s))}</div>
       <div class="sub">${artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span> · ` : ''}<span class="code">No. ${songCode(s)}</span>${showPl && s.pl ? ' · ' + esc(s.pl) : ''}${isCached(s) ? ' · <span class="off">offline</span>' : ''}</div></div>
-      ${favs.has(s.id) ? icon('heartf', 'fav') : ''}${hasAI(s) ? '' : '<span class="badge">Basic</span>'}</button>
+      ${favs.has(s.id) ? icon('heartf', 'fav') : ''}</button>
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
 }
 // Long lists draw 60 songs at a time as you scroll, so thousands of songs stay smooth
@@ -2154,7 +2167,7 @@ function renderRecs(v){
   else if (!recs.length) h += `<div class="empty"><div class="helpicon">${icon('mic')}</div><b>No recordings yet</b><p>In Karaoke, tap Record while you sing, then save it. Your takes show up here.</p></div>`;
   else {
     const mb = recs.reduce((a, r) => a + (r.size || 0), 0) / 1048576;
-    h += `<div class="sub recsum">${plural(recs.length, 'take')} · ${mb.toFixed(0)} MB in your Drive</div>`;
+    h += `<p class="pagesub recsum">${plural(recs.length, 'take')} · ${mb.toFixed(0)} MB in your Drive</p>`;
     let last = '';
     recs.forEach((r, i) => {
       const d = new Date(r.date), g = recDay(d), s = recSong(r), on = recPlaying === r.id;
