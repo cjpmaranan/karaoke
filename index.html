@@ -2120,7 +2120,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1812';
+const APP_VERSION = 'v26.12.14-1813';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4954,7 +4954,23 @@ let mqT; addEventListener('resize', () => { clearTimeout(mqT); mqT = setTimeout(
 $('#appVer').textContent = APP_VERSION; setLs(cfg.ls); styleButtons(); setUi();
 eng.guide = LS.get('guide', 0); $('#echo').value = LS.get('echo', 15);
 updatePads(); applyMicSettings(); updateUpNext(); applyModeUi(); netState();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// always run the newest version: check for an update when the app opens or comes back, and switch to it (never during a song)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let switched = false; const hadOld = !!navigator.serviceWorker.controller;      // first install: nothing to switch from
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (switched || !hadOld) return; switched = true; if (!eng.playing && !rec.active) location.reload(); });
+}
+// a second safety net: if the page on the internet is newer than this one, load it (once, and only when nothing is playing)
+(async () => {
+  try {
+    if (!online() || sessionStorage.getItem('verChecked')) return; sessionStorage.setItem('verChecked', '1');
+    const r = await fetch('./index.html?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const m = /APP_VERSION\s*=\s*'([^']+)'/.exec(await r.text());
+    if (m && m[1] !== APP_VERSION && !eng.playing && !rec.active) location.reload();
+  } catch (e) {}
+})();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 loadLibrary();
 if (!cfg.token) openSignin(); else sync(true);
