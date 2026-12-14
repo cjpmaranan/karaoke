@@ -1825,6 +1825,26 @@ html:not(.onstage) #sky{visibility:visible}
 #tvRot.on{background:#ffffff2e;color:#fff}
 #tvRot[hidden]{display:none}
 
+/* ---- smooth screen changes ---- */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+html[data-vt=tv]::view-transition-old(root){animation-name:vtOutZoom}
+html[data-vt=tv]::view-transition-new(root){animation-name:vtInZoom}
+html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transition-new(root){animation-duration:.3s}
+@keyframes vtOutZoom{to{opacity:0;transform:scale(.97)}}
+@keyframes vtInZoom{from{opacity:0;transform:scale(1.03)}}
+#stage{transition-property:transform,visibility,opacity}
+#stage.swapping{opacity:0!important;transition:opacity .17s ease!important}
+#stage:not(.swapping){transition:transform .5s cubic-bezier(.22,1,.3,1),visibility 0s linear .5s,opacity .28s ease}
+#stage.show:not(.swapping){transition:transform .5s cubic-bezier(.22,1,.3,1),visibility 0s,opacity .28s ease}
+#view.pagein{animation:pagein .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes pagein{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:reduce){#view.pagein{animation:none}}
+#stage.notrans,#stage.notrans *{transition:none!important}
+#stage.tv{transition:opacity .28s ease!important}
+#lyr.lyrin{animation:lyrin .45s ease}
+@keyframes lyrin{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#lyr.lyrin{animation:none}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -2226,7 +2246,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2319';
+const APP_VERSION = 'v26.12.14-2336';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2605,8 +2625,23 @@ function setTab(tab){
   if (tab === 'recs') loadRecordings();
 }
 
+// Screen changes glide instead of jumping. Big switches (TV mode, turning, Karaoke ↔ Listen) cross-fade the whole
+// screen where the phone supports it; otherwise the player fades out and back in. Pages fade in softly.
+function smooth(fn, kind){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || cfg.motion === false) return fn();
+  const root = document.documentElement;
+  if (document.startViewTransition) {
+    const st0 = $('#stage');
+    try { root.dataset.vt = kind || 'page'; st0.classList.add('notrans'); const t = document.startViewTransition(() => { fn(); });
+      t.finished.finally(() => { st0.classList.remove('notrans'); if (root.dataset.vt === (kind || 'page')) delete root.dataset.vt; }); return; } catch (e) { st0.classList.remove('notrans'); delete root.dataset.vt; }
+  }
+  const st = $('#stage'); st.classList.add('swapping');
+  setTimeout(() => { try { fn(); } finally { requestAnimationFrame(() => requestAnimationFrame(() => st.classList.remove('swapping'))); } }, 170);
+}
+let lastRendered = '';
 function render(){
   const v = $('#view');
+  { const k = viewKey(); if (k !== lastRendered) { lastRendered = k; v.classList.remove('pagein'); void v.offsetWidth; v.classList.add('pagein'); } }
   $('#hello').textContent = '';
   // the small title shown in the top bar once the page is scrolled (phones)
   const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
@@ -4089,7 +4124,9 @@ function parseLRC(text){
 function setLyrics(text, source){
   if (text && (text.length > 150000 || /\u0000/.test(text.slice(0, 2000)))) { text = ''; source = ''; }   // not a lyrics file
   const p = parseLRC(text);
+  const was = lyr && lyr.text;
   lyr = { ...p, source, text };
+  if (text && text !== was) { const L = $('#lyr'); L.classList.remove('lyrin'); void L.offsetWidth; L.classList.add('lyrin'); }   // new lyrics fade in, never pop
   // duet parts: sung lines alternate between you and the singer
   let j = 0; for (const l of lyr.lines) l.part = l.text ? (j++ % 2 ? 'singer' : 'you') : '';
   lastLine = -2;
@@ -4598,7 +4635,7 @@ function tvRot(){
   const b = $('#tvRot'); if (b) { b.hidden = !(phone && up); b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); }
 }
 addEventListener('resize', () => { if ($('#stage').classList.contains('tv')) tvRot(); });
-$('#tvRot').onclick = e => { e.stopPropagation(); cfg.tvLand = !cfg.tvLand; LS.set('tvLand', cfg.tvLand); tvRot(); tvUi(); };
+$('#tvRot').onclick = e => { e.stopPropagation(); smooth(() => { cfg.tvLand = !cfg.tvLand; LS.set('tvLand', cfg.tvLand); tvRot(); tvUi(); }, 'tv'); };
 function enterTv(){
   const s = $('#stage'); s.classList.add('tv'); tvRot(); tvUi(); tvInfo();
   play.tvFs = !fsEl(); if (play.tvFs) goFull(true, true);
@@ -4614,8 +4651,8 @@ function tvUi(){ const s = $('#stage'); if (!s.classList.contains('tv')) return;
 function moreMenu(open){ $('#stage').classList.toggle('moreopen', open); $('#moreBtn').setAttribute('aria-expanded', open); }
 $('#moreBtn').onclick = e => { e.stopPropagation(); moreMenu(!$('#stage').classList.contains('moreopen')); };
 document.addEventListener('pointerdown', e => { if ($('#stage').classList.contains('moreopen') && !e.target.closest('#moreMenu,#moreBtn')) moreMenu(false); });
-$('#tvBtn').onclick = () => { moreMenu(false); enterTv(); };
-$('#tvExit').onclick = e => { e.stopPropagation(); exitTv(); };
+$('#tvBtn').onclick = () => { moreMenu(false); smooth(enterTv, 'tv'); };
+$('#tvExit').onclick = e => { e.stopPropagation(); smooth(exitTv, 'tv'); };
 $('#tvPlay').onclick = e => { e.stopPropagation(); togglePlay(); tvUi(); };
 $('#tvRestart').onclick = e => { e.stopPropagation(); seekTo(0); if (!eng.playing) togglePlay(); tvUi(); };
 $('#tvNext').onclick = e => { e.stopPropagation(); playNext(); tvUi(); };
@@ -4642,7 +4679,7 @@ $('#repBtn').onclick = () => setRepeat((play.repeat + 1) % 3);
 $('#queueBtn').onclick = () => queuePanel(!$('#stage').classList.contains('qopen'));
 $('#upNext').onclick = () => queuePanel(true);
 $('#queueClose').onclick = () => queuePanel(false);
-document.querySelectorAll('#modeSw button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+document.querySelectorAll('#modeSw button').forEach(b => b.onclick = () => { if (b.dataset.m !== play.mode) smooth(() => setMode(b.dataset.m), 'mode'); });
 document.querySelectorAll('#mixSeg button').forEach(b => b.onclick = () => setMix(b.dataset.mix));
 $('#sndReset').onclick = () => { if (!st) return; setSongPref('key', 0); setSongPref('tempo', 1); eng.key = 0; eng.tempo = 1; st.pitchSemitones = 0; st.tempo = 1; restartAtNow(); natSync(); updatePads(); toast('Back to the original key and tempo'); };
 $('#fullBtn').onclick = () => { moreMenu(false); goFull(!fsEl()); };
@@ -5112,13 +5149,13 @@ function goFull(on, quiet){
   try { const r = req.call(d, { navigationUI: 'hide' }); if (r && r.catch) r.catch(help); } catch (e) { help(); }
 }
 if (standalone()) { $('#fullBtn').hidden = true; $('#fsQuick').hidden = true; }      // the home-screen app is already full screen
-$('#tvQuick').onclick = () => enterTv();
+$('#tvQuick').onclick = () => smooth(enterTv, 'tv');
 $('#fsQuick').onclick = () => goFull(!fsEl());
 // computers: T for TV mode, F for full screen (while a song is open)
 document.addEventListener('keydown', e => {
   if (!$('#stage').classList.contains('show') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'f' || e.key === 'F') { e.preventDefault(); goFull(!fsEl()); }
-  else if ((e.key === 't' || e.key === 'T') && play.mode === 'sing') { e.preventDefault(); if ($('#stage').classList.contains('tv')) exitTv(); else enterTv(); }
+  else if ((e.key === 't' || e.key === 'T') && play.mode === 'sing') { e.preventDefault(); smooth($('#stage').classList.contains('tv') ? exitTv : enterTv, 'tv'); }
 });
 
 // Song map: tap or drag anywhere on it to move through the song (works with a finger on phones)
