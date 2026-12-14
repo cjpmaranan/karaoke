@@ -1475,7 +1475,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-0918';
+const APP_VERSION = 'v26.12.14-0927';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2182,8 +2182,8 @@ function ensureCtx(){
     eq.out.connect(eq.room); eq.room.connect(eq.wet);
     for (const o of [eq.out, eq.wet]) { o.connect(musicGain); o.connect(recMusic); }
     node.connect(bus);
-    nat.ig = ctx.createGain(); nat.vg = ctx.createGain(); nat.vg.gain.value = 0;
-    for (const g of [nat.ig, nat.vg]) g.connect(bus);
+    nat.ig = ctx.createGain(); nat.vg = ctx.createGain(); nat.vg.gain.value = 0; nat.og = ctx.createGain(); nat.og.gain.value = 0;
+    for (const g of [nat.ig, nat.vg, nat.og]) g.connect(bus);
     applyStyle(cfg.style, true);
   }
   if (ctx.state !== 'running') ctx.resume();
@@ -2202,7 +2202,7 @@ const source = {
     if (end <= 0) return 0;
     const L = A.L, R = A.R;
     const m = mixNow();
-    const gTarget = m !== 'karaoke' ? 1 : eng.mode === 'ai' && cfg.duet && play.mode === 'sing' ? duetGain : eng.guide;
+    const gTarget = m !== 'karaoke' ? 1 : play.mode === 'listen' ? 0 : eng.mode === 'ai' && cfg.duet ? duetGain : eng.guide;
     let g = eng.g; const step = 1 / 2048;
     if (eng.mode === 'ai') {
       const B = eng.b, V = B ? B.L : null, vn = B ? B.length : 0, iTarget = m === 'vocals' ? 0 : 1;
@@ -2247,21 +2247,48 @@ async function decode(blob, mono){
 // Native playback: at the original key and tempo the browser plays the song itself, at full quality,
 // without any of our code in the sound path (no dropouts when the screen is busy, keeps playing in the background).
 // Key or tempo changes still go through SoundTouch.
-const nat = { on: false, inst: null, voc: null, ig: null, vg: null, t0: 0, p0: 0, gi: -1, gv: -1 };
+const nat = { on: false, inst: null, voc: null, org: null, ig: null, vg: null, og: null, t0: 0, p0: 0, gi: -1, gv: -1, go: -1 };
 const wantNative = () => !!filter && !!eng.a && eng.playing && eng.tempo === 1 && eng.key === 0 && (eng.mode === 'ai' || mixNow() !== 'karaoke');
 const natPos = () => nat.p0 + Math.max(0, ctx.currentTime - nat.t0);
 function natStop(){
   if (!nat.on) return;
-  for (const s of [nat.inst, nat.voc]) if (s) { s.onended = null; try { s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} }
-  nat.inst = nat.voc = null; nat.on = false;
+  for (const s of [nat.inst, nat.voc, nat.org]) if (s) { s.onended = null; try { s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} }
+  nat.inst = nat.voc = nat.org = null; nat.on = false;
 }
+// What you hear. Listen: Original = the untouched song file (until it is ready, the two AI tracks together, which sound the same),
+// Instrumental = music only, Vocals = voice only. Karaoke: the music, plus the singer softly if you turned the guide up.
 function natGains(jump){
-  const m = mixNow();
-  const gv = eng.mode !== 'ai' ? 0 : m !== 'karaoke' ? 1 : (cfg.duet && play.mode === 'sing' ? duetGain : eng.guide);
-  const gi = m === 'vocals' && eng.mode === 'ai' ? 0 : 1, now = ctx.currentTime;
-  if (gi !== nat.gi) { nat.ig.gain.cancelScheduledValues(now); if (jump) nat.ig.gain.setValueAtTime(gi, now); else nat.ig.gain.setTargetAtTime(gi, now, 0.04); nat.gi = gi; }
-  if (gv !== nat.gv) { nat.vg.gain.cancelScheduledValues(now); if (jump) nat.vg.gain.setValueAtTime(gv, now); else nat.vg.gain.setTargetAtTime(gv, now, 0.04); nat.gv = gv; }
+  const m = mixNow(), ai = eng.mode === 'ai', lsn = play.mode === 'listen', org = ai && lsn && m === 'original' && !!nat.org;
+  const go = org ? 1 : 0;
+  const gi = org || (ai && m === 'vocals') ? 0 : 1;
+  const gv = !ai || org ? 0 : lsn ? (m === 'karaoke' ? 0 : 1) : (cfg.duet ? duetGain : eng.guide);
+  const now = ctx.currentTime, set = (node, v, k) => { if (v === nat[k]) return; node.gain.cancelScheduledValues(now); if (jump) node.gain.setValueAtTime(v, now); else node.gain.setTargetAtTime(v, now, 0.03); nat[k] = v; };
+  set(nat.ig, gi, 'gi'); set(nat.vg, gv, 'gv'); set(nat.og, go, 'go');
 }
+// starts the original in step with the AI tracks that are already playing
+function natAddOrig(){
+  if (!nat.on || nat.org || !eng.o || play.mode !== 'listen') return;
+  const when = ctx.currentTime + 0.05, at = nat.p0 + (when - nat.t0);
+  if (at >= eng.o.duration - 0.05) return;
+  const o = ctx.createBufferSource(); o.buffer = eng.o; o.connect(nat.og); o.start(when, at); nat.org = o;
+  natGains(false);
+}
+// Listen: the original song file is opened next to the AI tracks, so Original / Instrumental / Vocals switch instantly
+async function loadOrig(song){
+  if (!song || play.mode !== 'listen' || eng.mode !== 'ai' || (eng.o && eng.oId === song.id)) return;
+  if (loadOrig.busy === song.id) return; loadOrig.busy = song.id;
+  try {
+    if (!online() && !cachedFiles(song).includes(song.id)) return;
+    const blob = await fetchFile(song.id, song.size);
+    if (current !== song || play.mode !== 'listen') return;
+    const d = await decode(blob);
+    if (current !== song || play.mode !== 'listen' || eng.mode !== 'ai') return;
+    eng.o = d.buf; eng.oId = song.id; rememberSong(song, [song.id], 0);
+    natAddOrig();
+  } catch (e) { console.warn('original not available, Original plays the AI tracks together', e); }
+  finally { if (loadOrig.busy === song.id) loadOrig.busy = null; }
+}
+function dropOrig(){ if (nat.org) { try { nat.org.stop(); nat.org.disconnect(); } catch (e) {} nat.org = null; } eng.o = null; eng.oId = null; }
 function natStart(at){
   natStop();
   const A = eng.a; if (!A || !A.buf) return;
@@ -2269,7 +2296,8 @@ function natStart(at){
   const when = ctx.currentTime + 0.03, s = ctx.createBufferSource();
   s.buffer = A.buf; s.connect(nat.ig); s.start(when, at); nat.inst = s;
   if (eng.mode === 'ai' && eng.b && eng.b.buf) { const v = ctx.createBufferSource(); v.buffer = eng.b.buf; v.connect(nat.vg); v.start(when, at); nat.voc = v; }
-  nat.t0 = when; nat.p0 = at; nat.on = true; nat.gi = nat.gv = -1; natGains(true);
+  if (eng.mode === 'ai' && eng.o && play.mode === 'listen' && at < eng.o.duration - 0.05) { const o = ctx.createBufferSource(); o.buffer = eng.o; o.connect(nat.og); o.start(when, at); nat.org = o; }
+  nat.t0 = when; nat.p0 = at; nat.on = true; nat.gi = nat.gv = nat.go = -1; natGains(true);
   s.onended = () => { if (nat.inst !== s) return; nat.on = false; nat.inst = nat.voc = null; eng.t = eng.dur; eng.playing = false; onSongEnd(); };
 }
 // keeps the native player and the key/tempo engine in step with what should be playing
@@ -2287,7 +2315,7 @@ function natSync(){
 let loadTok = 0;
 // Listen › Original plays the untouched original file (no separation at all = best quality).
 // Karaoke and the other listening choices use the AI tracks. Switching reloads at the same spot.
-const useOrig = s => play.mode === 'listen' && play.mixL === 'original' && hasAI(s) && (online() || cachedFiles(s).includes(s.id));
+const useOrig = s => false;      // Listen plays the original next to the AI tracks (see loadOrig), so nothing reloads
 async function loadSong(song, opt){
   opt = opt || {};
   ensureCtx();
@@ -2296,7 +2324,7 @@ async function loadSong(song, opt){
   if (play.back) play.back = false;
   else if (current && current !== song && play.history[play.history.length - 1] !== current) { play.history.push(current); if (play.history.length > 50) play.history.shift(); }
   stopRecording(true); closeScore(); endBrowse(true);
-  eng.playing = false; eng.a = eng.b = null; filter = null; venv = null; anchors.length = 0;
+  eng.playing = false; eng.a = eng.b = null; filter = null; dropOrig(); venv = null; anchors.length = 0;
   const same = current === song;
   current = song; resetScore(); showSongInfo(song);
   if (!same) { setLyrics('', ''); $('#lyr').innerHTML = ''; }
@@ -2360,6 +2388,7 @@ async function loadSong(song, opt){
     setTimeout(buildWave, 0);
     if (opt.at) seekTo(opt.at);
     eng.playing = opt.play !== false; updatePlay(); natSync(); render();
+    if (play.mode === 'listen') loadOrig(song);
     if (eng.mode === 'basic' && !orig && a.channels < 2) toast('This song is mono, so the basic vocal remover won\'t work well');
   } catch (e) {
     if (tok !== loadTok) return;
@@ -3878,13 +3907,13 @@ function setMode(m, quiet){
   if (m === 'listen' && rec.active) return toast('Stop the recording first');
   play.mode = m;
   if (m === 'listen' && mic.stream) { micOff(); updateMicBtn(); }
-  if (m === 'listen') { soundPanel(false); exitTv(); moreMenu(false); $('#fb').innerHTML = ''; endBrowse(true); if (current) fillAuto(); }
+  if (m === 'listen') { soundPanel(false); exitTv(); moreMenu(false); $('#fb').innerHTML = ''; endBrowse(true); if (current) { fillAuto(); loadOrig(current); } }
+  else dropOrig();                                    // Karaoke does not need the original: free the memory
   applyModeUi(); updatePads(); lastLine = -2; syncSource(); updateUpNext();
 }
 // after a mode or sound change: load the right tracks (original or AI) and the right key and tempo, at the same spot
 function syncSource(){
   if (!current || !filter) return;
-  if (useOrig(current) !== !!eng.orig) { loadSong(current, { at: songTime(), play: eng.playing, quiet: true }); return; }
   const lsn = play.mode === 'listen', tk = lsn ? 1 : songPref('tempo', 1), kk = lsn ? 0 : songPref('key', 0);
   if (st && (tk !== eng.tempo || kk !== eng.key)) { eng.tempo = tk; eng.key = kk; st.tempo = tk; st.pitchSemitones = kk; restartAtNow(); natSync(); }
 }
@@ -3908,7 +3937,8 @@ const MIXNAME = { original: 'Original', karaoke: 'Instrumental', vocals: 'Vocals
 function setMix(m){
   if (m !== 'original' && current && !hasAI(current)) return toast('Instrumental and Vocals need an AI song (made by the Colab notebook)');
   play.mixL = m; LS.set('mix:listen', m);
-  updatePads(); syncSource();
+  updatePads(); syncSource(); if (nat.on) natGains(false); else if (eng.playing) natSync();
+  if (m === 'original' && current) loadOrig(current);
 }
 function setShuffle(on){
   play.shuffle = on;
