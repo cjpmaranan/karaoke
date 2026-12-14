@@ -1468,6 +1468,28 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 #stage #tCur{color:#fffffff2;font-weight:700}
 #stage #tDur{color:#ffffff8c;font-weight:600}
 
+/* ================= v33 · karaoke lyrics depth + progress bar ================= */
+/* the line being sung is full size and bright; the others step back a little, like a stage */
+#stage:not(.tv) .ln{transform:translate3d(0,var(--y),0) scale(var(--s,.93));transform-origin:0 50%}
+#stage.tv .ln{transform:translate3d(0,var(--y),0) scale(var(--s,.93));transform-origin:50% 50%}
+.ln{--s:.93;color:#ffffff3d}
+.ln.on{--s:1;color:#ffffff6b}
+.ln.next{--s:.95;color:#ffffff80}
+.ln.past{color:#ffffff29}
+.ln.far{opacity:.45}
+.ln .w.lit{text-shadow:none!important}
+@media (prefers-reduced-motion:reduce){.ln{--s:1}.ln.next{--s:1}}
+/* progress in Karaoke: time on each side of the wave, so it reads at a glance */
+#stage:not(.listen) .prog{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px}
+#stage:not(.listen) .prog .wavewrap{grid-column:2;grid-row:1;height:34px}
+#stage:not(.listen) .prog .times{display:contents}
+#stage:not(.listen) #tCur{grid-column:1;grid-row:1;min-width:34px;text-align:left}
+#stage:not(.listen) #tDur{grid-column:3;grid-row:1;min-width:34px;text-align:right}
+#stage:not(.listen) .times span{font-size:13px}
+#stage:not(.listen) .wavewrap input[type=range]::-webkit-slider-thumb{width:3px;height:34px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #0005,0 0 12px #ffffffaa}
+/* sharp text always: depth comes from brightness only (scaling text blurs it while it moves) */
+.ln,.ln.on,.ln.next{--s:1}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1840,7 +1862,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1441';
+const APP_VERSION = 'v26.12.14-1507';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3808,7 +3830,7 @@ function applyPalette(pal, seed){
   const st = $('#stage'), h = hue(seed || '');
   pal = pal || [`hsl(${h} 70% 46%)`, `hsl(${(h + 40) % 360} 65% 40%)`, `hsl(${(h + 200) % 360} 60% 38%)`, `hsl(${(h + 300) % 360} 55% 34%)`];
   pal.forEach((c, k) => { st.style.setProperty('--c' + (k + 1), c); document.documentElement.style.setProperty('--g' + (k + 1), c); });   // the whole app shares the song's sky
-  st.style.setProperty('--tint', pal[0]); st.classList.add('tinted');
+  st.style.setProperty('--tint', pal[0]); st.classList.add('tinted'); wv.last = -1;
 }
 // slow, twinkling stars over the colours
 const sky = { cv: null, g: null, s: [], w: 0, h: 0, t: 0 };
@@ -3953,15 +3975,18 @@ function drawWave(t){
   const dpr = Math.min(2, devicePixelRatio || 1);
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const st = getComputedStyle($('#stage')), gold = st.getPropertyValue('--wipe').trim() || '#ffc93c';
-  const bw = w / wv.n, played = t / (eng.dur || 1) * w;
+  // the played part in the song's own colour (deep → light), the rest soft white; parts with singing a little brighter
+  const tint = getComputedStyle($('#stage')).getPropertyValue('--tint').trim();
+  const m = /hsl\(\s*([\d.]+)[ ,]+([\d.]+)%[ ,]+([\d.]+)%/.exec(tint);
+  const deep = m ? `hsl(${m[1]} ${Math.min(95, +m[2] + 10)}% 62%)` : '#ffffff', light = m ? `hsl(${m[1]} ${Math.min(90, +m[2])}% 86%)` : '#ffffff';
+  const grad = g.createLinearGradient(0, 0, Math.max(1, t / (eng.dur || 1) * w), 0); grad.addColorStop(0, deep); grad.addColorStop(1, light);
+  const bw = w / wv.n, played = t / (eng.dur || 1) * w, sing = play.mode === 'sing';
   for (let b = 0; b < wv.n; b++) {
-    const x = b * bw, v = Math.min(1, wv.bars[b]), bh = Math.max(2, (0.18 + 0.82 * Math.sqrt(v)) * (h - 6));
-    g.fillStyle = x + bw / 2 <= played ? gold : (wv.sung[b] && play.mode === 'sing' ? 'rgba(246,241,227,.42)' : 'rgba(246,241,227,.16)');
-    const r = Math.min(1.5, bw / 3); g.beginPath();
-    if (g.roundRect) g.roundRect(x + bw * 0.18, (h - 4 - bh) / 2, bw * 0.64, bh, r); else g.rect(x + bw * 0.18, (h - 4 - bh) / 2, bw * 0.64, bh);
+    const x = b * bw, v = Math.min(1, wv.bars[b]), bh = Math.max(3, (0.16 + 0.84 * Math.sqrt(v)) * (h - 2));
+    g.fillStyle = x + bw / 2 <= played ? grad : (wv.sung[b] && sing ? 'rgba(255,255,255,.32)' : 'rgba(255,255,255,.14)');
+    const bwid = Math.max(1.5, bw * 0.56), r = Math.min(bwid / 2, 2); g.beginPath();
+    if (g.roundRect) g.roundRect(x + (bw - bwid) / 2, (h - bh) / 2, bwid, bh, r); else g.rect(x + (bw - bwid) / 2, (h - bh) / 2, bwid, bh);
     g.fill();
-    if (wv.sung[b] && play.mode === 'sing') { g.fillStyle = x + bw / 2 <= played ? gold : 'rgba(255,201,60,.55)'; g.fillRect(x, h - 2, bw + 0.5, 2); }
   }
 }
 function musicGlow(t){
