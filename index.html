@@ -2275,7 +2275,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0725';
+const APP_VERSION = 'v26.12.15-0743';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3754,8 +3754,40 @@ function buildEnvelope(){
   for (let k = 3; k < n - 3; k++) on[k] = Math.max(0, (le[k + 1] + le[k + 2]) - (le[k - 2] + le[k - 1])) * (e[k + 2] > vthr ? 1 : 0.2);
   venv = e; vons = on;
   const so = Array.from(on).filter(v => v > 0).sort((a, b) => a - b); onMax = so[Math.floor(so.length * 0.98)] || 1;
+  envId = current && current.id; repairLines();
 }
-let onMax = 1;
+let onMax = 1, envId = null;
+// Safety net for a line the timing file put in the wrong place: if the singer is silent where the line is marked
+// (for example "Bawat gising" squeezed against the next line) but clearly sings in the pause before it, the line
+// is moved onto that singing. Lines that sit on the singer's voice are never touched.
+function repairLines(){
+  if (!venv || !current || envId !== current.id || !lyr.synced || !lyr.lines.some(l => l.wt) || lyr.repaired === lyr.text) return;
+  lyr.repaired = lyr.text;
+  const L = lyr.lines, off = lyrOffset, K = t => Math.max(0, Math.round((t + off) / EF)), on = k => (venv[k] || 0) >= vthr, T = k => k * EF - off;
+  const frac = (a, b) => { let c = 0, n = 0; for (let k = K(a); k < K(b); k++) { n++; if (on(k)) c++; } return n ? c / n : 1; };
+  let moved = 0;
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i]; if (!l.text || !l.wt || !l.wt.length) continue;
+    const s = l.wt[0].s, e = l.wt[l.wt.length - 1].e;
+    if (frac(s, Math.max(e, s + 0.3)) >= 0.3) continue;                    // the singer is singing here: fine
+    let pe = -1; for (let j = i - 1; j >= 0; j--) if (L[j].text && L[j].wt && L[j].wt.length) { pe = L[j].wt[L[j].wt.length - 1].e; break; }
+    if (pe < 0 || s - pe < 1.5) continue;
+    let k = K(pe), kEnd = K(s - 0.1);
+    while (k < kEnd && on(k)) k++;                                          // skip the last line's held note
+    let quiet = 0; while (k < kEnd && quiet < Math.round(0.25 / EF)) { if (on(k)) quiet = 0; else quiet++; k++; }
+    let run = null;
+    while (k < kEnd) {                                                       // the first real stretch of singing in the pause
+      if (!on(k)) { k++; continue; }
+      let m = k, gap = 0; while (m < kEnd && gap <= Math.round(0.25 / EF)) { if (on(m)) gap = 0; else gap++; m++; }
+      const a = k, b = m - gap; if ((b - a) * EF >= 0.35) { run = [a, b]; break; } k = m;
+    }
+    if (!run) continue;
+    const ns = T(run[0]), ne = Math.max(ns + 0.3, T(run[1])), sc = (ne - ns) / Math.max(0.05, e - s);
+    l.wt = l.wt.map(w => ({ s: ns + (w.s - s) * sc, e: ns + (w.e - s) * sc }));
+    l.t = Math.max(0, ns - 0.05); delete l.tm; delete l.end; moved++;
+  }
+  if (moved) { lastLine = -2; console.info('lyrics: ' + moved + ' line(s) moved onto the singing'); }
+}
 // Exact timing for one lyric line, read from the singer's own voice track:
 // the line starts on the singer's first sound, and each word starts on a real sung attack.
 function lineTiming(i){
@@ -4188,6 +4220,7 @@ function setLyrics(text, source){
   const p = parseLRC(text);
   const was = lyr && lyr.text;
   lyr = { ...p, source, text };
+  setTimeout(repairLines, 0);
   if (text && text !== was) { const L = $('#lyr'); L.classList.remove('lyrin'); void L.offsetWidth; L.classList.add('lyrin'); }   // new lyrics fade in, never pop
   // duet parts: sung lines alternate between you and the singer
   let j = 0; for (const l of lyr.lines) l.part = l.text ? (j++ % 2 ? 'singer' : 'you') : '';
