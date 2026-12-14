@@ -1559,7 +1559,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1140';
+const APP_VERSION = 'v26.12.14-1149';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2360,9 +2360,9 @@ function natAddOrig(){
   natGains(false);
 }
 // Listen: the original song file is opened next to the AI tracks, so Original / Instrumental / Vocals switch instantly
-// Phones and long songs: the instrumental and vocals together already make the original (the notebook makes the
-// instrumental as the original minus the vocals), so a third big track is not opened — saves about 40% memory.
-const LOW_MEM_SECS = 300;
+// Listen › Original always plays your real original file. Only very long recordings on phones (over 9 minutes) skip it
+// to stay within the phone's memory; then Original plays the vocals and instrumental together.
+const LOW_MEM_SECS = 540;
 async function loadOrig(song){
   if (!song || play.mode !== 'listen' || eng.mode !== 'ai' || (eng.o && eng.oId === song.id)) return;
   if (matchMedia('(pointer: coarse)').matches && eng.dur > LOW_MEM_SECS) return;
