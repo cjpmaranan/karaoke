@@ -1787,6 +1787,12 @@ html:not(.onstage) #sky{visibility:visible}
 .row .sub,.qrow .sub,.qrow .name{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
 .row .sub.mq,.qrow .sub.mq,.qrow .name.mq{text-overflow:clip}
 .qrow .t{min-width:0;flex:1}
+/* the player always covers the whole screen (on some iPhones 100dvh came out shorter than the screen,
+   so the home tabs showed below TV mode) */
+#stage{height:auto!important;top:0;bottom:0;left:0;right:0}
+/* TV controls: fade away as they slide down, so they never peek half-hidden */
+#stage.tv #tvbar{opacity:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+#stage.tv.ui #tvbar{opacity:1}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2187,7 +2193,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2201';
+const APP_VERSION = 'v26.12.14-2209';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
