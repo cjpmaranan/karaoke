@@ -1124,6 +1124,44 @@ html.still #sky .ab,html.still #sky .stars{animation:none}
 #sky .a4{opacity:.34}
 #sky::after{background:linear-gradient(180deg,#04060d80 0%,#04060d2e 30%,#04060d55 70%,#04060dcc 100%)}
 
+/* ====== v22: a more visible moving sky; every player surface is frosted glass over it ====== */
+#aura{opacity:1}
+#aura .ab{opacity:.78}
+#aura .a1{animation-duration:24s}#aura .a2{animation-duration:29s}#aura .a3{animation-duration:26s}#aura .a4{animation-duration:33s;opacity:.6}
+#aura::after{background:linear-gradient(180deg,#04060daa 0%,#04060d1f 22%,#04060d14 60%,#04060dc4 100%)}
+#sky .ab{opacity:.6}#sky .a4{opacity:.44}
+#sky .a1{animation-duration:30s}#sky .a2{animation-duration:36s}#sky .a3{animation-duration:33s}#sky .a4{animation-duration:40s}
+#sky .stars{opacity:.85;animation-duration:70s,5s}
+#sky .s2{opacity:.55;animation-duration:110s,7s}
+@keyframes twinkle{from{opacity:.4}to{opacity:.95}}
+/* glass */
+#stage .big:not(.on):not(.rec.on),#stage .seg.mixseg{background:linear-gradient(180deg,#ffffff1c,#ffffff0a);box-shadow:inset 0 1px 0 #ffffff24,inset 0 0 0 1px #ffffff14;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+@media (min-width:900px){
+  #stage > .dock,#stage > #queuePanel,#stage > #soundPanel{background:linear-gradient(180deg,#ffffff12,#ffffff06);border:1px solid #ffffff17;box-shadow:inset 0 1px 0 #ffffff1c,0 30px 60px -30px #000c;backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3)}
+}
+@media (max-width:899px){
+  #soundPanel,#queuePanel{background:#0b1030b8;backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3);border-top:1px solid #ffffff1f}
+}
+#soundPanel .ctlpad,#queuePanel .ctlpad{background:linear-gradient(180deg,#ffffff10,#ffffff05);border-color:#ffffff14}
+/* switches instead of plain checkboxes */
+.tog input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;border-radius:999px;background:#ffffff26;position:relative;transition:background .2s;cursor:pointer;margin:0}
+.tog input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0006;transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+.tog input[type=checkbox]:checked{background:#34c97a}
+.tog input[type=checkbox]:checked::after{transform:translateX(20px)}
+/* pitch guide: glass strip, the notes glow in the song's colour */
+#lane,#stage #lane{background:linear-gradient(180deg,#ffffff0e,#ffffff04);border:1px solid #ffffff14;border-radius:18px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+/* duet: soft glass tags */
+.ln .who{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 10px;border-radius:999px;margin-bottom:6px;
+  color:#fff9;background:linear-gradient(180deg,#ffffff18,#ffffff08);box-shadow:inset 0 0 0 1px #ffffff1a;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.ln .who::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--wipe)}
+.ln.singer .who{color:#c9efffcc}
+.ln.singer .who::before{background:#9fe3ff}
+/* style picker: one tidy row and a line that says what it does */
+.styles{display:flex;flex-wrap:wrap;gap:8px}
+.stydesc{font-size:12px;color:var(--mut);margin-top:8px;min-height:16px}
+.ln .who{display:flex;width:fit-content}
+#soundPanel .sheetx,#queuePanel .sheetx{background:linear-gradient(180deg,#ffffff22,#ffffff0e);box-shadow:inset 0 0 0 1px #ffffff1a}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1509,7 +1547,7 @@ html.still #sky .ab,html.still #sky .stars{animation:none}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1039';
+const APP_VERSION = 'v26.12.14-1053';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2135,21 +2173,21 @@ const BS = 4096;
 let ctx, master, recVoice, recMusic, node, filter, st, micAnalyser, comp, musicGain, bus;
 // Sound styles: change the mood of the song (on top of key and tempo)
 const eq = {};
+// Five gentle sound styles. Each one is clearly different, and none of them pushes the sound into distortion.
 const STYLES = {
-  natural:  { name: 'Natural',     low: 0,  mid: 0,  pres: 0,  high: 0,  room: 0,    gain: 1 },
-  pop:      { name: 'Pop',         low: 3,  mid: -1, pres: 2,  high: 3,  room: 0,    gain: 0.86 },
-  rock:     { name: 'Rock',        low: 4,  mid: -2, pres: 3,  high: 2.5, room: 0,   gain: 0.84 },
-  acoustic: { name: 'Acoustic',    low: -1, mid: 1.5, pres: 1.5, high: 2, room: 0.08, gain: 0.92 },
-  classic:  { name: 'Classic',     low: 1.5, mid: 1, pres: -1, high: 1, room: 0.18,  gain: 0.9 },
-  bass:     { name: 'Bass boost',  low: 7,  mid: 0,  pres: 0,  high: 0,  room: 0,    gain: 0.74 },
-  voice:    { name: 'Clear voice', low: -2, mid: 2,  pres: 4,  high: 1,  room: 0,    gain: 0.86 },
-  night:    { name: 'Night',       low: -2, mid: 0,  pres: -3, high: -5, room: 0,    gain: 1 },
-  hall:     { name: 'Concert',     low: 1,  mid: 0,  pres: 0.5, high: 1, room: 0.32, gain: 0.82 }
+  natural: { name: 'Natural', desc: 'Exactly as recorded',                low: 0,    mid: 0,   pres: 0,    high: 0,    room: 0,    gain: 1 },
+  warm:    { name: 'Warm',    desc: 'Fuller, rounder bass',               low: 3,    mid: 0,   pres: -0.5, high: 0.5,  room: 0,    gain: 0.82 },
+  clear:   { name: 'Clear',   desc: 'Crisper voice and detail',           low: -1.5, mid: 1,   pres: 2.5,  high: 1.5,  room: 0,    gain: 0.86 },
+  live:    { name: 'Live',    desc: 'The space of a concert hall',        low: 1,    mid: 0,   pres: 0.5,  high: 1,    room: 0.22, gain: 0.85 },
+  night:   { name: 'Night',   desc: 'Softer highs for late hours',        low: -2,   mid: 0,   pres: -2,   high: -4,   room: 0,    gain: 1 }
 };
+const OLD_STYLE = { pop: 'warm', rock: 'warm', bass: 'warm', acoustic: 'clear', voice: 'clear', classic: 'live', hall: 'live' };
 function applyStyle(k, quiet){
+  k = OLD_STYLE[k] || k;
   const s = STYLES[k] || STYLES.natural; cfg.style = STYLES[k] ? k : 'natural'; LS.set('style', cfg.style);
   document.querySelectorAll('#styles button, #setStyles button').forEach(b => { const on = b.dataset.st === cfg.style; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   const set = cfg.style === 'natural' ? '' : s.name; const sb = $('#setStyle'); if (sb) sb.value = cfg.style;
+  document.querySelectorAll('.stydesc').forEach(d => d.textContent = s.desc);
   if (!ctx || !eq.low) return;
   const now = ctx.currentTime, tc = quiet ? 0.001 : 0.08;
   eq.low.gain.setTargetAtTime(s.low, now, tc); eq.mid.gain.setTargetAtTime(s.mid, now, tc); eq.pres.gain.setTargetAtTime(s.pres, now, tc); eq.high.gain.setTargetAtTime(s.high, now, tc);
@@ -2705,21 +2743,42 @@ function drawLane(){
   if (!notes.length) { lo = 55; hi = 69; }
   const mid = (lo + hi) / 2, span = Math.max(12, hi - lo + 4), rowH = (H - 16) / span;
   const y = m => H - 8 - ((m - (mid - span / 2)) / span) * (H - 16);
+  // the song's own colour (gold before the cover is known)
+  const tint = (getComputedStyle($('#stage')).getPropertyValue('--wipe') || '#ffc93c').trim() || '#ffc93c';
   for (const q of notes) {
-    const xa = x0 + (q.s * FRAME - t) * px, xb = x0 + ((q.e + 1) * FRAME - t) * px, yy = y(q.n) - rowH / 2;
-    const now = q.s * FRAME <= t && (q.e + 1) * FRAME >= t;
-    lctx.fillStyle = now ? '#ffc93c' : xb < x0 ? '#ffc93c55' : '#ffc93caa';
-    const h = Math.max(5, Math.min(9, rowH)), r = h / 2;
-    lctx.beginPath(); lctx.roundRect ? lctx.roundRect(xa, y(q.n) - r, Math.max(h, xb - xa - 2), h, r) : lctx.rect(xa, y(q.n) - r, Math.max(h, xb - xa - 2), h); lctx.fill();
+    const xa = x0 + (q.s * FRAME - t) * px, xb = x0 + ((q.e + 1) * FRAME - t) * px;
+    const now = q.s * FRAME <= t && (q.e + 1) * FRAME >= t, gone = xb < x0;
+    const h = Math.max(8, Math.min(12, rowH)), r = h / 2, w = Math.max(h, xb - xa - 2), yy = y(q.n) - r;
+    lctx.save();
+    lctx.globalAlpha = now ? 1 : gone ? 0.35 : 0.9;
+    if (now) { lctx.shadowColor = tint; lctx.shadowBlur = 16; }
+    const gr = lctx.createLinearGradient(0, yy, 0, yy + h); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, tint); gr.addColorStop(1, tint);
+    lctx.fillStyle = now ? gr : tint;
+    lctx.beginPath(); lctx.roundRect ? lctx.roundRect(xa, yy, w, h, r) : lctx.rect(xa, yy, w, h); lctx.fill();
+    lctx.restore();
   }
-  for (const h of hist) {
-    if (!h.me) continue;
-    let m = midi(h.me); const r = h.ref ? midi(h.ref) : mid;
+  // your voice: a glowing trail, green while you are on the note
+  let prev = null;
+  lctx.lineCap = 'round'; lctx.lineJoin = 'round';
+  for (const hh of hist) {
+    if (!hh.me) { prev = null; continue; }
+    let m = midi(hh.me); const r = hh.ref ? midi(hh.ref) : mid;
     while (m - r > 6) m -= 12; while (r - m > 6) m += 12;
-    lctx.fillStyle = h.hit ? '#57e3a5' : '#f6f1e3cc';
-    lctx.beginPath(); lctx.arc(x0 + (h.t - t) * px, y(m), 3, 0, Math.PI * 2); lctx.fill();
+    const px_ = x0 + (hh.t - t) * px, py = y(m), col = hh.hit ? '#57e3a5' : '#f6f1e3';
+    if (prev && px_ - prev.x < 14) {
+      lctx.save(); lctx.strokeStyle = col; lctx.globalAlpha = hh.hit ? 0.95 : 0.7; lctx.lineWidth = 3.2; lctx.shadowColor = col; lctx.shadowBlur = hh.hit ? 12 : 6;
+      lctx.beginPath(); lctx.moveTo(prev.x, prev.y); lctx.lineTo(px_, py); lctx.stroke(); lctx.restore();
+    }
+    prev = { x: px_, y: py };
   }
-  lctx.fillStyle = '#ffffff66'; lctx.fillRect(x0 - 1, 4, 2, H - 8);
+  // the "now" line: a soft beam of light
+  const beam = lctx.createLinearGradient(0, 0, 0, H); beam.addColorStop(0, '#ffffff00'); beam.addColorStop(0.5, '#ffffffcc'); beam.addColorStop(1, '#ffffff00');
+  lctx.fillStyle = beam; lctx.fillRect(x0 - 1, 2, 2, H - 4);
+  // the edges fade into the sky
+  lctx.save(); lctx.globalCompositeOperation = 'destination-out';
+  const fl = lctx.createLinearGradient(0, 0, W * 0.12, 0); fl.addColorStop(0, '#000'); fl.addColorStop(1, '#0000'); lctx.fillStyle = fl; lctx.fillRect(0, 0, W * 0.12, H);
+  const fr = lctx.createLinearGradient(W * 0.88, 0, W, 0); fr.addColorStop(0, '#0000'); fr.addColorStop(1, '#000'); lctx.fillStyle = fr; lctx.fillRect(W * 0.88, 0, W * 0.12, H);
+  lctx.restore();
 }
 function updateLane(){
   const on = cfg.lane && eng.mode === 'ai' && !!filter && !!mic.stream;
@@ -3107,7 +3166,7 @@ function tidyWords(wt){
   const groups = [[0]];
   for (let k = 1; k < w.length; k++) { if (w[k].s - w[k - 1].e > 4) groups.push([]); groups[groups.length - 1].push(k); }
   if (groups.length > 1) {
-    const main = groups.reduce((a, b) => b.length > a.length ? b : a), m0 = main[0], m1 = main[main.length - 1];
+    const main = groups.reduce((a, b) => b.length >= a.length ? b : a), m0 = main[0], m1 = main[main.length - 1];
     let cur = w[m0].s - 0.04;
     for (let k = m0 - 1; k >= 0; k--) { w[k].e = cur; w[k].s = cur - 0.28; cur = w[k].s - 0.02; }
     cur = w[m1].e + 0.02;
@@ -3145,7 +3204,12 @@ function parseLRC(text){
   }
   if (synced) {
     const L = out.filter(l => l.t != null).sort((a, b) => a.t - b.t);
-    for (let i = 0; i + 1 < L.length; i++) { const w = L[i].wt, nx = L[i + 1].t; if (w && w.length && w[w.length - 1].e > nx) w[w.length - 1].e = Math.max(w[w.length - 1].s + 0.05, nx); }   // a line ends before the next one starts
+    for (let i = 0; i + 1 < L.length; i++) {                 // a line ends before the next one starts
+      const w = L[i].wt, nx = L[i + 1].t; if (!w || !w.length || w[w.length - 1].e <= nx) continue;
+      const a = w[0].s, b = Math.max(a + 0.2 * w.length, w[w.length - 1].e), room = Math.max(0.15 * w.length, nx - 0.05 - a), f = room / (b - a);
+      if (f < 1) for (const x of w) { x.s = a + (x.s - a) * f; x.e = a + (x.e - a) * f; }
+      w[w.length - 1].e = Math.min(w[w.length - 1].e, Math.max(w[w.length - 1].s + 0.05, nx));
+    }
     return { synced: true, lines: L };
   }
   return { synced: false, lines: out };
@@ -3214,7 +3278,7 @@ async function loadLyrics(song){
         const t = await gdText(mine || song.lyr);
         if (current !== song) return;
         if (/^\s*\{/.test(t)) throw new Error('not a lyrics file');
-        const timed = /\[lx:2\]/.test(t) ? ', every word timed to the singer' : '';
+        const timed = /\[lx:\d\]/.test(t) ? ', every word timed to the singer' : '';
         const src = mine ? 'your lyrics' + timed : /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:yours\]/.test(t) ? 'your lyrics' + timed : /\[re:file\]/.test(t) ? 'the song file' + timed : "AI, from the singer's voice (may have mistakes)";
         if (cached && cached.source === 'your Drive' && !mine) return;        // your own corrections win
         if (!cached || cached.text !== t) { LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); }
@@ -3308,11 +3372,11 @@ function updateInterlude(t, i, j, end){
   const st = k => Math.min(L[k].t, lineTiming(k).s);
   if (firstText >= 0 && i < firstText) {                      // before the first line
     to = st(firstText); from = 0; nxt = firstText;
-    if (to >= 5 && t < to - IL_LEAD && voiceQuiet(Math.max(0, t - 1), t)) kind = 'Intro';
+    if (to >= 5 && t < to - IL_LEAD && voiceQuiet(0, t) && voiceQuiet(t, Math.min(to - 0.5, t + 4))) kind = 'Intro';
   } else if (j < L.length && i >= 0) {                        // between lines
     from = L[i].text ? end : L[i].t; to = st(j); nxt = j;
-    if (to - from >= 8 && t > from + 1 && t < to - IL_LEAD && to - t >= 3 && voiceQuiet(t - 1.5, t)) kind = 'Instrumental';
-  } else if (j >= L.length && i >= 0 && L[i].text && t > end + 2 && eng.dur - t > 3 && voiceQuiet(t - 2, t)) { kind = 'Outro'; from = end; to = eng.dur; }
+    if (to - from >= 8 && t > from + 1.5 && t < to - IL_LEAD && to - t >= 3 && voiceQuiet(from + 0.3, t) && voiceQuiet(t, Math.min(to - 0.5, t + 4))) kind = 'Instrumental';
+  } else if (j >= L.length && i >= 0 && L[i].text && t > end + 2 && eng.dur - t > 3 && voiceQuiet(end + 0.3, t) && voiceQuiet(t, Math.min(eng.dur, t + 4))) { kind = 'Outro'; from = end; to = eng.dur; }
   const show = !!kind && cfg.dots !== false;
   if (show !== il.shown) { il.shown = show; el.classList.toggle('show', show); $('#lyr').classList.toggle('dim', show); if (show) endBrowse(true); }
   if (!show) return;
@@ -3396,14 +3460,14 @@ function skyDraw(){
   const dpr = Math.min(2, devicePixelRatio || 1);
   if (w !== sky.w || h !== sky.h) {
     sky.w = w; sky.h = h; cv.width = w * dpr; cv.height = h * dpr; sky.g = cv.getContext('2d'); sky.g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(110, w * h / 9000));
-    sky.s = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.4 + Math.random() * 1.3, v: 3 + Math.random() * 9, ph: Math.random() * 6.3, tw: 0.6 + Math.random() * 1.6 }));
+    const n = Math.round(Math.min(240, w * h / 4200));
+    sky.s = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.5 + Math.random() * 1.5, v: 7 + Math.random() * 16, dx: (Math.random() - 0.5) * 4, ph: Math.random() * 6.3, tw: 0.6 + Math.random() * 1.8 }));
   }
   const g = sky.g, k = now / 1000, lift = 0.75 + Math.min(0.6, glow) * 0.5;
   g.clearRect(0, 0, w, h);
   for (const s of sky.s) {
-    s.y -= s.v * dt; if (s.y < -4) { s.y = h + 4; s.x = Math.random() * w; }
-    const a = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(s.ph + k * s.tw))) * lift * 0.8;
+    s.y -= s.v * dt; s.x += s.dx * dt; if (s.y < -4) { s.y = h + 4; s.x = Math.random() * w; }
+    const a = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.ph + k * s.tw))) * lift;
     g.globalAlpha = Math.min(1, a); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.283); g.fill();
   }
   g.globalAlpha = 1;
@@ -3479,7 +3543,7 @@ function updatePads(){
 function updateSoundSum(){
   const k = songPref('key', 0);
   const t = Math.round(songPref('tempo', 1) * 100), gv = Math.round(eng.guide * 100);
-  const sty = cfg.style !== 'natural' ? STYLES[cfg.style].name : '';
+  const sty = cfg.style !== 'natural' ? (STYLES[cfg.style] || STYLES.natural).name : '';
   $('#soundSum').textContent = play.mode === 'listen' ? (sty || 'Natural') : [`Key ${k > 0 ? '+' : ''}${k}`, `Tempo ${t}%`, sty, cfg.duet ? 'Duet' : gv ? `Guide ${gv}%` : ''].filter(Boolean).join(' · ');
   const b = $('#soundBtn span'); if (b) b.textContent = k ? `Key ${k > 0 ? '+' : ''}${k}` : 'Sound';
 }
@@ -3898,7 +3962,10 @@ function openSettings(){
 // draws the style buttons (Sound panel and Settings share them)
 function styleButtons(){
   const h = Object.entries(STYLES).map(([k, s]) => `<button data-st="${k}" aria-pressed="false">${s.name}</button>`).join('');
-  for (const box of [$('#styles'), $('#setStyles')]) { box.innerHTML = h; box.querySelectorAll('button').forEach(b => b.onclick = () => { applyStyle(b.dataset.st); }); }
+  for (const box of [$('#styles'), $('#setStyles')]) {
+    box.innerHTML = h; box.querySelectorAll('button').forEach(b => b.onclick = () => { applyStyle(b.dataset.st); });
+    if (!box.nextElementSibling || !box.nextElementSibling.classList.contains('stydesc')) box.insertAdjacentHTML('afterend', '<div class="stydesc" aria-live="polite"></div>');
+  }
   applyStyle(cfg.style, true);
 }
 function setUi(){
