@@ -1514,6 +1514,55 @@ html,body{overflow-x:hidden}
 .artrow{grid-auto-columns:96px}
 .artbtn .an{word-break:normal;overflow-wrap:normal;hyphens:auto;-webkit-hyphens:auto}
 
+/* song menu */
+#songMenu{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:#02040acc;opacity:0;pointer-events:none;transition:opacity .2s;
+  padding:0 10px calc(env(safe-area-inset-bottom) + 10px)}
+#songMenu.show{opacity:1;pointer-events:auto}
+.smbox{width:min(100%,440px);border-radius:26px;padding:10px;background:linear-gradient(180deg,#1a2148f2,#0d1330f7);box-shadow:inset 0 1px 0 #ffffff1f,0 30px 60px -20px #000;
+  transform:translateY(24px);transition:transform .28s cubic-bezier(.2,.9,.3,1.1);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#songMenu.show .smbox{transform:none}
+@media (min-width:900px){#songMenu{align-items:center}}
+.smhead{display:flex;align-items:center;gap:12px;padding:8px 8px 12px;border-bottom:1px solid #ffffff12;margin-bottom:6px}
+.smhead .t{min-width:0;display:flex;flex-direction:column}
+.smhead b{font-family:"Bricolage",var(--disp);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smhead span{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smbox button{display:flex;align-items:center;gap:14px;width:100%;padding:13px 12px;border-radius:14px;font-size:15.5px;font-weight:600;text-align:left;color:var(--paper)}
+.smbox button .i{width:21px;height:21px;color:#ffffffc7}
+.smbox button:active{background:#ffffff12}
+@media (hover:hover){.smbox button:hover{background:#ffffff0d}}
+.smbox .smx{justify-content:center;margin-top:6px;background:#ffffff0d;color:#ffffffb3}
+/* swipe a row: → Play next, ← Add to Up next */
+.row{position:relative}
+.row.swiping .main,.row.swiping .add{transform:translateX(var(--sx,0));transition:none}
+.row .main,.row .add{transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+.row.swiping::before,.row.swiping::after{position:absolute;top:50%;transform:translateY(-50%);font-size:13px;font-weight:700;color:#ffffff80;pointer-events:none}
+.row.swiping::before{content:"Play next";left:6px}
+.row.swiping::after{content:"Up next";right:6px}
+.row.swiping[data-sw=next]::before,.row.swiping[data-sw=queue]::after{color:var(--wipe)}
+.rows .row .main{touch-action:pan-y}
+.row .main,.shelfitem{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* ================= v35 · premium lyric cards ================= */
+#interlude{gap:14px}
+.iltitle{display:none;align-items:center;gap:16px;margin-bottom:10px;max-width:min(100%,560px)}
+#interlude[data-kind=intro] .iltitle{display:flex}
+.ilart{width:76px;height:76px;flex:none;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -16px #000e,0 0 0 1px #ffffff1a}
+.ilart .cov{width:100%!important;height:100%!important;border-radius:inherit}
+.ilts{min-width:0;display:flex;flex-direction:column;gap:4px}
+.ilts b{font-family:"Bricolage",var(--disp);font-weight:800;font-size:clamp(24px,6.6vw,34px);line-height:1.05;letter-spacing:-.02em;color:#fff;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ilts span{font-size:15px;font-weight:600;color:var(--lyc,#fff);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ilcap{align-items:center}
+.ileq{display:inline-flex;align-items:flex-end;gap:3px;height:18px;margin-right:10px}
+.ileq i{display:block;width:4px;height:18px;border-radius:2px;background:linear-gradient(180deg,var(--lyc,#fff),var(--tint,#fff));transform-origin:50% 100%;transform:scaleY(.2);transition:transform .08s linear}
+#ilKind{flex:1}
+#ilTime{font-size:17px;font-weight:700;color:#fff}
+#interlude[data-kind=outro] .ilNext{font-size:calc(24px * var(--ls,1))}
+#stage.tv .iltitle{justify-content:center;text-align:left}
+#stage.tv .ilcap{justify-content:center}
+@media (min-width:900px){.ilart{width:96px;height:96px;border-radius:22px}}
+@media (prefers-reduced-motion:reduce){.ileq i{transition:none}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1613,7 +1662,8 @@ html,body{overflow-x:hidden}
   <div id="lyr"></div>
   <div id="lyrHint" aria-hidden="true">Tap a line to start from there</div>
   <div id="interlude" aria-live="polite">
-    <div class="ilcap"><span id="ilKind">Intro</span><span id="ilTime">0:00</span></div>
+    <div class="iltitle" id="ilTitle"><div class="ilart" id="ilArt"></div><div class="ilts"><b id="ilSong"></b><span id="ilArtist"></span></div></div>
+    <div class="ilcap"><span class="ileq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="ilKind">Intro</span><span id="ilTime">0:00</span></div>
     <div class="ilbar" aria-hidden="true"><i id="ilFill"></i></div>
     <div class="ilup"><span class="iluplab" id="ilUpLab">Next</span><div class="ilNext" id="ilNext"></div></div>
   </div>
@@ -1888,7 +1938,7 @@ html,body{overflow-x:hidden}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1534';
+const APP_VERSION = 'v26.12.14-1601';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1913,7 +1963,7 @@ const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQX
 const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
               lane: LS.get('lane', true), outDelay: LS.get('outDelay', 0), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1),
               style: LS.get('style', 'natural'), tapMode: LS.get('tapMode', 'sing'), motion: LS.get('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches),
-              dots: LS.get('dots', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 192) };
+              dots: LS.get('dots', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
 let favs = new Set(LS.get('favs', []));
@@ -2594,7 +2644,7 @@ function applyStyle(k, quiet){
 // Karaoke (sing) is the main mode; Listen plays the song like a music player on the same screen.
 const play = { mode: 'sing', mixL: LS.get('mix:listen', 'original'), shuffle: false, repeat: 0, history: [], list: [] };
 // Karaoke is always the instrumental (plus the guide voice if you want it); Listen can be the original, the instrumental or vocals only.
-const mixNow = () => play.mode === 'listen' ? play.mixL : 'karaoke';
+const mixNow = () => play.mode === 'listen' ? (current && !hasAI(current) ? 'original' : play.mixL) : 'karaoke';
 const eng = { a: null, b: null, mode: 'basic', guide: 0, g: 0, ig: 1, playing: false, t: 0, dur: 0, sr: 44100, tempo: 1, key: 0, direct: true, pos: 0 };
 let lp1 = [0, 0], lp2 = [0, 0], lpA = 0;
 // Exact timing: each sound block remembers when it reaches the speaker, so lyrics follow what you actually hear.
@@ -2974,8 +3024,11 @@ async function micOn(){
   const conv = ctx.createConvolver(); conv.buffer = makeImpulse(1.8, 3);
   mic.delay = delay; mic.fb = fb; mic.conv = conv; mic.revWet = ctx.createGain();
   mic.wet = ctx.createGain();
-  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120; hp.Q.value = 0.7;   // removes low hum and the low whistle
-  src.connect(hp); hp.connect(pre); pre.connect(mic.out);
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 95; hp.Q.value = 0.7;    // removes hum, handling noise and rumble
+  // studio vocal EQ: less boxiness, more presence and air, softer "s" sounds — the same on the phone mic or a headset
+  const eqv = (type, f, g, q) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.gain.value = g; if (q) b.Q.value = q; return b; };
+  const mud = eqv('peaking', 300, -2.5, 1.1), pres = eqv('peaking', 3200, 2.5, 0.9), air = eqv('highshelf', 10000, 2.5), ess = eqv('peaking', 7000, -2, 3);
+  src.connect(hp); hp.connect(mud); mud.connect(pres); pres.connect(ess); ess.connect(air); air.connect(pre); pre.connect(mic.out);
   pre.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(mic.wet);
   pre.connect(conv); conv.connect(mic.revWet); mic.revWet.connect(mic.out);
   mic.wet.connect(mic.out);
@@ -3516,7 +3569,7 @@ async function renderTake(onp){
   const g = Math.min(1.6, 0.97 / pk);
   try {
     await loadScript('lame.min.js');
-    const kbps = cfg.recQ || 192, enc = new lamejs.Mp3Encoder(2, sr, kbps), out = [], CH = 1152 * 20, l = new Int16Array(CH), r = new Int16Array(CH);
+    const kbps = cfg.recQ || 320, enc = new lamejs.Mp3Encoder(2, sr, kbps), out = [], CH = 1152 * 20, l = new Int16Array(CH), r = new Int16Array(CH);
     for (let s = 0; s < n; s += CH) {
       const m = Math.min(CH, n - s);
       for (let k = 0; k < m; k++) { const [a, b] = rvSample(t, s + k); l[k] = Math.max(-32767, Math.min(32767, a * g * 32767)); r[k] = Math.max(-32767, Math.min(32767, b * g * 32767)); }
@@ -3791,11 +3844,15 @@ function updateInterlude(t, i, j, end){
   const show = !!kind && cfg.dots !== false;
   if (show !== il.shown) { il.shown = show; el.classList.toggle('show', show); $('#lyr').classList.toggle('dim', show); if (show) endBrowse(true); }
   if (!show) return;
-  if (kind !== il.kind) {
-    il.kind = kind; $('#ilKind').textContent = kind;
-    const nx = nxt >= 0 ? L[nxt].text : '';
-    $('#ilNext').textContent = nx; $('#interlude').classList.toggle('nonext', !nx);
-    $('#ilUpLab').textContent = 'Next';
+  if (kind !== il.kind || il.song !== current) {
+    il.kind = kind; il.song = current; el.dataset.kind = kind.toLowerCase();
+    $('#ilKind').textContent = kind === 'Intro' ? 'Starts in' : kind === 'Outro' ? 'Ending' : 'Music break';
+    // intro: a title card (cover, song, artist) · break: the next line · ending: the next song in your list
+    if (kind === 'Intro' && current) { $('#ilArt').innerHTML = songCover(current, 'md'); hydrate($('#ilArt')); $('#ilSong').textContent = titleOf(current); $('#ilArtist').textContent = artistOf(current) || current.pl || ''; }
+    let nx = nxt >= 0 ? L[nxt].text : '', lab = kind === 'Intro' ? 'First line' : 'Next line';
+    if (kind === 'Outro') { const up = upcoming()[0]; nx = up ? titleOf(up) + (artistOf(up) ? ' · ' + artistOf(up) : '') : ''; lab = up ? 'Next song' : ''; if (!up) nx = 'Thanks for singing'; }
+    $('#ilNext').textContent = nx; el.classList.toggle('nonext', !nx);
+    $('#ilUpLab').textContent = lab; $('#ilUpLab').hidden = !lab;
   }
   const left = Math.max(0, to - t), sec = Math.ceil(left - 0.05);
   if (sec !== il.sec) { il.sec = sec; $('#ilTime').textContent = fmt(sec); }
@@ -3803,6 +3860,9 @@ function updateInterlude(t, i, j, end){
   const endAt = kind === 'Outro' ? to : to - IL_LEAD, p = Math.max(0, Math.min(1, (t - from) / Math.max(0.1, endAt - from)));
   if (!il.fill) il.fill = $('#ilFill');
   il.fill.style.transform = `scaleX(${p.toFixed(4)})`;
+  // five little bars that move with the music
+  if (!il.eq) il.eq = [...el.querySelectorAll('.ileq i')];
+  if (menv && eng.playing) il.eq.forEach((b, k) => { const e = Math.min(1, (menv[Math.floor((t + lyrOffset + k * 0.09) / EF)] || 0) / mnorm); b.style.transform = `scaleY(${(0.18 + 0.82 * Math.pow(e, 0.7) * (0.75 + 0.25 * Math.sin(t * 7 + k * 1.7))).toFixed(3)})`; });
 }
 // "Skip intro" when the singing starts more than 8 seconds from now
 function updateSkip(t){
@@ -4493,9 +4553,13 @@ function setMode(m, quiet){
   if (m === 'listen' && rec.active) return toast('Stop the recording first');
   play.mode = m;
   if (m === 'listen' && mic.stream) { micOff(); updateMicBtn(); }
-  if (m === 'listen') { soundPanel(false); exitTv(); moreMenu(false); $('#fb').innerHTML = ''; endBrowse(true); if (current) { fillAuto(); loadOrig(current); } }
+  if (m === 'listen') { play.mixL = 'original'; LS.set('mix:listen', 'original');          // Listen = the song as recorded; Instrumental or Vocals is a tap away
+    soundPanel(false); exitTv(); moreMenu(false); $('#fb').innerHTML = ''; endBrowse(true); if (current) { fillAuto(); loadOrig(current); } }
   else dropOrig();                                    // Karaoke does not need the original: free the memory
   applyModeUi(); updatePads(); lastLine = -2; syncSource(); updateUpNext();
+  // the first few times, one line that says what each mode is for
+  const seen = LS.get('modeTips', 0);
+  if (!quiet && seen < 3) { LS.set('modeTips', seen + 1); toast(m === 'listen' ? 'Listen: the original song, like a music player' : 'Karaoke: the music without the singer, for you to sing'); }
 }
 // after a mode or sound change: load the right tracks (original or AI) and the right key and tempo, at the same spot
 function syncSource(){
@@ -4760,6 +4824,74 @@ function setLsnLyr(on){
 $('#npLyr').onclick = () => setLsnLyr(true);
 $('#stLyr').onclick = () => setLsnLyr(false);
 setLsnLyr(cfg.lsnLyr);
+
+// ---- song menu: press and hold a song (or right-click on a computer) · swipe a row: → Play next, ← Add to Up next ----
+function queueSong(s, next){
+  s = live(s); if (!s) return;
+  if (!playable(s)) return toast('This song is not saved for offline use');
+  if (!current) { openSong(s); return; }
+  autoNext = autoNext.filter(x => x.id !== s.id); reserve = reserve.filter(x => x.id !== s.id);
+  if (next) reserve.unshift(s); else reserve.push(s);
+  toast(next ? `Plays next: ${titleOf(s)}` : `Up next #${reserve.length}: ${titleOf(s)}`); updateUpNext();
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+}
+function songMenu(s){
+  s = live(s); if (!s) return;
+  let m = $('#songMenu');
+  if (!m) { m = document.createElement('div'); m.id = 'songMenu'; m.setAttribute('role', 'dialog'); document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m) closeSongMenu(); }); }
+  const fav = favs.has(s.id), p = plOf(s);
+  m.innerHTML = `<div class="smbox"><div class="smhead">${songCover(s, 'sm')}<div class="t"><b>${esc(titleOf(s))}</b><span>${esc(artistOf(s) || s.pl || '')}</span></div></div>
+    <button data-a="sing">${icon('mic')}<span>Sing now</span></button>
+    <button data-a="listen">${icon('phones')}<span>Listen now</span></button>
+    <button data-a="next">${icon('next')}<span>Play next</span></button>
+    <button data-a="queue">${icon('queue')}<span>Add to Up next</span></button>
+    <button data-a="fav">${icon(fav ? 'heartf' : 'heart')}<span>${fav ? 'Remove from favorites' : 'Add to favorites'}</span></button>
+    ${p ? `<button data-a="pl">${icon('lyrics')}<span>Open ${esc(p.name)}</span></button>` : ''}
+    <button data-a="x" class="smx">Cancel</button></div>`;
+  hydrate(m);
+  m.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a; closeSongMenu();
+    if (a === 'sing') singNow(s);
+    else if (a === 'listen') { listenFrom(p ? p.songs : allSongs(), s); }
+    else if (a === 'next') queueSong(s, true);
+    else if (a === 'queue') queueSong(s, false);
+    else if (a === 'fav') { if (favs.has(s.id)) { favs.delete(s.id); toast('Removed from favorites'); } else { favs.add(s.id); toast('Added to favorites'); } LS.set('favs', [...favs]); if (current) updateFav(); render(); }
+    else if (a === 'pl' && p) { closeStage && $('#stage').classList.contains('show') && closeStage(); scrollMem[viewKey()] = scrollY; nav = { tab: nav.tab, view: 'pl', id: p.id }; render(); scrollTo(0, 0); }
+  });
+  requestAnimationFrame(() => m.classList.add('show'));
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+}
+function closeSongMenu(){ const m = $('#songMenu'); if (m) m.classList.remove('show'); }
+{ let t = null, x0 = 0, y0 = 0, el = null, fired = false, sw = null;
+  const sOf = e => { const d = e.target.closest && e.target.closest('[data-sid]'); return d && !d.closest('#songMenu,#stage') ? d : null; };
+  document.addEventListener('pointerdown', e => {
+    fired = false; el = sOf(e); if (!el || e.button > 0) return;
+    x0 = e.clientX; y0 = e.clientY; clearTimeout(t);
+    t = setTimeout(() => { fired = true; const r = el.closest('.row'); if (r) r.style.transform = ''; songMenu(songsById[el.dataset.sid]); }, 480);
+    const row = el.closest('.row'); sw = row && e.pointerType === 'touch' ? { row, dx: 0, on: false } : null;
+  }, { passive: true });
+  document.addEventListener('pointermove', e => {
+    if (!el) return; const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearTimeout(t);
+    if (sw && (sw.on || (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4))) {
+      sw.on = true; sw.dx = Math.max(-110, Math.min(110, dx));
+      sw.row.classList.add('swiping'); sw.row.style.setProperty('--sx', sw.dx + 'px');
+      sw.row.dataset.sw = sw.dx > 70 ? 'next' : sw.dx < -70 ? 'queue' : '';
+    }
+  }, { passive: true });
+  const end = () => {
+    clearTimeout(t);
+    if (sw && sw.on) { const a = sw.row.dataset.sw; sw.row.classList.remove('swiping'); sw.row.style.removeProperty('--sx'); sw.row.dataset.sw = '';
+      if (a) { fired = true; queueSong(songsById[el.dataset.sid], a === 'next'); } else fired = true; }
+    sw = null; el = null;
+  };
+  document.addEventListener('pointerup', end, { passive: true }); document.addEventListener('pointercancel', end, { passive: true });
+  // the tap that ends a long press or a swipe does not also open the song
+  document.addEventListener('click', e => { if (fired) { fired = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('contextmenu', e => { const d = sOf(e); if (d) { e.preventDefault(); songMenu(songsById[d.dataset.sid]); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSongMenu(); });
+}
 </script>
 </body>
 </html>
