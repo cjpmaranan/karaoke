@@ -1355,6 +1355,49 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 .cov.av.artimg img{opacity:0;transition:opacity .25s}
 .cov.av.artimg.has-img img{opacity:1}
 
+/* ================= v30 · lyrics flow ================= */
+/* chorus: a small tag where it starts, and a warm gold fill while everyone sings it */
+.ln .tag{display:inline-block;vertical-align:middle;font-family:var(--disp);font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1;
+  padding:5px 9px;margin:0 0 8px;border-radius:999px;color:#ffd76a;background:#ffc93c1c;box-shadow:inset 0 0 0 1px #ffc93c33;display:table}
+#stage.tv .ln .tag{margin:0 auto 10px}
+.ln:not(.on) .tag{opacity:.75}
+.ln.cho.on .w.lit{background:linear-gradient(90deg,#ffe7a3 calc(var(--p,0%) - 7%),#ffffff6b calc(var(--p,0%) + 7%));-webkit-background-clip:text;background-clip:text}
+.ln.cho.on .w.done{color:#ffe7a3;text-shadow:0 0 24px #ffc93c55}
+.ln.singer.cho.on .w.done{color:#9fe3ff}
+/* get ready: three gold dots before a line after a pause, one goes out each second */
+.ln.cd1::before,.ln.cd2::before,.ln.cd3::before{content:"";display:block;width:12px;height:12px;margin:0 0 12px;border-radius:50%;background:var(--wipe);
+  box-shadow:22px 0 0 var(--wipe),44px 0 0 var(--wipe);opacity:1;transition:box-shadow .35s ease;animation:cdpulse 1s ease-in-out infinite}
+.ln.cd2::before{box-shadow:22px 0 0 var(--wipe),44px 0 0 #ffc93c00}
+.ln.cd1::before{box-shadow:22px 0 0 #ffc93c00,44px 0 0 #ffc93c00}
+@keyframes cdpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+#stage.tv .ln.cd1::before,#stage.tv .ln.cd2::before,#stage.tv .ln.cd3::before{margin:0 auto 14px;transform-origin:center;position:relative;left:-22px}
+/* the music-only card: what part it is, time left, a bar that fills, and the next line */
+#interlude{gap:14px}
+.ilcap{display:flex;align-items:baseline;justify-content:space-between;width:min(100%,520px);gap:12px}
+#ilKind{font-family:"Bricolage",var(--disp);font-size:22px;font-weight:800;color:#fff;letter-spacing:-.01em}
+#ilTime{font-family:var(--disp);font-size:17px;font-weight:700;color:#ffffffb3;font-variant-numeric:tabular-nums}
+.ilbar{width:min(100%,520px);height:6px;border-radius:99px;background:#ffffff1f;overflow:hidden}
+.ilbar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#ffc93c,#ffe39a);transform-origin:0 50%;transform:scaleX(0);transition:transform .25s linear}
+.ilup{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-width:100%}
+.iluplab{font-family:var(--disp);font-size:13px;font-weight:700;color:#ffd76a}
+#interlude.nonext .ilup{display:none}
+.ilNext{color:#ffffff8c}
+#stage.tv .ilcap,#stage.tv .ilbar{width:min(80vw,720px)}
+#stage.tv .ilup{align-items:center}
+@media (prefers-reduced-motion:reduce){.ln.cd1::before,.ln.cd2::before,.ln.cd3::before{animation:none}.ilbar i{transition:none}}
+
+/* big lists: group headers show how the list is sorted (A, B, C… or each artist) */
+.ghead{position:sticky;top:0;z-index:2;font-family:"Bricolage",var(--disp);font-weight:800;font-size:15px;color:var(--wipe);padding:14px 2px 6px;margin-top:4px;
+  background:linear-gradient(180deg,#05081af0 70%,#05081a00)}
+@media (max-width:899px){.ghead{top:calc(env(safe-area-inset-top) + 62px)}}
+.ghead:first-child{margin-top:0}
+.ln.cd1::before,.ln.cd2::before,.ln.cd3::before{background:#ffc93c;box-shadow:22px 0 0 #ffc93c,44px 0 0 #ffc93c;filter:drop-shadow(0 0 8px #ffc93c88)}
+.ln.cd2::before{box-shadow:22px 0 0 #ffc93c,44px 0 0 #ffc93c00}
+.ln.cd1::before{box-shadow:22px 0 0 #ffc93c00,44px 0 0 #ffc93c00}
+/* a break in the lyrics is just space now: the card and the gold dots tell you when to sing */
+.ln.brk{padding:6px 0}
+.ln.brk .brkdots{display:none}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1452,9 +1495,9 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
   <div id="lyr"></div>
   <div id="lyrHint" aria-hidden="true">Tap a line to start from there</div>
   <div id="interlude" aria-live="polite">
-    <div class="ildots" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="ilcap"><span id="ilKind">Intro</span><span class="ilsep">·</span><span id="ilTime">0:00</span></div>
-    <div class="ilNext" id="ilNext"></div>
+    <div class="ilcap"><span id="ilKind">Intro</span><span id="ilTime">0:00</span></div>
+    <div class="ilbar" aria-hidden="true"><i id="ilFill"></i></div>
+    <div class="ilup"><span class="iluplab" id="ilUpLab">Next</span><div class="ilNext" id="ilNext"></div></div>
   </div>
   <div id="fb" aria-live="polite"></div>
   <button id="skipIntro" class="pill alt">Skip intro</button>
@@ -1727,7 +1770,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1411';
+const APP_VERSION = 'v26.12.14-1428';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2271,14 +2314,15 @@ function renderList(v, title, list, kind, pl){
   const gs = $('#goSearch'); if (gs) gs.onclick = () => setTab('search');
   const b = $('#back'); if (b) b.onclick = () => { listUi.q = ''; nav = { tab: nav.tab, view: nav.tab }; render(); scrollTo(0, scrollMem[viewKey()] || 0); };
   if (!list.length) return;
+  const q = () => listUi.q.trim();
   const shown = () => {
     const q = listUi.q.trim().toLowerCase();
     let l = q ? list.filter(s => [titleOf(s), artistOf(s), s.name].some(x => x && x.toLowerCase().includes(q)) || songCode(s).startsWith(q)) : list.slice();
-    if (big && listUi.sort === 'artist') l.sort((a, c) => (artistOf(a) || '~').localeCompare(artistOf(c) || '~') || titleOf(a).localeCompare(titleOf(c)));
+    if (big && listUi.sort === 'artist') l.sort((a, c) => (!artistOf(a) - !artistOf(c)) || (artistOf(a) || '').localeCompare(artistOf(c) || '', undefined, { sensitivity: 'base' }) || titleOf(a).localeCompare(titleOf(c)));
     else if (big && kind !== 'recent') l.sort((a, c) => titleOf(a).localeCompare(titleOf(c)));
     return l;
   };
-  const draw = () => { const l = shown(), box = $('#listRows'); box.innerHTML = ''; if (!l.length) box.innerHTML = `<div class="empty"><p>No song matches “${esc(listUi.q)}”.</p></div>`; else mountRows(box, l, kind !== 'pl'); document.querySelectorAll('.lsort button').forEach(x => x.classList.toggle('on', x.dataset.s === listUi.sort)); return l; };
+  const draw = () => { const l = shown(), box = $('#listRows'); box.innerHTML = ''; if (!l.length) box.innerHTML = `<div class="empty"><p>No song matches “${esc(listUi.q)}”.</p></div>`; else mountRows(box, l, kind !== 'pl', !big || q() || kind === 'recent' ? null : listUi.sort === 'artist' ? s => artistOf(s) || 'Artist not known yet' : s => { const c = (titleOf(s)[0] || '#').toUpperCase(); return /\p{L}/u.test(c) ? c.normalize('NFD')[0] : '#'; }); document.querySelectorAll('.lsort button').forEach(x => x.classList.toggle('on', x.dataset.s === listUi.sort)); return l; };
   let cur = draw();
   if (big) {
     $('#lq').oninput = () => { listUi.q = $('#lq').value; cur = draw(); };
@@ -2298,11 +2342,14 @@ function songRows(list, showPl, off){
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
 }
 // Long lists draw 60 songs at a time as you scroll, so thousands of songs stay smooth
-function mountRows(box, list, showPl){
-  let n = 0; const sen = document.createElement('div'); sen.className = 'sentinel';
+function mountRows(box, list, showPl, groupOf){
+  let n = 0, lastG = null; const sen = document.createElement('div'); sen.className = 'sentinel';
   const more = () => {
     const k = Math.min(list.length, n + 60);
-    sen.remove(); box.insertAdjacentHTML('beforeend', songRows(list.slice(n, k), showPl, n)); n = k;
+    let html = '';
+    if (groupOf) for (let i = n; i < k; i++) { const g = groupOf(list[i]); if (g !== lastG) { html += `<div class="ghead">${esc(g)}</div>`; lastG = g; } html += songRows([list[i]], showPl, i); }
+    else html = songRows(list.slice(n, k), showPl, n);
+    sen.remove(); box.insertAdjacentHTML('beforeend', html); n = k;
     hydrate(box);
     if (n < list.length) box.appendChild(sen); else if (io) io.disconnect();
   };
@@ -3467,8 +3514,12 @@ function clearLetters(){}
 function markChorus(){
   const L = lyr.lines, key = t => (t || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim(), n = {};
   for (const l of L) { const k = key(l.text); if (k.split(' ').length >= 3) n[k] = (n[k] || 0) + 1; }
-  let prev = false;
-  for (const l of L) { const k = key(l.text); l.cho = lyr.synced && n[k] >= 2; l.choStart = l.cho && !prev; if (l.text) prev = l.cho; }
+  let prev = false, lastT = null;
+  for (const l of L) {
+    if (!l.text) { prev = false; l.cho = l.choStart = false; continue; }          // a break or a long pause starts a new part
+    if (lyr.synced && lastT != null && l.t - lastT >= 6) prev = false;
+    const k = key(l.text); l.cho = lyr.synced && n[k] >= 2; l.choStart = l.cho && !prev; prev = l.cho; lastT = l.t;
+  }
 }
 function drawLyrics(){
   markChorus();
@@ -3479,7 +3530,7 @@ function drawLyrics(){
   } else {
     box.innerHTML = lyr.lines.map((l, i) => {
       const words = l.text ? l.text.split(/\s+/).map(w => `<span class="w">${esc(w)}</span>`).join(' ') : '<span class="brkdots" aria-hidden="true"><i></i><i></i><i></i></span>';
-      return `<div class="ln${l.cho ? ' cho' : ''}${l.choStart ? ' chostart' : ''}${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}<span class="lt">${words}</span></div>`;
+      return `<div class="ln${l.cho ? ' cho' : ''}${l.choStart ? ' chostart' : ''}${l.text ? '' : ' brk'}${duet && l.part === 'singer' ? ' singer' : ''}" data-i="${i}">${duet && l.part ? `<span class="who">${l.part === 'you' ? 'You' : 'Singer'}</span>` : ''}${l.choStart && l.text ? '<span class="tag">Chorus</span>' : ''}<span class="lt">${words}</span></div>`;
     }).join('');
     // word weights for the fill (longer words take longer to sing)
     lyr.lines.forEach((l, i) => {
@@ -3587,15 +3638,15 @@ function updateLyrics(t){
   let cd = 0;
   if (j < L.length) {
     const gapStart = i >= 0 ? (L[i].text ? end : L[i].t) : 0, wait = L[j].t - t;
-    if (L[j].t - gapStart >= 4.5 && wait > 0 && wait <= 3) cd = Math.ceil(wait);
+    if (L[j].t - gapStart >= 4 && wait > 0 && wait <= 3) cd = Math.ceil(wait);
   }
   if (cdLine >= 0 && (cdLine !== j || !cd)) { const o = box.children[cdLine]; if (o) o.classList.remove('cd1', 'cd2', 'cd3'); cdLine = -1; }
   if (cd && cfg.dots) { const o = box.children[j]; if (o) { o.classList.remove('cd1', 'cd2', 'cd3'); o.classList.add('cd' + cd); cdLine = j; } }
   updateInterlude(t, i, j, end);
 }
 // Videoke-style card for the music-only parts: intro, interludes and the ending, with a timer to the next line
-const il = { kind: '', shown: false, sec: -1, dots: null };
-const IL_LEAD = 1.2;       // the card leaves this many seconds before the singing, so you can read the line first
+const il = { kind: '', shown: false, sec: -1, fill: null };
+const IL_LEAD = 3.2;       // the card leaves 3 s before the singing; then the gold dots on the line count 3, 2, 1
 // is the singer really quiet from time a to b? (uses the singer's own track when there is one)
 function voiceQuiet(a, b){
   if (!venv) return true;
@@ -3621,14 +3672,15 @@ function updateInterlude(t, i, j, end){
   if (kind !== il.kind) {
     il.kind = kind; $('#ilKind').textContent = kind;
     const nx = nxt >= 0 ? L[nxt].text : '';
-    $('#ilNext').textContent = nx; $('#ilNext').classList.toggle('none', !nx);
+    $('#ilNext').textContent = nx; $('#interlude').classList.toggle('nonext', !nx);
+    $('#ilUpLab').textContent = nxt >= 0 && L[nxt].choStart ? 'Next · Chorus' : 'Next';
   }
   const left = Math.max(0, to - t), sec = Math.ceil(left - 0.05);
   if (sec !== il.sec) { il.sec = sec; $('#ilTime').textContent = fmt(sec); }
-  // the dots fill one after another and are all full right when the card leaves
+  // the bar fills through the music-only part and is full right when the card leaves
   const endAt = kind === 'Outro' ? to : to - IL_LEAD, p = Math.max(0, Math.min(1, (t - from) / Math.max(0.1, endAt - from)));
-  if (!il.dots) il.dots = [...document.querySelectorAll('.ildots i')];
-  il.dots.forEach((d, k) => d.style.setProperty('--f', Math.max(0, Math.min(1, p * 3 - k)).toFixed(3)));
+  if (!il.fill) il.fill = $('#ilFill');
+  il.fill.style.transform = `scaleX(${p.toFixed(4)})`;
 }
 // "Skip intro" when the singing starts more than 8 seconds from now
 function updateSkip(t){
