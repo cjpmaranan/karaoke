@@ -1,5 +1,5 @@
 // My Karaoke — service worker: keeps the app itself available offline.
-const CACHE = 'karaoke-vDEV';
+const CACHE = 'karaoke-logo-final';
 const SHELL = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png', './logo-256.png', './favicon-64.png', './soundtouch.js', './lame.min.js', './fonts/bricolage.woff2'];
 
 self.addEventListener('install', e => {
