@@ -1794,6 +1794,19 @@ html:not(.onstage) #sky{visibility:visible}
 #stage.tv #tvbar{opacity:0;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
 #stage.tv.ui #tvbar{opacity:1}
 
+/* swipe a song: the coloured panel shows only in the space the row leaves behind, never under the text */
+.row .swp{inset:4px 0;opacity:1;background:#ffc93c;color:#10162f;transition:none;white-space:nowrap;overflow:hidden}
+.row:not(.swiping) .swp{visibility:hidden}
+.row .swp.l{clip-path:inset(0 calc(100% - var(--sxl,0px)) 0 0 round 14px)}
+.row .swp.r{clip-path:inset(0 0 0 calc(100% - var(--sxr,0px)) round 14px)}
+.row .swp{background:#ffffff1a;color:#fff}
+.row[data-sw=next] .swp.l,.row[data-sw=queue] .swp.r{background:linear-gradient(90deg,#ffc93c,#ffb21f);color:#10162f}
+.row.swiping .main{background:none!important;opacity:1!important}
+.row.swiping .main:active{transform:translateX(var(--sx,0))!important}
+
+/* pitch guide: a quiet glass strip that matches the player */
+#lane,#stage #lane{height:84px;border-radius:20px;background:linear-gradient(180deg,#0a0f27a6,#0a0f2766);border:0;box-shadow:inset 0 0 0 1px #ffffff12;backdrop-filter:none;-webkit-backdrop-filter:none}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -2193,7 +2206,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2209';
+const APP_VERSION = 'v26.12.14-2221';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3128,14 +3141,14 @@ function dropOrig(){ if (nat.org) { try { nat.org.stop(); nat.org.disconnect(); 
 // while the next song loads and fades in. Only one song is ever fully in memory (the copy is ~2 MB).
 // It copies exactly what you hear (Original, Instrumental or Vocals, at the same loudness).
 const xf = { src: null, g: null, end: 0, fired: null, songId: null, endAt: 0 };
-const XF_SECS = 6;
+const XF_SECS = 10;          // the next song starts loading this long before the end; the actual blend begins when it is ready
 function killTail(fast){
   if (!xf.src || !ctx) return;
   const t = ctx.currentTime, g = xf.g.gain, d = fast ? 0.08 : 0.3;
   try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + d); xf.src.stop(t + d + 0.02); } catch (e) {}
   xf.src = null;
 }
-function startTail(len){
+function startTail(len, hold){
   if (!ctx || !nat.on || !eng.a || !eng.a.L) return 0;
   killTail(true);
   const when = ctx.currentTime + 0.05, pos = nat.p0 + (when - nat.t0), sr = eng.a.sampleRate || eng.sr;
@@ -3147,8 +3160,10 @@ function startTail(len){
   if (go && O) { const oL = O.getChannelData(0), oR = O.numberOfChannels > 1 ? O.getChannelData(1) : oL, m = Math.min(n, O.length - p0); for (let i = 0; i < m; i++) { L[i] += go * oL[p0 + i]; R[i] += go * oR[p0 + i]; } }
   const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = out; src.connect(g); g.connect(bus);
   const c = new Float32Array(64); for (let k = 0; k < 64; k++) c[k] = Math.cos(k / 63 * Math.PI / 2);   // equal-power fade: no dip in the middle
-  try { g.gain.setValueCurveAtTime(c, when, len); } catch (e) { g.gain.setValueAtTime(1, when); g.gain.linearRampToValueAtTime(0, when + len); }
-  src.start(when); xf.src = src; xf.g = g; xf.end = when + len;
+  if (hold) {                       // keeps playing at full volume until the next song is really playing (then fadeInSong blends them)
+    g.gain.setValueAtTime(1, when); g.gain.setValueAtTime(1, when + Math.max(0, len - 0.3)); g.gain.linearRampToValueAtTime(0, when + len);
+  } else { try { g.gain.setValueCurveAtTime(c, when, len); } catch (e) { g.gain.setValueAtTime(1, when); g.gain.linearRampToValueAtTime(0, when + len); } }
+  src.start(when); xf.src = src; xf.g = g; xf.end = when + len; xf.hold = !!hold;
   src.onended = () => { if (xf.src === src) xf.src = null; try { src.disconnect(); g.disconnect(); } catch (e) {} };
   // the song itself stops exactly where its fading copy begins (no gap, no double)
   for (const s of [nat.inst, nat.voc, nat.org]) if (s) { s.onended = null; try { s.stop(when); } catch (e) {} }
@@ -3160,9 +3175,12 @@ function fadeInSong(){
   if (!ctx || !songIn) return;
   const now = ctx.currentTime, g = songIn.gain, left = xf.src ? xf.end - now : 0;
   g.cancelScheduledValues(now);
-  if (left > 0.4) {
-    const d = Math.min(3, left), c = new Float32Array(64); for (let k = 0; k < 64; k++) c[k] = Math.max(0.0001, Math.sin(k / 63 * Math.PI / 2));
-    try { g.setValueCurveAtTime(c, now + 0.03, d); } catch (e) { g.setValueAtTime(1, now); }
+  if (left > 0.6) {
+    // the blend starts now: the last song fades out exactly while this one fades in (equal power, same length)
+    const d = Math.min(xf.hold ? 4.5 : 3, left), up = new Float32Array(64), down = new Float32Array(64);
+    for (let k = 0; k < 64; k++) { up[k] = Math.max(0.0001, Math.sin(k / 63 * Math.PI / 2)); down[k] = Math.cos(k / 63 * Math.PI / 2); }
+    try { g.setValueCurveAtTime(up, now + 0.03, d); } catch (e) { g.setValueAtTime(1, now); }
+    if (xf.hold && xf.g) { const tg = xf.g.gain; try { tg.cancelScheduledValues(now); tg.setValueCurveAtTime(down, now + 0.03, d); xf.src.stop(now + d + 0.1); xf.end = now + d + 0.03; } catch (e) {} xf.hold = false; }
   } else g.setValueAtTime(1, now);
 }
 // where the music really ends: a quiet ending is not waited out
@@ -3181,7 +3199,7 @@ setInterval(() => {
     const left = xf.endAt - natPos();
     if (left > XF_SECS || left < 0.8) return;
     xf.fired = current.id;
-    if (startTail(left + 0.3)) listenEnd();
+    if (startTail(left + 0.3, true)) listenEnd();
   } catch (e) { console.warn('smooth transition skipped', e); }
 }, 200);
 function natStart(at){
@@ -3536,59 +3554,78 @@ function refNote(k){
 }
 function drawLane(){
   if (!$('#laneWrap').classList.contains('show')) return;
-  const dpr = window.devicePixelRatio || 1, W = lane.clientWidth, H = lane.clientHeight;
-  if (lane.width !== Math.round(W * dpr)) { lane.width = Math.round(W * dpr); lane.height = Math.round(H * dpr); }
-  lctx.setTransform(dpr, 0, 0, dpr, 0, 0); lctx.clearRect(0, 0, W, H);
-  const t = songTime(), past = 3, ahead = 3, px = W / (past + ahead), x0 = past * px;
-  const k0 = Math.floor((t - past) / FRAME), k1 = Math.ceil((t + ahead) / FRAME);
-  const notes = []; let cur = null;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = lane.clientWidth, H = lane.clientHeight; if (!W) return;
+  if (lane.width !== Math.round(W * dpr) || lane.height !== Math.round(H * dpr)) { lane.width = Math.round(W * dpr); lane.height = Math.round(H * dpr); }
+  const g = lctx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const t = songTime(), past = 2.2, ahead = 3.8, px = W / (past + ahead), x0 = past * px;
+  // the melody as clean notes
+  const k0 = Math.floor((t - past) / FRAME), k1 = Math.ceil((t + ahead) / FRAME), notes = []; let cur = null;
   for (let k = k0; k <= k1; k++) {
     const n = k >= 0 ? refNote(k) : 0;
-    if (n && cur && Math.abs(n - cur.n) <= 0) { cur.e = k; continue; }
-    if (cur && cur.e - cur.s >= 2) notes.push(cur);
+    if (n && cur && n === cur.n) { cur.e = k; continue; }
+    if (cur && cur.e - cur.s >= 3) notes.push(cur);
     cur = n ? { n, s: k, e: k } : null;
   }
-  if (cur && cur.e - cur.s >= 2) notes.push(cur);
+  if (cur && cur.e - cur.s >= 3) notes.push(cur);
+  // a steady range that glides with the song (no jumping)
   let lo = 200, hi = 0; for (const q of notes) { lo = Math.min(lo, q.n); hi = Math.max(hi, q.n); }
-  if (!notes.length) { lo = 55; hi = 69; }
-  const mid = (lo + hi) / 2, span = Math.max(12, hi - lo + 4), rowH = (H - 16) / span;
-  const y = m => H - 8 - ((m - (mid - span / 2)) / span) * (H - 16);
-  // the song's own colour (gold before the cover is known)
-  const tint = (getComputedStyle($('#stage')).getPropertyValue('--wipe') || '#ffc93c').trim() || '#ffc93c';
+  if (!notes.length) { lo = lane.lo || 57; hi = lane.hi || 69; }
+  const tl = Math.min(lo, (lo + hi) / 2 - 6), th = Math.max(hi, (lo + hi) / 2 + 6);
+  lane.lo = lane.lo == null ? tl : lane.lo + (tl - lane.lo) * 0.06; lane.hi = lane.hi == null ? th : lane.hi + (th - lane.hi) * 0.06;
+  const padY = 12, y = m => H - padY - ((m - lane.lo + 1) / (lane.hi - lane.lo + 2)) * (H - padY * 2);
+  const st = getComputedStyle($('#stage')), tint = (st.getPropertyValue('--lyc') || '').trim() || '#ffd76a';
+  const bh = Math.max(7, Math.min(10, (H - padY * 2) / (lane.hi - lane.lo + 2) * 1.6)), r = bh / 2;
+  // faint guide lines
+  g.fillStyle = '#ffffff0d'; for (let q = 1; q <= 3; q++) g.fillRect(0, Math.round(H * q / 4), W, 1);
+  const cap = (xa, xb, yy) => { const w = Math.max(bh, xb - xa); g.beginPath(); g.roundRect ? g.roundRect(xa, yy - r, w, bh, r) : g.rect(xa, yy - r, w, bh); g.fill(); };
   for (const q of notes) {
-    const xa = x0 + (q.s * FRAME - t) * px, xb = x0 + ((q.e + 1) * FRAME - t) * px;
-    const now = q.s * FRAME <= t && (q.e + 1) * FRAME >= t, gone = xb < x0;
-    const h = Math.max(8, Math.min(12, rowH)), r = h / 2, w = Math.max(h, xb - xa - 2), yy = y(q.n) - r;
-    lctx.save();
-    lctx.globalAlpha = now ? 1 : gone ? 0.35 : 0.9;
-    if (now) { lctx.shadowColor = tint; lctx.shadowBlur = 16; }
-    const gr = lctx.createLinearGradient(0, yy, 0, yy + h); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, tint); gr.addColorStop(1, tint);
-    lctx.fillStyle = now ? gr : tint;
-    lctx.beginPath(); lctx.roundRect ? lctx.roundRect(xa, yy, w, h, r) : lctx.rect(xa, yy, w, h); lctx.fill();
-    lctx.restore();
+    const xa = x0 + (q.s * FRAME - t) * px, xb = x0 + ((q.e + 1) * FRAME - t) * px - 2, yy = y(q.n);
+    const now = q.s * FRAME <= t && (q.e + 1) * FRAME >= t;
+    g.globalAlpha = xb < x0 ? 0.25 : now ? 0.8 : 0.5; g.fillStyle = tint; cap(xa, xb, yy);
   }
-  // your voice: a glowing trail, green while you are on the note
-  let prev = null;
-  lctx.lineCap = 'round'; lctx.lineJoin = 'round';
-  for (const hh of hist) {
-    if (!hh.me) { prev = null; continue; }
-    let m = midi(hh.me); const r = hh.ref ? midi(hh.ref) : mid;
-    while (m - r > 6) m -= 12; while (r - m > 6) m += 12;
-    const px_ = x0 + (hh.t - t) * px, py = y(m), col = hh.hit ? '#57e3a5' : '#f6f1e3';
-    if (prev && px_ - prev.x < 14) {
-      lctx.save(); lctx.strokeStyle = col; lctx.globalAlpha = hh.hit ? 0.95 : 0.7; lctx.lineWidth = 3.2; lctx.shadowColor = col; lctx.shadowBlur = hh.hit ? 12 : 6;
-      lctx.beginPath(); lctx.moveTo(prev.x, prev.y); lctx.lineTo(px_, py); lctx.stroke(); lctx.restore();
-    }
-    prev = { x: px_, y: py };
+  g.globalAlpha = 1;
+  // the parts you sang on the note light up on the melody
+  let run = null; const lit = [];
+  for (const h of hist) {
+    if (h.hit && h.ref) { const n = Math.round(midi(h.ref)); if (run && run.n === n && h.t - run.b < FRAME * 3) run.b = h.t; else { if (run) lit.push(run); run = { n, a: h.t, b: h.t }; } }
   }
-  // the "now" line: a soft beam of light
-  const beam = lctx.createLinearGradient(0, 0, 0, H); beam.addColorStop(0, '#ffffff00'); beam.addColorStop(0.5, '#ffffffcc'); beam.addColorStop(1, '#ffffff00');
-  lctx.fillStyle = beam; lctx.fillRect(x0 - 1, 2, 2, H - 4);
-  // the edges fade into the sky
-  lctx.save(); lctx.globalCompositeOperation = 'destination-out';
-  const fl = lctx.createLinearGradient(0, 0, W * 0.12, 0); fl.addColorStop(0, '#000'); fl.addColorStop(1, '#0000'); lctx.fillStyle = fl; lctx.fillRect(0, 0, W * 0.12, H);
-  const fr = lctx.createLinearGradient(W * 0.88, 0, W, 0); fr.addColorStop(0, '#0000'); fr.addColorStop(1, '#000'); lctx.fillStyle = fr; lctx.fillRect(W * 0.88, 0, W * 0.12, H);
-  lctx.restore();
+  if (run) lit.push(run);
+  g.save(); g.shadowColor = tint; g.shadowBlur = 10; g.fillStyle = '#fff';
+  for (const q of lit) { const xa = x0 + (q.a - t) * px, xb = x0 + (q.b + FRAME - t) * px; if (xb > 0) cap(xa, Math.min(xb, x0), y(q.n)); }
+  g.restore();
+  // your voice: one smooth line (mint while on the note), with a glowing dot where you are now
+  const pts = [];
+  for (const h of hist) {
+    if (!h.me) { pts.push(null); continue; }
+    let m = midi(h.me); const rr = h.ref ? midi(h.ref) : (lane.lo + lane.hi) / 2;
+    while (m - rr > 6) m -= 12; while (rr - m > 6) m += 12;
+    pts.push({ x: x0 + (h.t - t) * px, y: Math.max(4, Math.min(H - 4, y(m))), hit: h.hit, m });
+  }
+  for (let i = 1; i < pts.length - 1; i++) {                       // smooth out single-frame wobbles
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    if (a && b && c) b.ys = (a.y + 2 * b.y + c.y) / 4; else if (b) b.ys = b.y;
+  }
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = 3;
+  let seg = null;
+  const flush = () => { if (seg && seg.length > 1) { g.strokeStyle = seg.hit ? '#7ee2a8' : '#ffffffb3'; g.beginPath(); g.moveTo(seg[0].x, seg[0].ys ?? seg[0].y);
+      for (let i = 1; i < seg.length; i++) { const p = seg[i], q = seg[i - 1]; g.quadraticCurveTo(q.x, q.ys ?? q.y, (q.x + p.x) / 2, ((q.ys ?? q.y) + (p.ys ?? p.y)) / 2); } g.stroke(); } };
+  for (const p of pts) {
+    if (!p || (seg && (Math.abs(p.m - seg[seg.length - 1].m) > 4 || p.x - seg[seg.length - 1].x > 12))) { flush(); seg = null; if (!p) continue; }
+    if (seg && p.hit !== seg.hit) { flush(); seg = [seg[seg.length - 1]]; seg.hit = p.hit; }
+    if (!seg) { seg = []; seg.hit = p.hit; }
+    seg.push(p);
+  }
+  flush();
+  const last = pts[pts.length - 1];
+  if (last && x0 - last.x < 10) { g.save(); g.fillStyle = last.hit ? '#7ee2a8' : '#fff'; g.shadowColor = g.fillStyle; g.shadowBlur = 12; g.beginPath(); g.arc(x0, last.ys ?? last.y, 4.5, 0, Math.PI * 2); g.fill(); g.restore(); }
+  // now line
+  const beam = g.createLinearGradient(0, 0, 0, H); beam.addColorStop(0, '#ffffff00'); beam.addColorStop(0.5, '#ffffff80'); beam.addColorStop(1, '#ffffff00');
+  g.fillStyle = beam; g.fillRect(x0 - 0.75, 0, 1.5, H);
+  // soft edges
+  g.save(); g.globalCompositeOperation = 'destination-out';
+  const fl = g.createLinearGradient(0, 0, W * 0.1, 0); fl.addColorStop(0, '#000'); fl.addColorStop(1, '#0000'); g.fillStyle = fl; g.fillRect(0, 0, W * 0.1, H);
+  const fr = g.createLinearGradient(W * 0.86, 0, W, 0); fr.addColorStop(0, '#0000'); fr.addColorStop(1, '#000'); g.fillStyle = fr; g.fillRect(W * 0.86, 0, W * 0.14, H);
+  g.restore();
 }
 function updateLane(){
   const on = cfg.lane && eng.mode === 'ai' && !!filter && !!mic.stream;
@@ -3728,6 +3765,7 @@ function lineEnd(i){
 function stars(n){ const k = n >= 95 ? 5 : n >= 85 ? 4 : n >= 72 ? 3 : n >= 60 ? 2 : 1; return '★'.repeat(k) + '☆'.repeat(5 - k); }
 function praise(n){ return n >= 95 ? 'Perfect! Pang-concert!' : n >= 85 ? 'Ang galing mo!' : n >= 72 ? 'Great job!' : n >= 60 ? 'Nice! Keep practicing' : 'Good try! Again?'; }
 function showScore(){
+  return false;                                   // scores are off in this app
   const n = finalScore(); if (n == null || !current) return false;
   if (!cfg.score) { const k = 'best:' + current.id; if (n > LS.get(k, 0)) LS.set(k, n); return false; }
   const key = 'best:' + current.id, prev = LS.get(key, 0);
@@ -3895,9 +3933,9 @@ function openReview(){
   if (mic.stream) { micOff(); updateMicBtn(); }
   const s = take.cover, d = new Date();
   $('#rvCover').innerHTML = s ? songCover(s, '') : ''; hydrate($('#rvCover'));
-  $('#rvTitle').textContent = recScore != null ? praise(recScore) : 'Nice take!';
+  $('#rvTitle').textContent = 'Your take';
   $('#rvInfo').textContent = `${take.song} · ${fmt(take.n / take.sr)}`;
-  $('#rvScore').innerHTML = recScore != null && cfg.score ? `<b>${recScore}</b><span>${stars(recScore)}</span>` : '';
+  $('#rvScore').innerHTML = '';
   if (recScore != null && current) { const key = 'best:' + current.id; if (recScore > LS.get(key, 0)) LS.set(key, recScore); updateBest(); if (recScore >= 70 && cfg.score) applause(recScore >= 90 ? 1 : 0.6); }
   $('#recName').value = `${take.song} - ${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
   rv.pos = 0; rv.gv = 1; rv.gm = 1; rv.off = 0;
@@ -4351,7 +4389,7 @@ function showSongInfo(s){
   }
   updatePlay(); mqAll();
 }
-function updateBest(){ const b = current ? LS.get('best:' + current.id, 0) : 0; $('#stBest').textContent = b ? `Best ${b}` : ''; }
+function updateBest(){ $('#stBest').textContent = ''; }
 function updateFav(){
   const on = !!current && favs.has(current.id);
   for (const b of [$('#favBtn'), $('#npFav')]) {
@@ -5258,7 +5296,9 @@ function songMenu(s){
 function closeSongMenu(){ const m = $('#songMenu'); if (m) m.classList.remove('show'); }
 { let t = null, x0 = 0, y0 = 0, el = null, fired = false, sw = null;
   const sOf = e => { const d = e.target.closest && e.target.closest('[data-sid]'); return d && !d.closest('#songMenu,#stage') ? d : null; };
+  const unswipe = r => { r.classList.remove('swiping'); ['--sx', '--sxl', '--sxr'].forEach(v => r.style.removeProperty(v)); r.dataset.sw = ''; };
   document.addEventListener('pointerdown', e => {
+    document.querySelectorAll('.row.swiping').forEach(unswipe);              // never leave a row half-swiped
     fired = false; el = sOf(e); if (!el || e.button > 0) return;
     x0 = e.clientX; y0 = e.clientY; clearTimeout(t);
     t = setTimeout(() => { fired = true; const r = el.closest('.row'); if (r) r.style.transform = ''; songMenu(songsById[el.dataset.sid]); }, 480);
@@ -5268,14 +5308,15 @@ function closeSongMenu(){ const m = $('#songMenu'); if (m) m.classList.remove('s
     if (!el) return; const dx = e.clientX - x0, dy = e.clientY - y0;
     if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearTimeout(t);
     if (sw && (sw.on || (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.4))) {
-      sw.on = true; sw.dx = Math.max(-110, Math.min(110, dx));
+      sw.on = true; sw.dx = Math.max(-150, Math.min(150, dx));
       sw.row.classList.add('swiping'); sw.row.style.setProperty('--sx', sw.dx + 'px');
-      sw.row.dataset.sw = sw.dx > 70 ? 'next' : sw.dx < -70 ? 'queue' : '';
+      sw.row.style.setProperty('--sxl', Math.max(0, sw.dx) + 'px'); sw.row.style.setProperty('--sxr', Math.max(0, -sw.dx) + 'px');
+      sw.row.dataset.sw = sw.dx > 90 ? 'next' : sw.dx < -90 ? 'queue' : '';
     }
   }, { passive: true });
   const end = () => {
     clearTimeout(t);
-    if (sw && sw.on) { const a = sw.row.dataset.sw; sw.row.classList.remove('swiping'); sw.row.style.removeProperty('--sx'); sw.row.dataset.sw = '';
+    if (sw && sw.on) { const a = sw.row.dataset.sw; unswipe(sw.row);
       if (a) { fired = true; queueSong(songsById[el.dataset.sid], a === 'next'); } else fired = true; }
     sw = null; el = null;
   };
