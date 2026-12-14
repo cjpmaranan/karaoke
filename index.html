@@ -1727,7 +1727,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1408';
+const APP_VERSION = 'v26.12.14-1411';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2231,6 +2231,8 @@ function searchResults(){
       const k = a.toLowerCase(); const e = ac[k] || (ac[k] = { name: a, n: 0, cover: null }); e.n++; if (!e.cover && s.cover) e.cover = s.cover;
     }
     const arts = Object.values(ac).sort((x, y) => y.n - x.n || x.name.localeCompare(y.name)).slice(0, 24);
+    // an artist without their own photo borrows a song cover only if no other artist shows that same picture
+    const usedCov = new Set(); for (const a of arts) if (!artistPics[a.name.toLowerCase()]) { if (a.cover && usedCov.has(a.cover)) a.cover = null; else if (a.cover) usedCov.add(a.cover); }
     if (arts.length) h += `<div class="sechead"><h2 class="sec">Artists</h2></div><div class="artrow">${arts.map(a =>
       `<button class="artist" data-a="${esc(a.name)}" title="${esc(a.name)}">${artistPic(a)}<span class="an">${esc(a.name)}</span></button>`).join('')}</div>`;
     fetchArtistPics(arts.map(a => a.name));
