@@ -1331,6 +1331,25 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
   .card:active,.shelfitem:active,.qa:active,.achip:active,.row .main:active{transform:none}
 }
 
+/* Search › Artists: round pictures in one clean swipeable row */
+.artrow{display:grid;grid-auto-flow:column;grid-auto-columns:84px;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
+  margin:0 -16px;padding:2px 16px 8px;scroll-padding:0 16px;scrollbar-width:none}
+.artrow::-webkit-scrollbar{display:none}
+.artist{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;scroll-snap-align:start;transition:transform .16s cubic-bezier(.2,.9,.3,1.2)}
+.artist:active{transform:scale(.95)}
+.cov.av{width:84px;height:84px;border-radius:50%;box-shadow:0 12px 26px -14px #000d,inset 0 0 0 1px #ffffff1c}
+.cov.av span{font-size:46px;left:50%;bottom:50%;transform:translate(-50%,50%);letter-spacing:0}
+.cov.av.has-img span{display:none}
+.artist .an{width:100%;font-size:13px;font-weight:600;line-height:1.25;text-align:center;color:var(--paper);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.searchbig + #sres > .sechead:first-child{margin-top:22px}
+@media (min-width:900px){
+  .artrow{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));overflow:visible;margin:0;padding:2px 0 4px;gap:20px 18px}
+  .cov.av{width:96px;height:96px}
+  @media (hover:hover){.artist:hover .cov.av{transform:translateY(-3px);box-shadow:0 18px 30px -14px #000e,inset 0 0 0 1px #ffffff26}.cov.av{transition:transform .2s,box-shadow .2s}}
+}
+@media (max-width:360px){.searchbig #search{font-size:15px;padding-left:42px}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1703,7 +1722,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1356';
+const APP_VERSION = 'v26.12.14-1402';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2201,11 +2220,15 @@ function searchResults(){
     h += list.length ? `<h2 class="sec">Songs <span class="cnt2">${list.length}</span></h2><div class="rows" id="srows"></div>`
       : pls.length ? '' : `<div class="empty"><b>No match for “${esc(searchQ)}”</b><p>Try part of the title, the artist, or the song number.</p></div>`;
   } else {
-    // each singer gets a chip, also when a song lists several ("A, B & C", "A feat. B")
-    const ac = {}; for (const s of all) for (const a of new Set(String(artistOf(s) || '').split(/\s*,\s*|\s+(?:&|feat\.?|ft\.?)\s+/i).map(x => x.trim()).filter(Boolean))) ac[a] = (ac[a] || 0) + 1;
-    const arts = Object.entries(ac).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, 16);
-    if (arts.length) h += `<h2 class="sec">Artists</h2><div class="chipsrow">${arts.map(([a, n]) => `<button class="achip" data-a="${esc(a)}">${esc(a)}<span>${n}</span></button>`).join('')}</div>`;
-    h += `<h2 class="sec">Browse playlists</h2><div class="grid">${library.playlists.map(plCard).join('')}</div>`;
+    // artists as round pictures in one swipeable row (each singer once, also when a song lists several: "A, B & C", "A feat. B")
+    const ac = {};
+    for (const s of all) for (const a of new Set(String(artistOf(s) || '').split(/\s*,\s*|\s+(?:&|feat\.?|ft\.?)\s+/i).map(x => x.trim()).filter(Boolean))) {
+      const k = a.toLowerCase(); const e = ac[k] || (ac[k] = { name: a, n: 0, cover: null }); e.n++; if (!e.cover && s.cover) e.cover = s.cover;
+    }
+    const arts = Object.values(ac).sort((x, y) => y.n - x.n || x.name.localeCompare(y.name)).slice(0, 24);
+    if (arts.length) h += `<div class="sechead"><h2 class="sec">Artists</h2></div><div class="artrow">${arts.map(a =>
+      `<button class="artist" data-a="${esc(a.name)}" title="${esc(a.name)}">${cover(a.name, 'av', a.cover)}<span class="an">${esc(a.name)}</span></button>`).join('')}</div>`;
+    h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="grid">${library.playlists.map(plCard).join('')}</div>`;
   }
   box.innerHTML = h; hydrate(box);
   if (list.length) mountRows($('#srows'), list, true);
