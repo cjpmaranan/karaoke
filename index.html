@@ -1783,6 +1783,11 @@ html:not(.onstage) #sky{visibility:visible}
 .row .sub{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (hover:none){.row .main:hover,.card:hover{background:none}}
 
+/* the artist line works like the title: one line, slides when it is too long */
+.row .sub,.qrow .sub,.qrow .name{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset}
+.row .sub.mq,.qrow .sub.mq,.qrow .name.mq{text-overflow:clip}
+.qrow .t{min-width:0;flex:1}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -2181,7 +2186,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2114';
+const APP_VERSION = 'v26.12.14-2125';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2585,7 +2590,7 @@ function render(){
     if (!p) { nav = { tab: 'home', view: 'home' }; return render(); }
     renderList(v, p.name, p.songs.map(live), 'pl', p);
   }
-  hydrate(v);
+  hydrate(v); rowMq(v);
 }
 
 function greet(){
@@ -2786,7 +2791,7 @@ const rowIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => 
 function rowMq(box){
   if (!rowIO) return;
   for (const el of rowSeen) if (!el.isConnected) { rowIO.unobserve(el); rowSeen.delete(el); }
-  box.querySelectorAll('.row .nt').forEach(el => { if (!rowSeen.has(el)) { rowSeen.add(el); rowIO.observe(el); } });
+  box.querySelectorAll('.row .nt, .row .sub, .qrow .name, .qrow .sub').forEach(el => { if (!rowSeen.has(el)) { rowSeen.add(el); rowIO.observe(el); } });
 }
 function singNow(s){
   if (!playable(s)) return toast('This song is not saved for offline use');
@@ -4943,7 +4948,7 @@ function drawQueue(){
   q.innerHTML = (reserve.length ? (auto.length ? `<div class="qhead">Added by you</div>` : '') + reserve.map((s, i) => row(s, i, 'r')).join('') : '')
     + (auto.length ? `<div class="qhead">Next from ${esc(play.from || 'this playlist')}</div>` + auto.slice(0, 60).map((s, i) => row(s, i, 'a')).join('') : '')
     + (up.length ? '' : `<div class="qempty">${listening() ? 'This is the last song.' : 'Nothing up next.'}<br>Tap <b>+</b> on any song to add it here.</div>`);
-  hydrate(q);
+  hydrate(q); rowMq(q);
   const pick = v => { const [k, i] = v.split(':'); return [k === 'a' ? autoNext : reserve, +i]; };
   q.querySelectorAll('[data-qp]').forEach(b => b.onclick = () => {
     const [arr, i] = pick(b.dataset.qp); let s;
@@ -5034,7 +5039,7 @@ function lbStart(){ lb.on = true; clearTimeout(lb.t); $('#lyr').classList.add('b
   }, { passive: false });
 })();
 // Long titles and details move sideways so you can read all of them
-const MQ = ['#stTitle', '#stSub', '#miniTitle', '#npTitle', '#npSub'];
+const MQ = ['#stTitle', '#stSub', '#miniTitle', '#miniSub', '#npTitle', '#npSub'];
 // Spotify style: a long title slides to show its end, waits, then slides back
 function marquee(el){
   if (!el) return;
