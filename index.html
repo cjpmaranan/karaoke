@@ -1335,18 +1335,18 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 .artrow{display:grid;grid-auto-flow:column;grid-auto-columns:84px;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
   margin:0 -16px;padding:2px 16px 8px;scroll-padding:0 16px;scrollbar-width:none}
 .artrow::-webkit-scrollbar{display:none}
-.artist{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;scroll-snap-align:start;transition:transform .16s cubic-bezier(.2,.9,.3,1.2)}
-.artist:active{transform:scale(.95)}
+.artbtn{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;scroll-snap-align:start;transition:transform .16s cubic-bezier(.2,.9,.3,1.2)}
+.artbtn:active{transform:scale(.95)}
 .cov.av{width:84px;height:84px;border-radius:50%;box-shadow:0 12px 26px -14px #000d,inset 0 0 0 1px #ffffff1c}
 .cov.av span{font-size:46px;left:50%;bottom:50%;transform:translate(-50%,50%);letter-spacing:0}
 .cov.av.has-img span{display:none}
-.artist .an{width:100%;font-size:13px;font-weight:600;line-height:1.25;text-align:center;color:var(--paper);
+.artbtn .an{width:100%;font-size:13px;font-weight:600;line-height:1.25;text-align:center;color:var(--paper);
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .searchbig + #sres > .sechead:first-child{margin-top:22px}
 @media (min-width:900px){
   .artrow{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));overflow:visible;margin:0;padding:2px 0 4px;gap:20px 18px}
   .cov.av{width:96px;height:96px}
-  @media (hover:hover){.artist:hover .cov.av{transform:translateY(-3px);box-shadow:0 18px 30px -14px #000e,inset 0 0 0 1px #ffffff26}.cov.av{transition:transform .2s,box-shadow .2s}}
+  @media (hover:hover){.artbtn:hover .cov.av{transform:translateY(-3px);box-shadow:0 18px 30px -14px #000e,inset 0 0 0 1px #ffffff26}.cov.av{transition:transform .2s,box-shadow .2s}}
 }
 @media (max-width:360px){.searchbig #search{font-size:15px;padding-left:42px}}
 
@@ -1501,6 +1501,18 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 #stage.listen.lsnlyr .stop .stArt,#stage.listen.lsnlyr .stop .t{display:block!important;visibility:visible!important}
 #stage.listen.lsnlyr .stop .stArt{display:block!important}
 #stage.listen.lsnlyr .stinfo .chips{display:none}
+
+/* ================= v34 · fixes from the phone ================= */
+/* the page never moves sideways */
+html,body{overflow-x:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+/* list headers: a quiet label, no dark bars, long names end with … */
+.ghead{position:static;background:none;padding:18px 2px 6px;margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* skip intro: text centred in its pill */
+#skipIntro.show{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+/* artist names under the circles break between words only */
+.artrow{grid-auto-columns:96px}
+.artbtn .an{word-break:normal;overflow-wrap:normal;hyphens:auto;-webkit-hyphens:auto}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1876,7 +1888,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1525';
+const APP_VERSION = 'v26.12.14-1534';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2383,7 +2395,7 @@ function searchResults(){
     // an artist without their own photo borrows a song cover only if no other artist shows that same picture
     const usedCov = new Set(); for (const a of arts) if (!artistPics[a.name.toLowerCase()]) { if (a.cover && usedCov.has(a.cover)) a.cover = null; else if (a.cover) usedCov.add(a.cover); }
     if (arts.length) h += `<div class="sechead"><h2 class="sec">Artists</h2></div><div class="artrow">${arts.map(a =>
-      `<button class="artist" data-a="${esc(a.name)}" title="${esc(a.name)}">${artistPic(a)}<span class="an">${esc(a.name)}</span></button>`).join('')}</div>`;
+      `<button class="artbtn" data-a="${esc(a.name)}" title="${esc(a.name)}">${artistPic(a)}<span class="an">${esc(a.name)}</span></button>`).join('')}</div>`;
     fetchArtistPics(arts.map(a => a.name));
     h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="grid">${library.playlists.map(plCard).join('')}</div>`;
   }
@@ -3565,6 +3577,9 @@ function tidyWords(wt){
   w[w.length - 1].e += 0.5;
   return w;
 }
+// credit lines some lyrics sites add (writer, producer, instruments…) — never shown as lyrics
+const CREDIT = /^(?:作词|作曲|编曲|作詞|編曲|词|曲|键盘|鍵盤|编程|編程|制作人?|製作人?|监制|監製|混音|母带|母帶|录音|錄音|和声|和聲|吉他|贝斯|貝斯|鼓|弦乐|弦樂|出品|发行|發行|OP|SP|(?:music|lyrics?|words|composed|composer|written|writer|arranged|arranger|arrangement|produced|producer|mixed|mixing|mastered|mastering|engineer(?:ed)?|recorded|keyboards?|programming|guitars?|bass|drums|vocals? produced)(?:\s+by)?)\s*(?:[&\/／、,，]\s*\S+\s*)*[:：]/i;
+const isCredit = w => !!w && w.length < 120 && CREDIT.test(w);
 function parseLRC(text){
   const out = [];
   let synced = false;
@@ -3572,6 +3587,7 @@ function parseLRC(text){
     const tags = [...raw.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];
     const body = raw.replace(/\[[^\]]*\]/g, '');
     const words = body.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (isCredit(words)) continue;                 // "作词 : …", "Producer: …" and other credits are not sung
     // word-by-word timing: <mm:ss.xx>word <mm:ss.xx>word … <mm:ss.xx end>
     let wt = null;
     const wm = [...body.matchAll(/<(\d+):(\d+(?:\.\d+)?)>([^<]*)/g)];
