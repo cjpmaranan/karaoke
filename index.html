@@ -1211,6 +1211,74 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 .row .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* ================= v28 · revamp: one calm system, more room for songs ================= */
+.hdt{display:none}
+#view > .pagetitle:first-child{margin-top:0}
+.sechead{margin-top:30px}
+.sechead .sec{margin:0 0 12px}
+.pagesub{margin:-8px 0 20px}
+
+@media (max-width:899px){
+  /* app shell: the page title shares the first row with the two buttons (no separate logo row) */
+  #app{padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 104px)}
+  html.hasmini #app{padding-bottom:calc(env(safe-area-inset-bottom) + 176px)}
+  header{position:fixed;top:0;left:0;right:0;z-index:7;margin:0;gap:4px;padding:calc(env(safe-area-inset-top) + 12px) 12px 10px 16px;
+    pointer-events:none;transition:background .25s,box-shadow .25s,-webkit-backdrop-filter .25s,backdrop-filter .25s}
+  header > *{pointer-events:auto}
+  header h1{display:none}
+  .hdt{display:block;flex:1;min-width:0;font-family:"Bricolage",var(--disp);font-weight:800;font-size:19px;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    opacity:0;transform:translateY(8px);transition:opacity .22s,transform .22s;pointer-events:none}
+  html.scrolled header{background:#060a1cd9;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 1px 0 #ffffff12,0 10px 30px -18px #000}
+  html.scrolled .hdt{opacity:1;transform:none}
+  header .icon-btn{width:40px;height:40px}
+  #view > .pagetitle:first-child{padding-right:92px;font-size:clamp(28px,9vw,38px);line-height:1.08;min-height:40px}
+  #view > .phead:first-child{padding-top:56px}
+  #view > .phead:first-child .back{position:absolute;top:10px;left:12px}
+  /* bottom: a floating glass dock, close to the edge */
+  #tabs{left:10px;right:10px;bottom:max(10px,calc(env(safe-area-inset-bottom) - 10px));padding:6px;border-radius:24px;border:1px solid #ffffff16;
+    background:#0a0f27d6;box-shadow:0 18px 40px -16px #000e,inset 0 1px 0 #ffffff14}
+  #tabs button{padding:6px 0 5px;gap:2px;font-size:10.5px;letter-spacing:.01em}
+  #tabs button .i{width:23px;height:23px}
+  #tabs button.on::before{top:3px;width:52px;height:28px}
+  #mini{left:10px;right:10px;bottom:calc(max(10px,calc(env(safe-area-inset-bottom) - 10px)) + 70px);border-radius:20px}
+  #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+  html.hasmini #toast{bottom:calc(env(safe-area-inset-bottom) + 168px)}
+  /* home: tighter, everything above the fold */
+  .stagecard{margin-top:6px;padding:16px;border-radius:24px}
+  .scrow{gap:14px}
+  .scrow .cov.lg{width:88px;height:88px;border-radius:14px}
+  .sctitle{font-size:clamp(22px,6.6vw,28px)}
+  .stagecard .hacts{margin-top:14px}
+  .quick{gap:8px;margin-top:10px}
+  .qa{flex-direction:row;align-items:center;gap:9px;padding:9px 10px;min-height:54px;border-radius:16px}
+  .qa .qi{width:32px;height:32px;margin:0;border-radius:10px;flex:none}
+  .qa .qi .i{width:17px;height:17px}
+  .qa small{display:none}
+  .qa b{font-size:13px;line-height:1.15;white-space:normal;overflow:visible;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .shelf{margin:0 -16px;padding:0 16px 6px;scroll-padding:0 16px}
+  .shelf.wide{grid-auto-columns:140px;gap:12px}
+  .shelf.wide .cov.md{width:140px;height:140px}
+  .sechead{margin-top:26px}
+  .grid{gap:14px}
+}
+@media (max-width:360px){
+  .qa .qi{display:none}
+  .qa{justify-content:center;text-align:center}
+}
+/* very short screens (landscape phones): the dock gets slimmer */
+@media (max-width:899px) and (max-height:500px){
+  #tabs button span{display:none}
+  #tabs button{padding:9px 0}
+  #tabs button.on::before{top:5px}
+  #mini{bottom:calc(max(8px,calc(env(safe-area-inset-bottom) - 10px)) + 56px)}
+  #app{padding-bottom:84px}
+}
+@media (max-width:899px){
+  .qa{flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;padding:10px 6px;min-height:0}
+  .qa b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+}
+@media (max-width:360px){.qa .qi{display:grid}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1256,6 +1324,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 <div id="app">
   <header>
     <h1><img src="logo-256.png" alt="" class="hlogo">My Karaoke<span>.</span></h1>
+    <b class="hdt" id="hdTitle" aria-hidden="true"></b>
     <button class="icon-btn" id="syncBtn" title="Sync songs" aria-label="Sync songs"><span><svg class="i" aria-hidden="true"><use href="#i-sync"/></svg></span></button>
     <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </header>
@@ -1582,7 +1651,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1328';
+const APP_VERSION = 'v26.12.14-1343';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1938,6 +2007,9 @@ function setTab(tab){
 function render(){
   const v = $('#view');
   $('#hello').textContent = '';
+  // the small title shown in the top bar once the page is scrolled (phones)
+  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
+  $('#hdTitle').textContent = { home: 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs' }[nav.view] || (pl ? pl.name : '');
   v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade');
   if (!library || !library.playlists) {
     v.innerHTML = `<div class="empty"><div class="emptyart">${cover('My Karaoke', 'xl')}</div>
@@ -3565,7 +3637,7 @@ function showSongInfo(s){
   updateBest(); updateFav();
   applyPalette(null, titleOf(s));
   if (s.cover) imgUrl(s.cover).then(u => u && coverPalette(u)).then(pal => { if (pal && current === s) applyPalette(pal); });
-  $('#mini').classList.add('show');
+  $('#mini').classList.add('show'); document.documentElement.classList.add('hasmini');
   $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = (artistOf(s) || s.pl || '') + (play.mode === 'listen' ? ' · Listening' : '');
   $('#miniArt').innerHTML = songCover(s, 'xs'); hydrate($('#miniArt'));
   $('#stArt').innerHTML = songCover(s, 'xs'); hydrate($('#stArt'));
@@ -4004,7 +4076,7 @@ $('#siForm').onsubmit = async e => {
 };
 async function signOut(){
   cfg.token = ''; LS.set('token', ''); LS.set('user', '');
-  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); current = null; reserve = []; autoNext = [];
+  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); document.documentElement.classList.remove('hasmini'); current = null; reserve = []; autoNext = [];
   library = null; LS.set('library', null); idbDel('library:v1').catch(() => {}); indexLibrary();
   await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); recs = null;
   $('#settings').classList.remove('show'); setTab('home'); openSignin('Signed out. Sign in to open your songs.');
@@ -4334,6 +4406,10 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 loadLibrary();
 if (!cfg.token) openSignin(); else sync(true);
 window._k = { eng, play, nat, get take(){ return take; }, cap, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, upcoming: () => upcoming(), get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
+
+// phones: a glass top bar with the page name appears once you scroll
+{ let tick = false; const on = () => { tick = false; document.documentElement.classList.toggle('scrolled', scrollY > 36); };
+  addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(on); } }, { passive: true }); on(); }
 </script>
 </body>
 </html>
