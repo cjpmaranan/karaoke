@@ -1475,7 +1475,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-0854';
+const APP_VERSION = 'v26.12.14-0918';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2321,8 +2321,29 @@ async function loadSong(song, opt){
     }
     if (tok !== loadTok) return;
     busy('Getting ready', 0.97);
-    const [a, b] = await Promise.all([decode(blobs[0]), blobs[1] ? decode(blobs[1], true).catch(() => null) : null]);
+    // one track at a time (two at once can run a phone out of memory), and the vocals get a second try
+    let a;
+    try { a = await decode(blobs[0]); }
+    catch (e1) {
+      console.warn('decode failed, trying again', e1); await new Promise(r => setTimeout(r, 300));
+      try { a = await decode(blobs[0]); }
+      catch (e2) { await idbDel(files[0]).catch(() => {}); throw new Error("this phone couldn't open the song. Close other apps and try again"); }
+    }
     if (tok !== loadTok) return;
+    let b = null;
+    if (blobs[1]) {
+      try { b = await decode(blobs[1], true); }
+      catch (e1) {
+        console.warn('vocals decode failed, trying again', e1); await new Promise(r => setTimeout(r, 300));
+        try { b = await decode(blobs[1], true); }
+        catch (e2) {
+          console.warn('vocals decode failed again', e2);
+          await idbDel(files[1]).catch(() => {});                   // a damaged saved copy is downloaded fresh next time
+          toast(play.mode === 'listen' && play.mixL === 'vocals' ? "This phone couldn't open the vocals track. Try again, or close other apps." : "The singer's track couldn't load, so the guide voice is off for this song");
+        }
+      }
+      if (tok !== loadTok) return;
+    }
     rememberSong(song, files, blobs.reduce((x, y) => x + y.size, 0));
     eng.a = a; eng.b = b; eng.mode = b ? mode : 'basic'; eng.orig = orig; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
     buildEnvelope();
@@ -2343,7 +2364,7 @@ async function loadSong(song, opt){
   } catch (e) {
     if (tok !== loadTok) return;
     setLoading(null);
-    toast(e.message === 'offline' ? 'This song is not saved for offline use' : 'Could not load: ' + e.message);
+    toast(e.message === 'offline' ? 'This song is not saved for offline use' : /couldn't open/.test(e.message) ? 'Sorry, ' + e.message : 'Could not load: ' + e.message);
   }
 }
 function seekTo(sec){
