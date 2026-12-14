@@ -2172,7 +2172,7 @@ html:not(.onstage) #sky{visibility:visible}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-2104';
+const APP_VERSION = 'v26.12.14-2108';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2612,8 +2612,8 @@ function renderHome(v){
       <div class="hacts"><button class="pill" data-hs data-sid="${esc(feat.id)}"${hasAI(feat) ? '' : ' disabled'}>${icon('mic')}Sing</button><button class="pill alt" data-hl data-sid="${esc(feat.id)}">${icon('phones')}Listen</button></div></section>`;
   }
   h += `<div class="quick">
-    <button class="qa" data-qa="sing"><span class="qi">${icon('shuffle')}</span><b>Shuffle all</b><small>Sing every song</small></button>
-    <button class="qa" data-qa="listen"><span class="qi">${icon('phones')}</span><b>Listen to all</b><small>${plural(all.length, 'song')}</small></button>
+    <button class="qa" data-qa="sing"><span class="qi">${icon('mic')}</span><b>Sing all</b><small>Karaoke, shuffled</small></button>
+    <button class="qa" data-qa="listen"><span class="qi">${icon('phones')}</span><b>Listen all</b><small>Original songs, shuffled</small></button>
     <button class="qa" data-qa="favs"><span class="qi fav">${icon('heartf')}</span><b>Favorites</b><small>${fv.length ? plural(fv.length, 'song') : 'None yet'}</small></button></div>`;
   if (reserve.length) {
     h += `<div class="sechead"><h2 class="sec">Up next</h2><button class="link" data-clr>Clear</button></div><div class="queue">` + reserve.slice(0, 5).map((s, i) =>
