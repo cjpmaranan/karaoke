@@ -2129,7 +2129,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1920';
+const APP_VERSION = 'v26.12.14-1944';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2917,15 +2917,17 @@ const source = {
     let g = eng.g; const step = 1 / 2048;
     if (eng.mode === 'ai') {
       const B = eng.b, V = B ? B.L : null, vn = B ? B.length : 0, iTarget = m === 'vocals' ? 0 : 1;
-      let ig = eng.ig;
+      const kT = levelK(iTarget, gTarget), ks = 1 / 12000;
+      let ig = eng.ig, k = eng.k || 1;
       for (let i = 0; i < end; i++) {
         g += g < gTarget ? Math.min(step, gTarget - g) : -Math.min(step, g - gTarget);
         ig += ig < iTarget ? Math.min(step, iTarget - ig) : -Math.min(step, ig - iTarget);
+        k += k < kT ? Math.min(ks, kT - k) : -Math.min(ks, k - kT);
         const p = pos + i, v = p < vn ? g * V[p] * S : 0;
-        target[2*i] = ig * L[p] * S + v;
-        target[2*i+1] = ig * R[p] * S + v;
+        target[2*i] = k * (ig * L[p] * S + v);
+        target[2*i+1] = k * (ig * R[p] * S + v);
       }
-      eng.ig = ig;
+      eng.ig = ig; eng.k = k;
     } else {
       g = gTarget;
       for (let i = 0; i < end; i++) {
@@ -2968,13 +2970,27 @@ function natStop(){
 }
 // What you hear. Listen: Original = the untouched song file (until it is ready, the two AI tracks together, which sound the same),
 // Instrumental = music only, Vocals = voice only. Karaoke: the music, plus the singer softly if you turned the guide up.
+// Same loudness in every mode: without the singer the music sounds quieter, so it is lifted to the
+// level of the full song. Measured once per song from the two AI tracks (no extra files needed).
+function measureLevel(){
+  eng.lv = null; const A = eng.a, B = eng.b; if (!A || !B || !B.L) return;
+  const n = Math.min(A.length, B.length), st = 61; let ei = 0, ev = 0, eiv = 0, c = 0;
+  for (let p = 0; p < n; p += st) { const m = (A.L[p] + A.R[p]) * .5, v = B.L[p]; ei += (A.L[p] * A.L[p] + A.R[p] * A.R[p]) * .5; ev += v * v; eiv += m * v; c++; }
+  if (c && ei > 1e-9) eng.lv = { ei: ei / c, ev: ev / c, eiv: eiv / c };
+}
+function levelK(gi, gv){
+  const L = eng.lv; if (!L || gi <= 0) return 1;
+  const full = L.ei + 2 * L.eiv + L.ev, now = gi * gi * L.ei + 2 * gi * gv * L.eiv + gv * gv * L.ev;
+  return now > 1e-9 ? Math.min(1.8, Math.max(1, Math.sqrt(full / now))) : 1;
+}
 function natGains(jump){
   const m = mixNow(), ai = eng.mode === 'ai', lsn = play.mode === 'listen', org = ai && lsn && m === 'original' && !!nat.org;
   const go = org ? 1 : 0;
   const gi = org || (ai && m === 'vocals') ? 0 : 1;
   const gv = !ai || org ? 0 : lsn ? (m === 'karaoke' ? 0 : 1) : (cfg.duet ? duetGain : eng.guide);
-  const now = ctx.currentTime, set = (node, v, k) => { if (v === nat[k]) return; node.gain.cancelScheduledValues(now); if (jump) node.gain.setValueAtTime(v, now); else node.gain.setTargetAtTime(v, now, 0.03); nat[k] = v; };
-  set(nat.ig, gi, 'gi'); set(nat.vg, gv, 'gv'); set(nat.og, go, 'go');
+  const k = ai && !org ? levelK(gi, gv) : 1;
+  const now = ctx.currentTime, set = (node, v, key) => { if (v === nat[key]) return; node.gain.cancelScheduledValues(now); if (jump) node.gain.setValueAtTime(v, now); else node.gain.setTargetAtTime(v, now, 0.09); nat[key] = v; };
+  set(nat.ig, gi * k, 'gi'); set(nat.vg, gv * k, 'gv'); set(nat.og, go, 'go');
 }
 // starts the original in step with the AI tracks that are already playing
 function natAddOrig(){
@@ -3019,7 +3035,7 @@ async function attachVocals(song, tok, vocP, fileId){
     return;
   }
   if (tok !== loadTok || current !== song) return;
-  eng.b = b; buildEnvelope(); refPitch.fill(NaN); wv.last = -1; setTimeout(buildWave, 0);
+  eng.b = b; measureLevel(); buildEnvelope(); refPitch.fill(NaN); wv.last = -1; setTimeout(buildWave, 0);
   if (nat.on && !nat.voc && b.buf) {
     const when = ctx.currentTime + 0.05, at = nat.p0 + (when - nat.t0);
     if (at < b.duration - 0.05) { const v = ctx.createBufferSource(); v.buffer = b.buf; v.connect(nat.vg); v.start(when, at); nat.voc = v; nat.gv = -1; natGains(true); }
@@ -3114,7 +3130,7 @@ async function loadSong(song, opt){
       if (tok !== loadTok) return;
     }
     rememberSong(song, vocLater ? [files[0]] : files, blobs.reduce((x, y) => x + y.size, 0));
-    eng.a = a; eng.b = b; eng.mode = mode; eng.orig = orig; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
+    eng.a = a; eng.b = b; eng.mode = mode; eng.orig = orig; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0; measureLevel();
     buildEnvelope();
     lp1 = [0, 0]; lp2 = [0, 0]; lpA = 1 - Math.exp(-2 * Math.PI * 160 / eng.sr);
     // Listen always plays the song as recorded; your key and tempo are for Karaoke
