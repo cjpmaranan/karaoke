@@ -2120,7 +2120,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1813';
+const APP_VERSION = 'v26.12.14-1902';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3047,6 +3047,7 @@ let loadTok = 0;
 const useOrig = s => false;      // Listen plays the original next to the AI tracks (see loadOrig), so nothing reloads
 async function loadSong(song, opt){
   opt = opt || {};
+  pendingAt = 0;
   ensureCtx();
   const tok = ++loadTok;
   natStop();
@@ -3138,7 +3139,7 @@ function seekTo(sec){
 function togglePlay(){
   if (!current) return;
   ensureCtx();
-  if (!filter) return loadSong(current);
+  if (!filter) { const at = pendingAt; pendingAt = 0; return loadSong(current, at ? { at } : null); }
   if (!eng.playing && eng.t >= eng.dur - 0.1) { seekTo(0); resetScore(); }
   eng.playing = !eng.playing; updatePlay(); natSync();
   if (eng.playing) { const pl = $('#recPlayer'); if (!pl.paused) { pl.pause(); recPlaying = null; if (nav.view === 'recs') render(); } }
@@ -3795,6 +3796,7 @@ async function uploadTake(blob, name){
 }
 
 // ================= lyrics =================
+let pendingAt = 0;
 let lyr = { lines: [], synced: false, source: '' }, lastLine = -2, lyrOffset = 0, duetGain = 0;
 // Word timing from the voice can be slightly off in two ways; both are fixed here so the fill moves smoothly with the singer:
 // 1) a word stranded far from the rest of its line (e.g. "And" 20 s early, before a guitar solo) is moved next to its line;
@@ -4386,7 +4388,7 @@ document.addEventListener('fullscreenchange', onFs); document.addEventListener('
 // ================= controls =================
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 $('#stClose').onclick = closeStage;
-$('#mini').onclick = e => { if (e.target.closest('#miniPlay,#miniNext')) return; openStage(); };
+$('#mini').onclick = e => { if (e.target.closest('#miniPlay,#miniNext')) return; if (current && !filter) togglePlay(); openStage(); };
 $('#miniPlay').onclick = togglePlay;
 $('#miniNext').onclick = e => { e.stopPropagation(); playNext(); };
 (() => { let y0 = null; const mi = $('#mini');
@@ -5206,6 +5208,31 @@ addEventListener('unhandledrejection', e => { console.warn('promise error caught
   document.addEventListener('pointermove', e => { if (!box) return; dy = Math.max(0, e.clientY - y0); box.style.transform = `translateY(${dy}px)`; }, { passive: true });
   const up = () => { if (!box) return; box.style.transition = ''; box.style.transform = ''; if (dy > 90) closeSongMenu(); box = null; };
   document.addEventListener('pointerup', up, { passive: true }); document.addEventListener('pointercancel', up, { passive: true });
+}
+
+// ---- when iOS reloads the app after it sat idle: come back to the same page, scroll and song (paused, at the same spot) ----
+{ const KEY = 'snap';
+  const snap = () => { try { LS.set(KEY, { nav, y: Math.round(scrollY), id: current ? current.id : null,
+      t: current ? (eng.dur ? Math.floor(songTime()) : pendingAt) : 0, m: play.mode, at: Date.now() }); } catch (e) {} };
+  setInterval(snap, 3000); addEventListener('pagehide', snap);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') snap(); });
+  let tries = 0;
+  const restore = () => {
+    const s = LS.get(KEY, null);
+    if (!s || Date.now() - s.at > 12 * 3600e3) return;
+    if (!Object.keys(songsById).length) { if (++tries < 40) setTimeout(restore, 250); return; }      // wait for the song list
+    if (s.nav && s.nav.view) {
+      const okView = ['home', 'search', 'favs', 'recs', 'recent', 'all'].includes(s.nav.view) || (library.playlists || []).some(p => p.id === s.nav.id);
+      if (okView) { nav = s.nav; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === nav.tab)); render(); setTimeout(() => scrollTo(0, s.y || 0), 60); }
+    }
+    const song = s.id && songsById[s.id];
+    if (song && !current) {
+      current = live(song); pendingAt = Math.max(0, (s.t || 0) - 2);
+      play.mode = s.m === 'listen' ? 'listen' : 'sing'; applyModeUi(); showSongInfo(current); updatePlay();
+      $('#mini').style.setProperty('--mp', '0%');
+    }
+  };
+  setTimeout(restore, 0);
 }
 </script>
 </body>
