@@ -1475,7 +1475,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-0927';
+const APP_VERSION = 'v26.12.14-1001';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2288,6 +2288,28 @@ async function loadOrig(song){
   } catch (e) { console.warn('original not available, Original plays the AI tracks together', e); }
   finally { if (loadOrig.busy === song.id) loadOrig.busy = null; }
 }
+// Karaoke: the singer's track joins a moment after the music starts, exactly in step
+async function attachVocals(song, tok, vocP, fileId){
+  let b = null;
+  try {
+    const blob = await vocP;
+    if (tok !== loadTok) return;
+    try { b = await decode(blob, true); }
+    catch (e1) { await new Promise(r => setTimeout(r, 300)); if (tok !== loadTok) return; b = await decode(blob, true); }
+    rememberSong(song, [fileId], blob.size);
+  } catch (e) {
+    console.warn('vocals not available', e); await idbDel(fileId).catch(() => {});
+    if (tok === loadTok) toast("The singer's track couldn't load, so the guide voice is off for this song");
+    return;
+  }
+  if (tok !== loadTok || current !== song) return;
+  eng.b = b; buildEnvelope(); refPitch.fill(NaN); wv.last = -1; setTimeout(buildWave, 0);
+  if (nat.on && !nat.voc && b.buf) {
+    const when = ctx.currentTime + 0.05, at = nat.p0 + (when - nat.t0);
+    if (at < b.duration - 0.05) { const v = ctx.createBufferSource(); v.buffer = b.buf; v.connect(nat.vg); v.start(when, at); nat.voc = v; nat.gv = -1; natGains(true); }
+  }
+  updatePads(); updateLane();
+}
 function dropOrig(){ if (nat.org) { try { nat.org.stop(); nat.org.disconnect(); } catch (e) {} nat.org = null; } eng.o = null; eng.oId = null; }
 function natStart(at){
   natStop();
@@ -2334,15 +2356,17 @@ async function loadSong(song, opt){
   try {
     const offline = !online(), om = offlineMode(song), orig = useOrig(song);
     const mode = !orig && hasAI(song) && (!offline || om === 'ai') ? 'ai' : 'basic';
-    let files, blobs = [];
+    let files, blobs = [], vocLater = null;
     if (mode === 'ai') {
       files = [song.inst, song.voc];
-      // both files download at the same time
-      const pr = [0, 0], w = [song.instSize || 2, song.vocSize || 1], show = () => tok === loadTok && busy('Getting the song', (pr[0] * w[0] + pr[1] * w[1]) / (w[0] + w[1]) * 0.95);
-      blobs = await Promise.all([
-        fetchFile(song.inst, song.instSize, p => { pr[0] = p; show(); }),
-        fetchFile(song.voc, song.vocSize, p => { pr[1] = p; show(); })
-      ]);
+      // both files download at the same time. Karaoke starts as soon as the music is ready and adds the singer's
+      // track a moment later (in step); Listen waits for both, because you may want to hear the voice right away.
+      const waitBoth = play.mode === 'listen';
+      const pr = [0, 0], w = [song.instSize || 2, waitBoth ? song.vocSize || 1 : 0], show = () => tok === loadTok && busy('Getting the song', (pr[0] * w[0] + pr[1] * w[1]) / (w[0] + w[1]) * 0.95);
+      const instP = fetchFile(song.inst, song.instSize, p => { pr[0] = p; show(); });
+      const vocP = fetchFile(song.voc, song.vocSize, p => { pr[1] = p; if (waitBoth) show(); });   // in Karaoke it finishes after the song is already playing
+      if (waitBoth) blobs = await Promise.all([instP, vocP]);
+      else { vocP.catch(() => {}); blobs = [await instP]; vocLater = vocP; }
     } else {
       files = [song.id];
       blobs.push(await fetchFile(song.id, song.size, p => tok === loadTok && busy('Getting the song', p * 0.95)));
@@ -2372,8 +2396,8 @@ async function loadSong(song, opt){
       }
       if (tok !== loadTok) return;
     }
-    rememberSong(song, files, blobs.reduce((x, y) => x + y.size, 0));
-    eng.a = a; eng.b = b; eng.mode = b ? mode : 'basic'; eng.orig = orig; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
+    rememberSong(song, vocLater ? [files[0]] : files, blobs.reduce((x, y) => x + y.size, 0));
+    eng.a = a; eng.b = b; eng.mode = mode; eng.orig = orig; eng.sr = a.sampleRate; eng.dur = a.duration; eng.t = 0; eng.g = eng.guide; anchors.length = 0;
     buildEnvelope();
     lp1 = [0, 0]; lp2 = [0, 0]; lpA = 1 - Math.exp(-2 * Math.PI * 160 / eng.sr);
     // Listen always plays the song as recorded; your key and tempo are for Karaoke
@@ -2389,6 +2413,7 @@ async function loadSong(song, opt){
     if (opt.at) seekTo(opt.at);
     eng.playing = opt.play !== false; updatePlay(); natSync(); render();
     if (play.mode === 'listen') loadOrig(song);
+    if (vocLater) attachVocals(song, tok, vocLater, files[1]);
     if (eng.mode === 'basic' && !orig && a.channels < 2) toast('This song is mono, so the basic vocal remover won\'t work well');
   } catch (e) {
     if (tok !== loadTok) return;
