@@ -1559,7 +1559,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1149';
+const APP_VERSION = 'v26.12.14-1205';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1698,7 +1698,7 @@ async function fetchDirect(fileId, expected, onp){
   return await r.blob();
 }
 // ---- Song list read straight from Google Drive (a second or two, instead of waiting on the server) ----
-const SYS_FOLDERS = ['Instrumentals', 'Lyrics', 'Recordings'], AUD_EXT = /\.(mp3|m4a|aac|wav|ogg|flac)$/i, PIC_EXT = /\.(jpe?g|png|webp)$/i;
+const SYS_FOLDERS = ['Instrumentals', 'Vocals', 'Lyrics', 'Details', 'Recordings'], AUD_EXT = /\.(mp3|m4a|aac|wav|ogg|flac)$/i, PIC_EXT = /\.(jpe?g|png|webp)$/i;
 async function gdList(q){
   const tok = await driveToken(), out = []; let page = '';
   do {
@@ -1727,6 +1727,7 @@ async function gdText(id){
   return r.text();
 }
 let savedLyr = {}, recFolder = null;
+const safeName = n => String(n).replace(/[\/\\:*?"<>|]/g, '_').slice(0, 150);       // the same file names the notebook uses
 const STEM_EXT = { inst: /^(mp3|m4a|aac|wav|ogg|flac)$/i, vocals: /^(mp3|m4a|aac|wav|ogg|flac)$/i, cover: /^(jpe?g|png|webp)$/i, info: /^json$/i, lyrics: /^(lrc|txt)$/i };
 async function libraryDirect(){
   await driveToken();
@@ -1734,26 +1735,31 @@ async function libraryDirect(){
   const kids = await gdList(`'${root}' in parents and trashed=false`);
   const isDir = f => f.mimeType === 'application/vnd.google-apps.folder';
   const dirs = kids.filter(isDir), sys = n => dirs.find(d => d.name === n);
-  const lists = await Promise.all([
-    sys('Instrumentals') ? gdList(`'${sys('Instrumentals').id}' in parents and trashed=false`) : [],
-    sys('Lyrics') ? gdList(`'${sys('Lyrics').id}' in parents and trashed=false`) : [],
-    ...dirs.filter(d => !SYS_FOLDERS.includes(d.name)).map(d => gdList(`'${d.id}' in parents and trashed=false`))
-  ]);
-  const [stemFiles, lyrFiles, ...plFiles] = lists;
+  const ls = n => sys(n) ? gdList(`'${sys(n).id}' in parents and trashed=false`) : [];
+  const lists = await Promise.all([ls('Instrumentals'), ls('Lyrics'), ls('Vocals'), ls('Details'),
+    ...dirs.filter(d => !SYS_FOLDERS.includes(d.name)).map(d => gdList(`'${d.id}' in parents and trashed=false`))]);
+  const [stemFiles, lyrFiles, vocFiles, detFiles, ...plFiles] = lists;
   savedLyr = {}; for (const f of lyrFiles) savedLyr[f.name] = f.id;
-  const stems = {}, infoJobs = [];
+  const stems = {}, infoJobs = [], base = f => f.name.replace(/\.[^.]+$/, ''), ext = f => (f.name.match(/\.([^.]+)$/) || [])[1] || '';
+  const infoJob = (e, f) => infoJobs.push(async () => {
+    const k = 'info:' + f.id; let t = LS.get(k, null);
+    if (t === null) { t = await gdText(f.id).catch(() => ''); if (t) LS.set(k, t); }
+    try { e.info = JSON.parse(t); } catch (x) {}
+  });
+  // the layout made by the notebook: Instrumentals/<song>.mp3, Vocals/<song>.mp3, Lyrics/<song>.lrc, Details/<song>.jpg + .json
+  for (const f of stemFiles) if (!/ \[\w+\]\.[^.]+$/.test(f.name) && STEM_EXT.inst.test(ext(f))) { const e = stems[base(f)] = stems[base(f)] || {}; e.inst = f.id; e.instSize = +f.size || 0; e.instMod = f.modifiedTime || ''; }
+  for (const f of vocFiles) if (STEM_EXT.vocals.test(ext(f))) { const e = stems[base(f)] = stems[base(f)] || {}; e.voc = f.id; e.vocSize = +f.size || 0; e.vocMod = f.modifiedTime || ''; }
+  for (const f of detFiles) { const e = stems[base(f)] = stems[base(f)] || {}; if (STEM_EXT.cover.test(ext(f))) e.cover = f.id; else if (STEM_EXT.info.test(ext(f))) infoJob(e, f); }
+  for (const f of lyrFiles) if (STEM_EXT.lyrics.test(ext(f))) { const e = stems[base(f)] = stems[base(f)] || {}; if (!e.lyr || ext(f) === 'lrc') e.lyr = f.id; }
+  // the older layout (everything in Instrumentals with [inst]/[vocals]/… in the name) still works
   for (const f of stemFiles) {
     const m = f.name.match(/^(.*) \[(inst|vocals|cover|info|lyrics)\]\.([^.]+)$/); if (!m || !STEM_EXT[m[2]].test(m[3])) continue;
     const e = stems[m[1]] = stems[m[1]] || {};
-    if (m[2] === 'inst') { e.inst = f.id; e.instSize = +f.size || 0; e.instMod = f.modifiedTime || ''; }
-    else if (m[2] === 'vocals') { e.voc = f.id; e.vocSize = +f.size || 0; e.vocMod = f.modifiedTime || ''; }
-    else if (m[2] === 'cover') e.cover = f.id;
-    else if (m[2] === 'lyrics') e.lyr = f.id;
-    else infoJobs.push(async () => {
-      const k = 'info:' + f.id; let t = LS.get(k, null);
-      if (t === null) { t = await gdText(f.id).catch(() => ''); if (t) LS.set(k, t); }
-      try { e.info = JSON.parse(t); } catch (x) {}
-    });
+    if (m[2] === 'inst') { if (!e.inst) { e.inst = f.id; e.instSize = +f.size || 0; e.instMod = f.modifiedTime || ''; } }
+    else if (m[2] === 'vocals') { if (!e.voc) { e.voc = f.id; e.vocSize = +f.size || 0; e.vocMod = f.modifiedTime || ''; } }
+    else if (m[2] === 'cover') e.cover = e.cover || f.id;
+    else if (m[2] === 'lyrics') e.lyr = e.lyr || f.id;
+    else if (!e.info) infoJob(e, f);
   }
   await pool(infoJobs, 8);
   recFolder = sys('Recordings') ? sys('Recordings').id : null;
@@ -1761,7 +1767,7 @@ async function libraryDirect(){
     const imgs = {}; let plCover = null;
     for (const f of files) if (PIC_EXT.test(f.name)) { const b = f.name.replace(/\.[^.]+$/, ''); if (/^(cover|folder)$/i.test(b)) plCover = f.id; else imgs[b] = f.id; }
     const songs = files.filter(f => AUD_EXT.test(f.name) || /^audio\//.test(f.mimeType)).map(f => {
-      const name = f.name.replace(/\.[^.]+$/, ''), s = stems[name] || {};
+      const name = f.name.replace(/\.[^.]+$/, ''), s = stems[safeName(name)] || stems[name] || {};
       return { id: f.id, name, size: +f.size || 0, mod: f.modifiedTime || '', inst: s.inst || null, voc: s.voc || null, instSize: s.instSize || 0, vocSize: s.vocSize || 0,
                instMod: s.instMod || '', vocMod: s.vocMod || '',
                cover: imgs[name] || s.cover || null, info: s.info || null, lyr: s.lyr || null };
@@ -3297,7 +3303,8 @@ async function loadLyrics(song){
         if (current !== song) return;
         if (/^\s*\{/.test(t)) throw new Error('not a lyrics file');
         const timed = /\[lx:\d\]/.test(t) ? ', every word timed to the singer' : '';
-        const src = mine ? 'your lyrics' + timed : /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:yours\]/.test(t) ? 'your lyrics' + timed : /\[re:file\]/.test(t) ? 'the song file' + timed : "AI, from the singer's voice (may have mistakes)";
+        // where the words came from is written in the file itself
+        const src = /\[re:lrclib\]/.test(t) ? 'LRCLIB' + timed : /\[re:file\]/.test(t) ? 'the song file' + timed : /\[re:ai\]/.test(t) ? "AI, from the singer's voice (may have mistakes)" : 'your lyrics' + timed;
         if (cached && cached.source === 'your Drive' && !mine) return;        // your own corrections win
         if (!cached || cached.text !== t) { LS.set('lyr:' + song.id, { text: t, source: src }); setLyrics(t, src); }
         return;
@@ -3305,7 +3312,8 @@ async function loadLyrics(song){
     }
     const j = await api({ action: 'lyrics', name: artistOf(song) ? `${artistOf(song)} ${titleOf(song)}` : song.name, dur: Math.round(eng.dur), lyr: song.lyr || '', file: song.name });
     if (current !== song) return;
-    const src = j.source === 'saved' ? 'your Drive' : j.source === 'voice' ? 'LRCLIB, timed word by word to the singer' : j.source === 'ai' ? 'AI, from the singer\'s voice' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
+    const tag = t => /\[re:lrclib\]/.test(t) ? 'LRCLIB' : /\[re:file\]/.test(t) ? 'the song file' : /\[re:ai\]/.test(t) ? "AI, from the singer's voice (may have mistakes)" : 'your Drive';
+    const src = j.source === 'saved' ? tag(j.text || '') + (/\[lx:\d\]/.test(j.text || '') ? ', every word timed to the singer' : '') : j.source === 'voice' ? 'LRCLIB, timed word by word to the singer' : j.source === 'ai' ? 'AI, from the singer\'s voice' : j.source === 'lrclib' ? 'LRCLIB' + (j.title ? ' · ' + j.title : '') : 'none';
     LS.set('lyr:' + song.id, { text: j.text || '', source: src });
     setLyrics(j.text || '', src === 'none' ? '' : src);
   } catch (e) { if (current === song) setLyrics('', ''); }
