@@ -1853,9 +1853,11 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 .ln.on .w.lit{transition:none!important;-webkit-text-fill-color:transparent;color:transparent}
 .ln.on .w.done{transition:none!important}
 /* the word being sung rises a hair and settles back when it is done (like the big music apps) */
-.ln.on .w.lit{transform:translateY(-2px);transition:transform .28s cubic-bezier(.2,.8,.2,1)!important}
-.ln.on .w.done{transform:none;transition:transform .45s cubic-bezier(.2,.8,.2,1)!important}
-@media (prefers-reduced-motion:reduce){.ln.on .w.lit{transform:none}}
+/* (no transform here: on iPhone a moving layer stops the colour sweep from drawing; the lift uses position instead) */
+.ln .w{position:relative;top:0}
+.ln.on .w.lit{top:-2px;transition:top .28s cubic-bezier(.2,.8,.2,1)!important}
+.ln.on .w.done{top:0;transition:top .45s cubic-bezier(.2,.8,.2,1)!important}
+@media (prefers-reduced-motion:reduce){.ln.on .w.lit{top:0}}
 /* the next line is easy to read ahead (you prepare it while singing); lines further away stay quiet */
 .ln.next{color:#ffffff73}
 .ln.far{color:#ffffff2e}
@@ -2265,7 +2267,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0633';
+const APP_VERSION = 'v26.12.15-0650';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
