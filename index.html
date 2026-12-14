@@ -1184,6 +1184,26 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 /* Listen has nothing to set in Sound any more (no sound styles) */
 #stage.listen #soundBtn{display:none!important}
 
+/* ---- v27 tidy-up ---- */
+/* playlist tiles: a clean tile when no song has a cover */
+.cov.plph{display:grid;place-items:center;background:radial-gradient(120% 90% at 20% 10%,hsl(var(--h1) 75% 62% / .9),transparent 60%),linear-gradient(145deg,hsl(var(--h1) 60% 34%),hsl(var(--h2) 62% 22%));box-shadow:inset 0 0 0 1px #ffffff18}
+.cov.plph .i{width:34%;height:34%;color:#fff;opacity:.9;filter:drop-shadow(0 6px 14px #0006)}
+.cov.xl.plph .i{width:40%;height:40%}
+/* artist chips stay on one line */
+.achip{max-width:100%;white-space:nowrap}
+.achip{overflow:hidden;text-overflow:ellipsis}
+/* header buttons easier to see */
+.icon-btn{background:linear-gradient(180deg,#ffffff1c,#ffffff0c);border-color:#ffffff26;box-shadow:inset 0 1px 0 #ffffff1f}
+/* playlist / favorites header: fades into the sky instead of a dark box */
+.phead.album{border-radius:var(--r2);background:none}
+.phead.album::before{content:"";position:absolute;inset:0;z-index:-2;border-radius:inherit;background:linear-gradient(180deg,hsl(var(--h1) 50% 24% / .8),hsl(var(--h1) 50% 20% / 0))}
+.phead.album::after{display:none}
+.phead.album .pbg{-webkit-mask-image:linear-gradient(#000 35%,transparent 95%);mask-image:linear-gradient(#000 35%,transparent 95%)}
+/* quick tiles: one tidy line each */
+.qa b,.qa small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the offline select looks like the other buttons */
+#settings .sel{-webkit-appearance:none;appearance:none;border-radius:999px;padding:0 34px 0 16px;font-weight:600;font-size:14px;color:var(--paper);background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23c9cbe0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid #ffffff22;cursor:pointer}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1459,7 +1479,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 
   <h3 class="sh">About</h3>
   <div class="setgroup pad">
-    <div class="note"><b>AI</b> songs have the voice and the music separated by the Colab notebook (BS-RoFormer). <b>Basic</b> songs remove the voice on this device, so some singing may remain. Scores, the pitch guide, duet and Vocals only need AI songs.</div>
+    <div class="note">Songs made by the Colab notebook have a clean music track, a vocals track and lyrics timed to every word. Songs not made yet still play, with the voice lowered on this device.</div>
     <div class="note">My Karaoke <b id="appVer"></b></div>
   </div>
 </div>
@@ -1555,7 +1575,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1238';
+const APP_VERSION = 'v26.12.14-1322';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1941,10 +1961,12 @@ function greet(){
 // Playlist art: four song covers in a square, like a music app
 function mosaic(songs, name, cls, extra){
   songs = songs.map(live);
-  const art = []; for (const s of songs) { if (s.cover) art.push(s); if (art.length === 4) break; }
-  const pick = art.length >= 4 ? art : songs.slice(0, 4);
-  if (pick.length < 4) return cover(name, cls, art[0] && art[0].cover).replace('</div>', (extra || '') + '</div>');
-  return `<div class="cov ${cls} mosaic" aria-hidden="true">${pick.map(s => songCover(s, 'tile')).join('')}${extra || ''}</div>`;
+  const art = []; for (const s of songs) { if (s.cover && !art.some(a => a.cover === s.cover)) art.push(s); if (art.length === 4) break; }
+  // only real covers: four make a square, fewer show the first one big, none shows a clean tile (no letters mixed in)
+  if (art.length >= 4) return `<div class="cov ${cls} mosaic" aria-hidden="true">${art.map(s => songCover(s, 'tile')).join('')}${extra || ''}</div>`;
+  if (art.length) return cover(name, cls, art[0].cover).replace('</div>', (extra || '') + '</div>');
+  const h = hue(name);
+  return `<div class="cov ${cls} plph" style="--h1:${h};--h2:${(h + 40) % 360}" aria-hidden="true">${icon('mic')}${extra || ''}</div>`;
 }
 const plCard = p => `<button class="card" data-pl="${esc(p.id)}">${mosaic(p.songs, p.name, 'md')}<div class="name">${esc(p.name)}</div><div class="sub">${p.songs.length ? plural(p.songs.length, 'song') : 'Empty'}</div></button>`;
 // blurred cover behind a header
@@ -1963,7 +1985,7 @@ function renderHome(v){
       <div class="hacts"><button class="pill" data-hs>${icon('mic')}Sing</button><button class="pill alt" data-hl>${icon('phones')}Listen</button></div></section>`;
   }
   h += `<div class="quick">
-    <button class="qa" data-qa="sing"><span class="qi">${icon('shuffle')}</span><b>Surprise me</b><small>Sing a random song</small></button>
+    <button class="qa" data-qa="sing"><span class="qi">${icon('shuffle')}</span><b>Surprise me</b><small>Random song</small></button>
     <button class="qa" data-qa="listen"><span class="qi">${icon('phones')}</span><b>Listen to all</b><small>${plural(all.length, 'song')}</small></button>
     <button class="qa" data-qa="favs"><span class="qi fav">${icon('heartf')}</span><b>Favorites</b><small>${fv.length ? plural(fv.length, 'song') : 'None yet'}</small></button></div>`;
   if (reserve.length) {
@@ -1977,7 +1999,7 @@ function renderHome(v){
         `<button class="shelfitem" data-r="${i}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></button>`).join('') + `</div>`;
   }
   h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="shelf wide">
-    <button class="card" data-go="all">${mosaic(all, 'All songs', 'md', `<b class="cnt">${all.length}</b>`)}<div class="name">All songs</div><div class="sub">${aiCount(all)} with AI</div></button>` +
+    <button class="card" data-go="all">${mosaic(all, 'All songs', 'md')}<div class="name">All songs</div><div class="sub">${plural(all.length, 'song')}</div></button>` +
     (fv.length ? `<button class="card" data-go="favs">${mosaic(fv, 'Favorites', 'md', `<span class="favbadge">${icon('heartf')}</span>`)}<div class="name">Favorites</div><div class="sub">${plural(fv.length, 'song')}</div></button>` : '') +
     library.playlists.map(plCard).join('') + `</div>`;
   if (all.length) h += `<div class="sechead"><h2 class="sec">Songs</h2><button class="link" data-go="all">See all ${all.length}</button></div><div class="rows" id="homeRows"></div>`;
@@ -2003,7 +2025,7 @@ function renderHome(v){
 // Search: the box stays put while you type (only the results below change), so the keyboard never jumps
 function renderSearch(v){
   v.innerHTML = `<h1 class="pagetitle">Search</h1>
-    <div class="searchbig">${icon('search')}<input id="search" type="search" enterkeyhint="search" placeholder="Song, artist, playlist or song number" autocomplete="off" value="${esc(searchQ)}">
+    <div class="searchbig">${icon('search')}<input id="search" type="search" enterkeyhint="search" placeholder="Songs, artists or playlists" autocomplete="off" value="${esc(searchQ)}">
       <button class="sclear" id="sclear" aria-label="Clear search" ${searchQ ? '' : 'hidden'}>${icon('x')}</button></div>
     <div id="sres"></div>`;
   const inp = $('#search');
@@ -2022,7 +2044,8 @@ function searchResults(){
     h += list.length ? `<h2 class="sec">Songs <span class="cnt2">${list.length}</span></h2><div class="rows" id="srows"></div>`
       : pls.length ? '' : `<div class="empty"><b>No match for “${esc(searchQ)}”</b><p>Try part of the title, the artist, or the song number.</p></div>`;
   } else {
-    const ac = {}; for (const s of all) { const a = artistOf(s); if (a) ac[a] = (ac[a] || 0) + 1; }
+    // each singer gets a chip, also when a song lists several ("A, B & C", "A feat. B")
+    const ac = {}; for (const s of all) for (const a of new Set(String(artistOf(s) || '').split(/\s*,\s*|\s+(?:&|feat\.?|ft\.?)\s+/i).map(x => x.trim()).filter(Boolean))) ac[a] = (ac[a] || 0) + 1;
     const arts = Object.entries(ac).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, 16);
     if (arts.length) h += `<h2 class="sec">Artists</h2><div class="chipsrow">${arts.map(([a, n]) => `<button class="achip" data-a="${esc(a)}">${esc(a)}<span>${n}</span></button>`).join('')}</div>`;
     h += `<h2 class="sec">Browse playlists</h2><div class="grid">${library.playlists.map(plCard).join('')}</div>`;
@@ -2039,7 +2062,7 @@ const listUi = { sort: 'title', q: '' };
 function renderList(v, title, list, kind, pl){
   const isAll = kind === 'all', isFav = kind === 'favs';
   const art = isFav ? (list.length >= 4 ? mosaic(list, title, 'xl', `<span class="favbadge">${icon('heartf')}</span>`) : `<div class="cov xl favcov" aria-hidden="true">${icon('heartf')}</div>`)
-            : mosaic(pl ? pl.songs : list, title, 'xl', isAll ? `<b class="cnt">${list.length}</b>` : '');
+            : mosaic(pl ? pl.songs : list, title, 'xl');
   const kick = isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' ? 'On this device' : 'Playlist';
   const sub = kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : `${plural(list.length, 'song')} · ${aiCount(list)} with AI instrumental`;
   const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Home'}</button>`;
