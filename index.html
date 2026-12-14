@@ -1692,6 +1692,36 @@ html,body{overflow-x:hidden}
 .row,.rows .row{content-visibility:visible}
 #resumeChip{display:none!important}
 
+/* ================= v40 · TV controls + touch feel ================= */
+/* TV controls: one slim glass bar, the same look as the rest of the app */
+#stage.tv #tvbar{gap:6px;padding:6px;border-radius:999px;background:#0a0f27b8;box-shadow:inset 0 0 0 1px #ffffff1c,0 24px 60px -24px #000e;
+  -webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);bottom:calc(env(safe-area-inset-bottom) + 26px)}
+#tvbar .ctl{width:52px;height:52px;border-radius:50%;background:none;color:#fff;box-shadow:none}
+#tvbar .ctl .i{width:24px;height:24px}
+#tvbar .ctl.tvplay{width:60px;height:60px;background:radial-gradient(120% 120% at 30% 20%,#fff 0,#f3edde 55%,#d9d1bd 100%);color:#10162f;box-shadow:0 10px 24px -10px #000c}
+#tvbar .ctl.tvplay .i{width:26px;height:26px}
+#tvbar .tvsep{width:1px;height:28px;background:#ffffff26;margin:0 4px}
+#tvbar .ctl.tvx{width:auto;padding:0 18px 0 14px;border-radius:999px;gap:8px;display:inline-flex;align-items:center;font-size:15px;font-weight:700;background:#ffffff12}
+#tvbar .ctl.tvx .i{width:20px;height:20px}
+@media (hover:hover){#tvbar .ctl:not(.tvplay):hover{background:#ffffff14}}
+@media (min-width:1200px){#tvbar .ctl{width:58px;height:58px}#tvbar .ctl.tvplay{width:68px;height:68px}#tvbar .ctl.tvx{font-size:16px}}
+
+/* touch: the calm, precise feel of the big music apps — a quick dim and a gentle scale, springing back */
+.ripple{display:none!important}
+.pill,.big,.ctl,.icon-btn,#tabs button,.qa,.card,.shelfitem,.artbtn,.achip,.row .main,.smbox button,.stub button,.qbtn{
+  transition:transform .22s cubic-bezier(.2,.9,.25,1.15),opacity .18s ease,background-color .2s,filter .2s;will-change:auto}
+.pill:active,.big:active,.icon-btn:active,.qa:active,.smbox button:active{transform:scale(.96);opacity:.85;transition-duration:.08s}
+.ctl:active{transform:scale(.9);opacity:.8;transition-duration:.08s}
+#tabs button:active{transform:scale(.92);transition-duration:.08s}
+.card:active,.shelfitem:active,.artbtn:active{transform:scale(.97);opacity:.9;transition-duration:.08s}
+.row .main:active{transform:scale(.985);opacity:.8;transition-duration:.08s}
+/* no text getting selected or the long-press bubble on buttons */
+button,.card,.row,.qa,.artbtn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* sheets and panels: smooth momentum scrolling and no scroll chaining to the page behind */
+.sheet,#queuePanel,#soundPanel,.smbox{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){.pill,.big,.ctl,.icon-btn,#tabs button,.qa,.card,.shelfitem,.artbtn,.row .main{transition:none}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1877,9 +1907,11 @@ html,body{overflow-x:hidden}
     <div id="queueList"></div>
   </div>
   <div id="tvbar">
-    <button class="ctl" id="tvPlay" aria-label="Play or pause"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
-    <button class="ctl" id="tvNext" aria-label="Next reserved song"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
-    <button class="pill alt" id="tvExit">Exit TV mode</button>
+    <button class="ctl" id="tvRestart" aria-label="Start the song again"><svg class="i" aria-hidden="true"><use href="#i-restart"/></svg></button>
+    <button class="ctl tvplay" id="tvPlay" aria-label="Play or pause"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+    <button class="ctl" id="tvNext" aria-label="Next song in Up next"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+    <i class="tvsep" aria-hidden="true"></i>
+    <button class="ctl tvx" id="tvExit" aria-label="Exit TV mode"><svg class="i" aria-hidden="true"><use href="#i-unfull"/></svg><span>Exit</span></button>
   </div>
 </div>
 
@@ -2088,7 +2120,7 @@ html,body{overflow-x:hidden}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1745';
+const APP_VERSION = 'v26.12.14-1812';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2439,6 +2471,7 @@ async function sync(quiet){
 })();
 // soft ripple where a button is touched
 document.addEventListener('pointerdown', e => {
+  return;                                     // no ripples: presses dim and scale gently instead (see the styles)
   const b = e.target.closest('.pill,.big,.ctl,.icon-btn,.row .main,#tabs button,.fixplay,.qbtn'); if (!b || b.disabled) return;
   const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement('span');
   s.className = 'ripple'; s.style.width = s.style.height = d + 'px'; s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
@@ -2527,7 +2560,7 @@ function renderHome(v){
       <div class="hacts"><button class="pill" data-hs data-sid="${esc(feat.id)}">${icon('mic')}Sing</button><button class="pill alt" data-hl data-sid="${esc(feat.id)}">${icon('phones')}Listen</button></div></section>`;
   }
   h += `<div class="quick">
-    <button class="qa" data-qa="sing"><span class="qi">${icon('shuffle')}</span><b>Surprise me</b><small>Random song</small></button>
+    <button class="qa" data-qa="sing"><span class="qi">${icon('shuffle')}</span><b>Shuffle all</b><small>Sing every song</small></button>
     <button class="qa" data-qa="listen"><span class="qi">${icon('phones')}</span><b>Listen to all</b><small>${plural(all.length, 'song')}</small></button>
     <button class="qa" data-qa="favs"><span class="qi fav">${icon('heartf')}</span><b>Favorites</b><small>${fv.length ? plural(fv.length, 'song') : 'None yet'}</small></button></div>`;
   if (reserve.length) {
@@ -4343,6 +4376,7 @@ document.addEventListener('pointerdown', e => { if ($('#stage').classList.contai
 $('#tvBtn').onclick = () => { moreMenu(false); enterTv(); };
 $('#tvExit').onclick = e => { e.stopPropagation(); exitTv(); };
 $('#tvPlay').onclick = e => { e.stopPropagation(); togglePlay(); tvUi(); };
+$('#tvRestart').onclick = e => { e.stopPropagation(); seekTo(0); if (!eng.playing) togglePlay(); tvUi(); };
 $('#tvNext').onclick = e => { e.stopPropagation(); playNext(); tvUi(); };
 $('#stage').addEventListener('pointerdown', tvUi);
 $('#stage').addEventListener('pointermove', tvUi);
@@ -5149,6 +5183,14 @@ $('#stuSave').onclick = async () => {
 // a surprise error anywhere is logged and the app carries on (no blank or half-drawn screens)
 addEventListener('error', e => { console.warn('error caught', e.message); });
 addEventListener('unhandledrejection', e => { console.warn('promise error caught', e.reason); e.preventDefault(); });
+
+// the song menu follows your finger and closes when you pull it down
+{ let y0 = null, dy = 0, box = null;
+  document.addEventListener('pointerdown', e => { const b = e.target.closest('#songMenu .smbox'); if (!b || e.pointerType !== 'touch') return; box = b; y0 = e.clientY; dy = 0; box.style.transition = 'none'; }, { passive: true });
+  document.addEventListener('pointermove', e => { if (!box) return; dy = Math.max(0, e.clientY - y0); box.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  const up = () => { if (!box) return; box.style.transition = ''; box.style.transform = ''; if (dy > 90) closeSongMenu(); box = null; };
+  document.addEventListener('pointerup', up, { passive: true }); document.addEventListener('pointercancel', up, { passive: true });
+}
 </script>
 </body>
 </html>
