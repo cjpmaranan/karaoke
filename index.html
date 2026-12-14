@@ -1352,7 +1352,8 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 .cov.av.artimg{background:#1a2050}
 .cov.av.artimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-.cov.av.artimg.broken img{display:none}
+.cov.av.artimg img{opacity:0;transition:opacity .25s}
+.cov.av.artimg.has-img img{opacity:1}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1726,7 +1727,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1405';
+const APP_VERSION = 'v26.12.14-1408';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4534,11 +4535,28 @@ document.addEventListener('click', e => { if (navigator.vibrate && e.target.clos
 
 // ---- artist photos (Search › Artists): the artist's own picture; their song cover only when none is found ----
 let artistPics = LS.get('artistPics', {}), artistAsked = new Set();
+const artObj = {}, artFail = new Set();                 // photos already loaded this session (from the saved copy on this device)
 function artistPic(a){
-  const u = artistPics[a.name.toLowerCase()];
-  if (u) return `<div class="cov av has-img artimg" aria-hidden="true"><img alt="" decoding="async" loading="lazy" src="${esc(u)}" onerror="this.parentNode.classList.add('broken')"></div>`;
-  return cover(a.name, 'av', a.cover);
+  const k = a.name.toLowerCase(), u = artObj[k] || artistPics[k];
+  if (!u || artFail.has(k)) return cover(a.name, 'av', a.cover);
+  return `<div class="cov av artimg" data-art="${esc(a.name)}" data-u="${esc(artistPics[k] || '')}" data-cov="${esc(a.cover || '')}" aria-hidden="true">` +
+    `<img alt="" decoding="async" referrerpolicy="no-referrer" src="${esc(u)}" onload="this.parentNode.classList.add('has-img')" onerror="artImgFail(this)"></div>`;
 }
+// the picture site refused the photo: use the copy saved on this device, or let the server fetch it once; else the song cover
+window.artImgFail = async img => {
+  const box = img.parentNode; if (!box || box._tried) return; box._tried = 1;
+  const name = box.dataset.art, k = 'artimg:' + name.toLowerCase(), fallback = () => { artFail.add(name.toLowerCase()); box.outerHTML = cover(name, 'av', box.dataset.cov || null); hydrate($('#sres')); };
+  try {
+    let blob = (await idbGet(k).catch(() => null) || {}).blob;
+    if (!blob && box.dataset.u && online()) {
+      const j = await api({ action: 'artistImg', url: box.dataset.u }, 30000);
+      if (j && j.data) { blob = b64ToBlob(j.data, j.type || 'image/jpeg'); idbPut({ id: k, blob }).catch(() => {}); }
+    }
+    if (!blob) return fallback();
+    const u = URL.createObjectURL(blob); artObj[name.toLowerCase()] = u;
+    img.onerror = fallback; img.src = u;
+  } catch (e) { fallback(); }
+};
 async function fetchArtistPics(names){
   const need = names.filter(n => !(n.toLowerCase() in artistPics) && !artistAsked.has(n));
   if (!need.length || !online() || !cfg.token) return;
