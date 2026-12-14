@@ -1055,6 +1055,42 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 @media (max-width:360px){#soundPanel .pads{grid-template-columns:1fr}}
 .link{padding:10px 0}
 
+/* ====== v20: clean right column, Up next written out, quiet scrollbars ====== */
+/* scrollbars: thin and soft everywhere (no grey Windows bars with arrows) */
+*{scrollbar-width:thin;scrollbar-color:#ffffff2e transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:#ffffff26;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:#ffffff40}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+/* Up next list: section titles */
+.qhead{font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--mut);margin:14px 0 4px}
+.qhead:first-child{margin-top:2px}
+#queueList .qrow .qmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left}
+#queueList .qrow .t{min-width:0}
+#queueList .qrow .name,#queueList .qrow .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* phones: the next song is written under the controls in Listen too; tap it for the full list */
+#stage.listen #upNext:not([hidden]){display:block!important;margin-top:12px}
+/* desktop: the right column shows the controls and, under them, Up next. Sound opens in the same place. */
+@media (min-width:900px){
+  #stage > #queuePanel{position:relative;grid-area:snd;left:auto;right:auto;bottom:auto;width:auto;z-index:1;transform:none;transition:none;
+    align-self:stretch;min-height:0;max-height:none;overflow-y:auto;margin:12px 0 8px;padding:16px;border-radius:var(--r3);border:1px solid var(--line);background:#070b1fa8;box-shadow:none}
+  #stage > #soundPanel{display:none}
+  #stage.sndopen > #soundPanel{display:block}
+  #stage.sndopen > #queuePanel{display:none}
+  #stage .big.snd{display:flex}
+  #stage #soundClose{display:grid}
+  #stage #queueBtn,#stage #queueClose,#stage #upNext,#stage.listen #upNext:not([hidden]){display:none!important}
+  #stage.qopen #soundScrim,#stage.sndopen #soundScrim{opacity:0;pointer-events:none}
+}
+@media (min-width:900px){
+  #stage > #queuePanel{align-self:start;max-height:100%}            /* only as tall as the list */
+  #stage .big.snd.on{background:linear-gradient(180deg,#ffffff38,#ffffff1f);color:var(--paper);opacity:1}
+  #stage .big.snd.on .i,#stage .big.snd.on span{opacity:1;color:var(--paper)}
+}
+/* the player screen never scrolls as a whole (focus on a control used to shift it up) */
+#stage{overflow:clip}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1439,7 +1475,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-0721';
+const APP_VERSION = 'v26.12.14-0854';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1471,6 +1507,10 @@ let favs = new Set(LS.get('favs', []));
 let songsById = {};
 let nav = { tab: 'home', view: 'home', id: null };
 let reserve = [];
+let autoNext = [];                 // Listen only: the rest of the playlist, so the music keeps playing by itself
+const listening = () => play.mode === 'listen';
+const upcoming = () => listening() ? reserve.concat(autoNext) : reserve;
+function takeNext(){ return reserve.length ? reserve.shift() : (listening() && autoNext.length ? autoNext.shift() : null); }
 let current = null;
 const online = () => navigator.onLine;
 const saveMeta = () => LS.set('cacheMeta', cacheMeta);
@@ -1968,7 +2008,7 @@ function mountRows(box, list, showPl){
   more(); if (io && n < list.length) io.observe(sen); else if (!io) while (n < list.length) more();
   box.onclick = e => {
     const q = e.target.closest('[data-q]'), m = e.target.closest('[data-i]');
-    if (q) { const s = list[+q.dataset.q]; if (!playable(s)) return toast('This song is not saved for offline use'); if (!current) return openSong(s, list); reserve.push(live(s)); toast(`Up next #${reserve.length}: ${titleOf(s)}`); updateUpNext(); }
+    if (q) { const s = list[+q.dataset.q]; if (!playable(s)) return toast('This song is not saved for offline use'); if (!current) return openSong(s, list); autoNext = autoNext.filter(x => x.id !== s.id); reserve.push(live(s)); toast(`Up next #${reserve.length}: ${titleOf(s)}`); updateUpNext(); }
     else if (m) openSong(list[+m.dataset.i], list);
   };
 }
@@ -2331,7 +2371,7 @@ function onSongEnd(){
 // Download the next reserved song in the background, so it starts right away
 let prefetching = null;
 function prefetchNext(){
-  const s = reserve[0];
+  const s = upcoming()[0];
   if (!s || prefetching === s.id || !online() || !eng.playing) return;
   prefetching = s.id;
   const ids = hasAI(s) ? [[s.inst, s.instSize], [s.voc, s.vocSize]] : [[s.id, s.size]];
@@ -2342,9 +2382,9 @@ function continueQueue(){
   if (reserve.length) { const s = reserve.shift(); updateUpNext(); toast('Next: ' + titleOf(s)); setTimeout(() => loadSong(s), 900); }
 }
 function playNext(){
-  if (!reserve.length && play.mode === 'listen' && play.repeat === 1 && play.list.length) return listenEnd(true);
-  if (!reserve.length) return toast(play.mode === 'listen' ? 'Nothing up next. Add songs with + on any song.' : 'No reserved songs. Tap + on a song to reserve it.');
-  const s = reserve.shift(); updateUpNext(); loadSong(s);
+  if (!upcoming().length && listening() && play.list.length) return listenEnd(true);
+  if (!upcoming().length) return toast(listening() ? 'That was the last song.' : 'No reserved songs. Tap + on a song to reserve it.');
+  const s = takeNext(); updateUpNext(); loadSong(s);
 }
 function songPref(k, d){ return current ? LS.get(`pref:${current.id}:${k}`, d) : d; }
 function setSongPref(k, v){ if (current) LS.set(`pref:${current.id}:${k}`, v); }
@@ -3306,12 +3346,13 @@ function updateSoundSum(){
 function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; $('#micState').textContent = on ? 'On' : 'Off'; $('#micSec').classList.toggle('off', !on); }
 function updateRecBtn(){ const on = rec.active; $('#stage').classList.toggle('recording', on); $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop' : 'Record'; }
 function updateUpNext(){
-  $('#miniNext').hidden = !reserve.length;
-  const u = $('#upNext'); u.hidden = !reserve.length;
-  u.innerHTML = reserve.length ? `<span>Up next</span> ${esc(titleOf(reserve[0]))}${reserve.length > 1 ? ` <em>+${reserve.length - 1}</em>` : ''}` : '';
+  const up = upcoming();
+  $('#miniNext').hidden = !up.length;
+  const u = $('#upNext'); u.hidden = !up.length;
+  u.innerHTML = up.length ? `<span>Up next</span> ${esc(titleOf(up[0]))}${up.length > 1 ? ` <em>+${up.length - 1}</em>` : ''}` : '';
   const qb = $('#queueBtn'); if (reserve.length) qb.dataset.n = reserve.length; else delete qb.dataset.n;
-  qb.setAttribute('aria-label', reserve.length ? `Up next, ${plural(reserve.length, 'song')}` : 'Up next');
-  if ($('#stage').classList.contains('qopen')) drawQueue();
+  qb.setAttribute('aria-label', up.length ? `Up next, ${plural(up.length, 'song')}` : 'Up next');
+  drawQueue();
   if (nav.view === 'home') render();
 }
 
@@ -3694,7 +3735,7 @@ $('#siForm').onsubmit = async e => {
 };
 async function signOut(){
   cfg.token = ''; LS.set('token', ''); LS.set('user', '');
-  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); current = null; reserve = [];
+  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); current = null; reserve = []; autoNext = [];
   library = null; LS.set('library', null); idbDel('library:v1').catch(() => {}); indexLibrary();
   await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); recs = null;
   $('#settings').classList.remove('show'); setTab('home'); openSignin('Signed out. Sign in to open your songs.');
@@ -3816,8 +3857,8 @@ function setMode(m, quiet){
   if (m === 'listen' && rec.active) return toast('Stop the recording first');
   play.mode = m;
   if (m === 'listen' && mic.stream) { micOff(); updateMicBtn(); }
-  if (m === 'listen') { soundPanel(false); exitTv(); moreMenu(false); $('#fb').innerHTML = ''; endBrowse(true); }
-  applyModeUi(); updatePads(); lastLine = -2; syncSource();
+  if (m === 'listen') { soundPanel(false); exitTv(); moreMenu(false); $('#fb').innerHTML = ''; endBrowse(true); if (current) fillAuto(); }
+  applyModeUi(); updatePads(); lastLine = -2; syncSource(); updateUpNext();
 }
 // after a mode or sound change: load the right tracks (original or AI) and the right key and tempo, at the same spot
 function syncSource(){
@@ -3850,7 +3891,8 @@ function setMix(m){
 }
 function setShuffle(on){
   play.shuffle = on;
-  if (on) reserve = shuffled(reserve);
+  if (listening()) { if (current) fillAuto(true); }
+  else if (on) reserve = shuffled(reserve);
   else if (play.list.length) { const ix = s => { const k = play.list.findIndex(x => x.id === s.id); return k < 0 ? 1e9 : k; }; reserve.sort((a, b) => ix(a) - ix(b)); }
   updateUpNext(); applyModeUi(); toast(on ? 'Shuffle on' : 'Shuffle off');
 }
@@ -3858,36 +3900,64 @@ function setRepeat(r){ play.repeat = r; applyModeUi(); toast(['Repeat off', 'Rep
 function playPrev(){
   if (!current) return;
   if (songTime() > 3 || !play.history.length) { seekTo(0); resetScore(); if (!eng.playing) togglePlay(); return; }
-  const s = play.history.pop(); reserve.unshift(current); play.back = true; updateUpNext(); loadSong(s);
+  const s = play.history.pop(); (listening() ? autoNext : reserve).unshift(current); play.back = true; updateUpNext(); loadSong(s);
 }
 function listenEnd(wrap){
   if (play.repeat === 2 && !wrap) { seekTo(0); eng.playing = true; updatePlay(); natSync(); return; }
-  if (reserve.length) { const s = reserve.shift(); updateUpNext(); loadSong(s); return; }
-  if (play.repeat === 1 && play.list.length) { const l = play.shuffle ? shuffled(play.list) : play.list.slice(); reserve = l.slice(1); updateUpNext(); loadSong(l[0]); }
+  const n = takeNext();
+  if (n) { updateUpNext(); loadSong(n); return; }
+  if (play.repeat === 1 && play.list.length) { const l = play.shuffle ? shuffled(play.list) : play.list.slice(); autoNext = l.slice(1); updateUpNext(); loadSong(l[0]); }
 }
 // start listening from one song, then carry on with the rest of the list
+// the playlist a song belongs to (the one you opened it from, if it is in there)
+function listName(s){ const p = s && plOf(s); return p ? p.name : 'All songs'; }
+// Listen keeps going: after this song comes the rest of its playlist, then the songs before it
+function fillAuto(reorder){
+  const inList = play.list.some(x => x.id === current.id);
+  if (!inList && autoNext.length) {             // a song you added is playing: the playlist carries on after it
+    if (!reorder) return;
+    if (play.shuffle) autoNext = shuffled(autoNext);
+    else { const ix = x => play.list.findIndex(y => y.id === x.id); autoNext.sort((p, q) => ix(p) - ix(q)); }
+    return;
+  }
+  let list = inList ? play.list : ((plOf(current) || {}).songs || allSongs()).filter(playable).map(live);
+  if (!list.some(x => x.id === current.id)) list = [current].concat(list);
+  play.list = list.slice(); play.from = listName(current);
+  const k = list.findIndex(x => x.id === current.id), rest = list.slice(k + 1).concat(list.slice(0, k)).filter(x => !reserve.includes(x));
+  autoNext = play.shuffle ? shuffled(rest) : rest;
+}
 function listenFrom(list, s, shuf){
   const ok = list.filter(playable).map(live);
   if (!ok.length) return toast('None of these songs are saved for offline use');
   let order = shuf ? shuffled(ok) : ok;
   if (s) { const k = order.findIndex(x => x.id === s.id); if (k > 0) order = order.slice(k).concat(order.slice(0, k)); }
-  play.list = ok.slice(); play.shuffle = !!shuf;
-  reserve = order.slice(1); updateUpNext();
-  setMode('listen', true); openStage(); loadSong(order[0]);
+  play.list = ok.slice(); play.shuffle = !!shuf; play.from = listName(order[0]);
+  autoNext = order.slice(1);
+  setMode('listen', true); updateUpNext(); openStage(); loadSong(order[0]);
 }
+$('#stage').addEventListener('scroll', e => { if (e.target.id === 'stage' && e.target.scrollTop) e.target.scrollTop = 0; });   // older browsers without overflow: clip
+const wideStage = () => matchMedia('(min-width:900px)').matches;      // desktop: Up next always shows in the right column
 function queuePanel(open){
   if (open) { soundPanel(false); drawQueue(); }
   $('#stage').classList.toggle('qopen', open); $('#queueBtn').setAttribute('aria-expanded', open); $('#queueBtn').classList.toggle('on', open);
 }
 function drawQueue(){
-  $('#queueSum').textContent = reserve.length ? plural(reserve.length, 'song') : '';
-  const q = $('#queueList');
-  q.innerHTML = reserve.length ? reserve.map((s, i) => `<div class="qrow"><button class="qmain" data-qp="${i}">${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></div></button>
-      <button class="ghost" data-qx="${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`).join('')
-    : `<div class="qempty">Nothing up next.<br>Tap <b>+</b> on any song to add it here.</div>`;
+  const q = $('#queueList'); if (!q) return;
+  const up = upcoming(), auto = listening() ? autoNext : [];
+  $('#queueSum').textContent = up.length ? plural(up.length, 'song') : '';
+  const row = (s, i, k) => `<div class="qrow"><button class="qmain" data-qp="${k}:${i}">${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></div></button>
+      <button class="ghost" data-qx="${k}:${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`;
+  q.innerHTML = (reserve.length ? (auto.length ? `<div class="qhead">Added by you</div>` : '') + reserve.map((s, i) => row(s, i, 'r')).join('') : '')
+    + (auto.length ? `<div class="qhead">Next from ${esc(play.from || 'this playlist')}</div>` + auto.slice(0, 60).map((s, i) => row(s, i, 'a')).join('') : '')
+    + (up.length ? '' : `<div class="qempty">${listening() ? 'This is the last song.' : 'Nothing up next.'}<br>Tap <b>+</b> on any song to add it here.</div>`);
   hydrate(q);
-  q.querySelectorAll('[data-qp]').forEach(b => b.onclick = () => { const s = reserve.splice(+b.dataset.qp, 1)[0]; queuePanel(false); updateUpNext(); loadSong(s); });
-  q.querySelectorAll('[data-qx]').forEach(b => b.onclick = () => { reserve.splice(+b.dataset.qx, 1); updateUpNext(); });
+  const pick = v => { const [k, i] = v.split(':'); return [k === 'a' ? autoNext : reserve, +i]; };
+  q.querySelectorAll('[data-qp]').forEach(b => b.onclick = () => {
+    const [arr, i] = pick(b.dataset.qp); let s;
+    if (arr === autoNext) { s = autoNext[i]; autoNext = autoNext.slice(i + 1); } else s = reserve.splice(i, 1)[0];   // jump ahead in the playlist
+    if (!wideStage()) queuePanel(false); updateUpNext(); loadSong(s);
+  });
+  q.querySelectorAll('[data-qx]').forEach(b => b.onclick = () => { const [arr, i] = pick(b.dataset.qx); arr.splice(i, 1); updateUpNext(); });
 }
 // Full screen: the whole page goes full screen, so panels and the score still show.
 // iPhone browsers can't do this for websites, so we explain how to get it from the Home Screen.
@@ -3989,7 +4059,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 loadLibrary();
 if (!cfg.token) openSignin(); else sync(true);
-window._k = { eng, play, nat, get take(){ return take; }, cap, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
+window._k = { eng, play, nat, get take(){ return take; }, cap, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, upcoming: () => upcoming(), get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
 </script>
 </body>
 </html>
