@@ -1279,6 +1279,58 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 }
 @media (max-width:360px){.qa .qi{display:grid}}
 
+/* ================= v29 · touch, scroll and desktop details ================= */
+/* press feedback you can see on everything you tap */
+.card,.shelfitem,.qa,.achip,.row .main,.stagecard .pill,.lacts .pill{transition:transform .16s cubic-bezier(.2,.9,.3,1.2),background .2s,filter .2s}
+.card:active,.shelfitem:active,.qa:active,.achip:active{transform:scale(.965)}
+.row .main:active{transform:scale(.985)}
+/* horizontal shelves: swipe them without moving the page, snap cleanly */
+.shelf{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory}
+.shelf > *{scroll-snap-align:start}
+.chipsrow{overscroll-behavior-x:contain}
+html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
+/* keyboard users see where they are */
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--wipe);outline-offset:3px;border-radius:12px}
+.row .main:focus-visible,.card:focus-visible,.shelfitem:focus-visible{outline-offset:2px}
+/* long lists stay smooth */
+.rows .row{content-visibility:auto;contain-intrinsic-size:auto 64px}
+
+@media (min-width:900px){
+  /* no sideways scrolling with a mouse: shelves become tidy grids */
+  .shelf,.shelf.wide{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));overflow:visible;margin:0;padding:0;gap:22px 18px}
+  .shelf.wide .cov.md,.shelf .cov.md{width:100%;height:auto;aspect-ratio:1}
+  /* a play button appears on covers under the mouse */
+  .card .cov,.shelfitem .cov,.row .main .cov{position:relative}
+  .shelfitem .cov::after{content:"";position:absolute;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;
+    background:var(--wipe) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l11-6.5z' fill='%2304060d'/%3E%3C/svg%3E") no-repeat center/22px;
+    box-shadow:0 10px 24px -8px #000c;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;z-index:3}
+  .shelfitem:hover .cov::after{opacity:1;transform:none}
+  .card .cov{transition:transform .2s,box-shadow .2s,filter .2s}
+  .card:hover .cov{transform:translateY(-3px);box-shadow:0 18px 34px -16px #000e}
+  .row .main .cov::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#0009 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l11-6.5z' fill='%23fff'/%3E%3C/svg%3E") no-repeat center/20px;opacity:0;transition:opacity .15s;z-index:3}
+  .row:hover .main .cov::after{opacity:1}
+  .row{border-radius:14px}
+  .row:hover{background:#ffffff0b}
+  .card:hover,.shelfitem:hover{background:none}
+  .card:hover .cov,.shelfitem:hover .cov{filter:brightness(1.06)}
+  /* sidebar: clearer current page, calm hover */
+  #tabs button{border-radius:12px;color:#c9cbe0b3;transition:background .18s,color .18s}
+  #tabs button:hover{background:#ffffff0a;color:var(--paper)}
+  #tabs button.on{background:linear-gradient(90deg,#ffc93c1f,#ffc93c08);color:var(--paper);box-shadow:inset 3px 0 0 var(--wipe)}
+  /* header buttons sit at the top right of the page, not floating far away */
+  header{margin:0 0 6px;padding:14px 0 0}
+  .hdt{display:none!important}
+}
+@media (hover:hover) and (min-width:900px){
+  .achip:hover{background:linear-gradient(180deg,#ffffff22,#ffffff0e)}
+  .qa:hover{transform:translateY(-2px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .card,.shelfitem,.qa,.achip,.row .main{transition:none}
+  .card:active,.shelfitem:active,.qa:active,.achip:active,.row .main:active{transform:none}
+}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1651,7 +1703,7 @@ html.onstage #sky .ab,html.onstage #sky .stars{animation-play-state:paused}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1343';
+const APP_VERSION = 'v26.12.14-1356';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1872,7 +1924,28 @@ async function libraryDirect(){
   if (loose.songs.length) playlists.push({ id: root, name: 'Unsorted', cover: null, songs: loose.songs });
   return { playlists, updated: new Date().toISOString() };
 }
-async function fetchFile(fileId, expected, onp, cache = true, key){
+const inflight = new Map();
+function fetchFile(fileId, expected, onp, cache = true, key){
+  key = key || fileId;
+  let f = inflight.get(key);
+  if (!f) {
+    f = { ls: new Set(), last: 0 };
+    f.p = fetchFile0(fileId, expected, x => { f.last = x; f.ls.forEach(l => { try { l(x); } catch (e) {} }); }, cache, key)
+      .finally(() => inflight.delete(key));
+    inflight.set(key, f);
+  }
+  if (onp) { f.ls.add(onp); if (f.last) onp(f.last); }
+  return f.p;
+}
+// start downloading a song the moment a finger touches it (or the mouse rests on it), so it is ready sooner
+let warmBusy = 0;
+function warmSong(s){
+  if (!s || !online() || !cfg.token || warmBusy >= 2) return;
+  const c = navigator.connection; if (c && c.saveData) return;
+  const ids = hasAI(s) ? (play.mode === 'listen' ? [[s.inst, s.instSize], [s.voc, s.vocSize]] : [[s.inst, s.instSize]]) : [[s.id, s.size]];
+  for (const [id, sz] of ids) { if (!id || inflight.has(id)) continue; warmBusy++; fetchFile(id, sz).catch(() => {}).finally(() => warmBusy--); }
+}
+async function fetchFile0(fileId, expected, onp, cache = true, key){
   key = key || fileId;
   const rec = await idbGet(key).catch(() => null), mod = fileMod[fileId] || '';
   const fresh = rec && rec.blob && !(expected > 0 && rec.blob.size !== expected) && (!mod || rec.mod === mod);
@@ -1996,10 +2069,14 @@ const aiCount = list => list.filter(x => hasAI(live(x))).length;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 let searchQ = '';
 
+const scrollMem = {};
+const viewKey = () => nav.view + ':' + (nav.id || '');
 function setTab(tab){
+  if (nav.tab === tab && nav.view === tab) { scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  scrollMem[viewKey()] = scrollY;
   nav = { tab, view: tab, id: null };
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  render(); scrollTo(0, 0);
+  render(); scrollTo(0, scrollMem[viewKey()] || 0);
   if (tab === 'search') setTimeout(() => { const i = $('#search'); if (i && matchMedia('(hover:hover)').matches) i.focus(); }, 50);
   if (tab === 'recs') loadRecordings();
 }
@@ -2062,7 +2139,7 @@ function renderHome(v){
     h += `<section class="stagecard" style="--h1:${hue(titleOf(feat))}"><div class="scbg" aria-hidden="true"></div>
       <div class="sck">${rec[0] ? 'Back on stage' : 'Tonight’s first song'}</div>
       <div class="scrow">${songCover(feat, 'lg')}<div class="t"><div class="sctitle">${esc(titleOf(feat))}</div><div class="sub">${esc(artistOf(feat) || feat.pl || '')}</div></div></div>
-      <div class="hacts"><button class="pill" data-hs>${icon('mic')}Sing</button><button class="pill alt" data-hl>${icon('phones')}Listen</button></div></section>`;
+      <div class="hacts"><button class="pill" data-hs data-sid="${esc(feat.id)}">${icon('mic')}Sing</button><button class="pill alt" data-hl data-sid="${esc(feat.id)}">${icon('phones')}Listen</button></div></section>`;
   }
   h += `<div class="quick">
     <button class="qa" data-qa="sing"><span class="qi">${icon('shuffle')}</span><b>Surprise me</b><small>Random song</small></button>
@@ -2076,7 +2153,7 @@ function renderHome(v){
   if (rec.length > 1) {
     h += `<div class="sechead"><h2 class="sec">Recently played</h2><button class="link" data-go="recent">See all</button></div>
       <div class="shelf">` + rec.slice(0, 12).map((s, i) =>
-        `<button class="shelfitem" data-r="${i}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></button>`).join('') + `</div>`;
+        `<button class="shelfitem" data-r="${i}" data-sid="${esc(s.id)}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></button>`).join('') + `</div>`;
   }
   h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="shelf wide">
     <button class="card" data-go="all">${mosaic(all, 'All songs', 'md')}<div class="name">All songs</div><div class="sub">${plural(all.length, 'song')}</div></button>` +
@@ -2088,8 +2165,8 @@ function renderHome(v){
   if (all.length) mountRows($('#homeRows'), all.slice(0, 8), true);
   v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { reserve.splice(+b.dataset.rm, 1); updateUpNext(); });
   const clr = v.querySelector('[data-clr]'); if (clr) clr.onclick = () => { reserve = []; updateUpNext(); toast('Up next cleared'); };
-  v.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { if (el.dataset.go === 'favs') return setTab('favs'); nav = { tab: 'home', view: el.dataset.go }; render(); scrollTo(0, 0); });
-  v.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => { nav = { tab: 'home', view: 'pl', id: el.dataset.pl }; render(); scrollTo(0, 0); });
+  v.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { if (el.dataset.go === 'favs') return setTab('favs'); scrollMem[viewKey()] = scrollY; nav = { tab: 'home', view: el.dataset.go }; render(); scrollTo(0, 0); });
+  v.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => { scrollMem[viewKey()] = scrollY; nav = { tab: 'home', view: 'pl', id: el.dataset.pl }; render(); scrollTo(0, 0); });
   const hs = v.querySelector('[data-hs]'); if (hs) hs.onclick = () => singNow(feat);
   const hl = v.querySelector('[data-hl]'); if (hl) hl.onclick = () => { const p = plOf(feat); listenFrom(p ? p.songs : all, feat); };
   v.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => {
@@ -2133,7 +2210,7 @@ function searchResults(){
   box.innerHTML = h; hydrate(box);
   if (list.length) mountRows($('#srows'), list, true);
   box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { searchQ = b.dataset.a; const i = $('#search'); i.value = searchQ; $('#sclear').hidden = false; searchResults(); });
-  box.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => { nav = { tab: 'search', view: 'pl', id: el.dataset.pl }; render(); scrollTo(0, 0); });
+  box.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => { scrollMem[viewKey()] = scrollY; nav = { tab: 'search', view: 'pl', id: el.dataset.pl }; render(); scrollTo(0, 0); });
 
 }
 
@@ -2161,7 +2238,7 @@ function renderList(v, title, list, kind, pl){
       : `<div class="empty"><b>${isFav ? 'No favorites yet' : 'Nothing here yet'}</b><p>${isFav ? 'Tap the heart while a song plays to keep it here.' : kind === 'pl' ? 'Put songs in this folder in Google Drive, then pull down to sync.' : 'Songs you play show up here and stay available offline.'}</p>${isFav ? '<button class="pill" id="goSearch">Find songs</button>' : ''}</div>`);
   softBg(v.querySelector('.pbg'), bgId);
   const gs = $('#goSearch'); if (gs) gs.onclick = () => setTab('search');
-  const b = $('#back'); if (b) b.onclick = () => { listUi.q = ''; nav = { tab: nav.tab, view: nav.tab }; render(); scrollTo(0, 0); };
+  const b = $('#back'); if (b) b.onclick = () => { listUi.q = ''; nav = { tab: nav.tab, view: nav.tab }; render(); scrollTo(0, scrollMem[viewKey()] || 0); };
   if (!list.length) return;
   const shown = () => {
     const q = listUi.q.trim().toLowerCase();
@@ -2184,7 +2261,7 @@ function renderList(v, title, list, kind, pl){
 function songRows(list, showPl, off){
   off = off || 0;
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}">
-    <button class="main" data-i="${i + off}">${songCover(s, 'sm')}<div class="t"><div class="name">${esc(titleOf(s))}</div>
+    <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name">${esc(titleOf(s))}</div>
       <div class="sub">${artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span> · ` : ''}<span class="code">No. ${songCode(s)}</span>${showPl && s.pl ? ' · ' + esc(s.pl) : ''}${isCached(s) ? ' · <span class="off">offline</span>' : ''}</div></div>
       ${favs.has(s.id) ? icon('heartf', 'fav') : ''}</button>
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
@@ -4182,7 +4259,13 @@ addEventListener('online', () => { netState(); sync(true); });
 addEventListener('offline', netState);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#stage').classList.contains('show')) keepAwake(cfg.wake); });
 document.addEventListener('keydown', e => {
-  if (!$('#stage').classList.contains('show') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$('#stage').classList.contains('show')) {
+    if (document.querySelector('.sheet.show')) return;
+    if (e.key === '/') { e.preventDefault(); setTab('search'); setTimeout(() => { const i = $('#search'); if (i) i.focus(); }, 60); }
+    else if (e.code === 'Space' && current && !e.target.closest('button')) { e.preventDefault(); togglePlay(); }
+    return;
+  }
   if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
   else if (e.key === 'ArrowLeft') seekTo(eng.t - 5);
   else if (e.key === 'ArrowRight') seekTo(eng.t + 5);
@@ -4410,6 +4493,16 @@ window._k = { eng, play, nat, get take(){ return take; }, cap, setMode: m => set
 // phones: a glass top bar with the page name appears once you scroll
 { let tick = false; const on = () => { tick = false; document.documentElement.classList.toggle('scrolled', scrollY > 36); };
   addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(on); } }, { passive: true }); on(); }
+
+// warm-up: touch (phones) or a short mouse rest (computers) on a song starts its download
+{ let hov = null;
+  const sOf = e => { const el = e.target.closest && e.target.closest('[data-sid]'); return el ? songsById[el.dataset.sid] : null; };
+  document.addEventListener('pointerdown', e => warmSong(sOf(e)), { passive: true });
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; clearTimeout(hov); const s = sOf(e); if (s) hov = setTimeout(() => warmSong(s), 220); }, { passive: true }); }
+// the sign-in key for Google Drive is fetched as soon as the app opens, so the first song doesn't wait for it
+if (cfg.token && online()) setTimeout(() => driveToken().catch(() => {}), 400);
+// a light tap you can feel (Android) on the actions that change something
+document.addEventListener('click', e => { if (navigator.vibrate && e.target.closest('.add,#favBtn,.modesw button,#tabs button,[data-hs],[data-hl]')) try { navigator.vibrate(8); } catch (x) {} }, { passive: true });
 </script>
 </body>
 </html>
