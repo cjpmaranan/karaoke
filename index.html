@@ -2275,7 +2275,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0743';
+const APP_VERSION = 'v26.12.15-0755';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3761,8 +3761,8 @@ let onMax = 1, envId = null;
 // (for example "Bawat gising" squeezed against the next line) but clearly sings in the pause before it, the line
 // is moved onto that singing. Lines that sit on the singer's voice are never touched.
 function repairLines(){
-  if (!venv || !current || envId !== current.id || !lyr.synced || !lyr.lines.some(l => l.wt) || lyr.repaired === lyr.text) return;
-  lyr.repaired = lyr.text;
+  if (!venv || !current || envId !== current.id || !lyr.synced || !lyr.lines.some(l => l.wt) || lyr.repaired === lyr.text + envId) return;
+  lyr.repaired = lyr.text + envId;
   const L = lyr.lines, off = lyrOffset, K = t => Math.max(0, Math.round((t + off) / EF)), on = k => (venv[k] || 0) >= vthr, T = k => k * EF - off;
   const frac = (a, b) => { let c = 0, n = 0; for (let k = K(a); k < K(b); k++) { n++; if (on(k)) c++; } return n ? c / n : 1; };
   let moved = 0;
@@ -3786,7 +3786,24 @@ function repairLines(){
     l.wt = l.wt.map(w => ({ s: ns + (w.s - s) * sc, e: ns + (w.e - s) * sc }));
     l.t = Math.max(0, ns - 0.05); delete l.tm; delete l.end; moved++;
   }
-  if (moved) { lastLine = -2; console.info('lyrics: ' + moved + ' line(s) moved onto the singing'); }
+  // Long, slow singing ("Ditooo ka na laaang habang-buhaaay"): the timing file packs the words into the first
+  // seconds and marks a pause while the singer is still singing. Find where the singing of each line really ends
+  // (short breaths between stretched syllables are bridged) and let the line fill over all of it.
+  let stretched = 0;
+  const nextText = i => { for (let j = i + 1; j < L.length; j++) if (L[j].text) return j; return -1; };
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i]; if (!l.text || !l.wt || !l.wt.length) continue;
+    const s = l.wt[0].s, e = l.wt[l.wt.length - 1].e, j = nextText(i), lim = (j >= 0 ? (L[j].wt ? L[j].wt[0].s : L[j].t) : eng.dur || e + 15) - 0.15;
+    let k = K(e), kl = K(lim), last = e, quiet = 0;
+    for (; k <= kl; k++) { if (on(k)) { quiet = 0; last = T(k + 1); } else if ((quiet += EF) > 0.7) break; }
+    const extra = last - e;
+    if (extra > 1.5 && extra > 0.5 * (e - s)) {
+      l.sing = Math.min(lim, last); l.t = Math.min(l.t, s - 0.05); stretched++;
+      for (let b = i + 1; b < (j >= 0 ? j : L.length); b++) if (!L[b].text && L[b].t < l.sing + 0.1) L[b].t = Math.min(l.sing + 0.1, j >= 0 ? L[j].t - 0.05 : l.sing + 0.1);   // the pause starts after the singing
+      delete l.tm; delete l.end;
+    }
+  }
+  if (moved || stretched) { lastLine = -2; console.info(`lyrics: ${moved} line(s) moved onto the singing, ${stretched} long-sung line(s) stretched`); }
 }
 // Exact timing for one lyric line, read from the singer's own voice track:
 // the line starts on the singer's first sound, and each word starts on a real sung attack.
@@ -3794,7 +3811,7 @@ function lineTiming(i){
   const L = lyr.lines, l = L[i];
   if (l.tm) return l.tm;
   const off = lyrOffset, F = t => (t + off) / EF;
-  if (l.wt) {                      // exact times from the singer's voice track
+  if (l.wt && !l.sing) {           // exact times from the singer's voice track
     const w = l.wt.map(x => ({ s: x.s, e: x.e }));
     // A held note: the timing file marks where a word starts, but the singer may hold it much longer
     // ("Huwaaag..."). While the singer's own track is still sounding, the word keeps filling, up to the next word.
@@ -3820,13 +3837,15 @@ function lineTiming(i){
     return l.tm;
   }
   let s = l.t;
-  if (vons) {
+  if (l.sing && l.wt) s = l.wt[0].s;            // long-sung line: start where the file says, then follow the voice
+  else if (vons) {
     const kc = Math.round(F(l.t)); let bk = -1, bv = onMax * 0.12;
     for (let d = -25; d <= 30; d++) { const v = (vons[kc + d] || 0) * (1 - Math.abs(d) / 45); if (v > bv) { bv = v; bk = kc + d; } }
     const prevEnd = i > 0 && L[i - 1].text ? L[i - 1].t + 0.3 : -1e9;
     if (bk >= 0) s = Math.max(prevEnd, bk * EF - off - 0.03);
   }
-  const e = Math.max(s + 0.5, l.end || (l.end = lineEnd(i)));
+  const e = Math.max(s + 0.5, l.sing || l.end || (l.end = lineEnd(i)));
+  if (l.sing) l.end = e;
   const ws = l.ws || [], N = ws.length;
   let cum = null, k0 = 0;
   if (venv) {
@@ -4327,7 +4346,7 @@ function updateLyrics(t){
   const LEAD = 0.04;               // colour lands right as the word is heard
   for (let k = 0; k < L.length; k++) { const st = L[k].text ? Math.min(L[k].t, lineTiming(k).s) : L[k].t; if (st <= t + LEAD) i = k; else if (L[k].t > t + 1) break; }
   const box = $('#lyr');
-  const end = i >= 0 && L[i].text ? (L[i].end || (L[i].end = lineEnd(i))) : 0;
+  const end = i >= 0 && L[i].text ? (L[i].sing || L[i].end || (L[i].end = lineEnd(i))) : 0;
   const singing = i >= 0 && L[i].text && t < end + 0.3;
   duetGain = i >= 0 && L[i].part === 'singer' ? 1 : 0;
   const force = lastLine < -1, glide = lastLine === -3;
