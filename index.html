@@ -1680,6 +1680,15 @@ html,body{overflow-x:hidden}
 .stutools .pill{padding:0 14px}
 #stuTime{min-width:0;font-size:18px}
 
+/* player top bar: Minimize · Karaoke|Listen · TV mode + Full screen */
+.stop .stopr{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.stopr [hidden]{display:none!important}
+#stage.listen #tvQuick{display:none}
+@media (max-width:899px){.stop{grid-template-columns:92px minmax(0,1fr) 92px}.stop #stClose{justify-self:start}}
+@media (min-width:900px){.stop{grid-template-columns:96px minmax(0,1fr) 96px}.stop .modesw{justify-self:center}}
+#moreMenu{display:none!important}
+.stop .stopr{grid-area:mo}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1760,7 +1769,11 @@ html,body{overflow-x:hidden}
       <button data-m="listen" aria-pressed="false">Listen</button>
       <i class="knob" aria-hidden="true"></i>
     </div>
-    <button class="ctl hb" id="moreBtn" title="More" aria-label="More options" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+    <div class="stopr">
+      <button class="ctl hb sng" id="tvQuick" title="TV mode (T)" aria-label="TV mode: big lyrics for parties and TVs"><svg class="i" aria-hidden="true"><use href="#i-tv"/></svg></button>
+      <button class="ctl hb" id="fsQuick" title="Full screen (F)" aria-label="Full screen"><svg class="i" aria-hidden="true"><use href="#i-full"/></svg></button>
+      <button class="ctl hb" id="moreBtn" hidden aria-label="More options" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button>
+    </div>
     <div class="stinfo">
       <div class="stArt" id="stArt" aria-hidden="true"></div>
       <div class="t">
@@ -1778,7 +1791,7 @@ html,body{overflow-x:hidden}
       <button class="ctl hb" id="npFav" aria-label="Add to favorites" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button></div></div>
   <div id="lyr"></div>
   <div id="lyrHint" aria-hidden="true">Tap a line to start from there</div>
-  <div id="tvTop" aria-hidden="true"><div class="tvart" id="tvArt"></div><div class="t"><b id="tvTitle"></b><span id="tvSub"></span></div><div class="tvnext" id="tvNext"></div></div>
+  <div id="tvTop" aria-hidden="true"><div class="tvart" id="tvArt"></div><div class="t"><b id="tvTitle"></b><span id="tvSub"></span></div><div class="tvnext" id="tvUp"></div></div>
   <div id="tvProg" aria-hidden="true"><i id="tvFill"></i></div>
   <div id="interlude" aria-live="polite">
     <div class="iltitle" id="ilTitle"><div class="ilart" id="ilArt"></div><div class="ilts"><b id="ilSong"></b><span id="ilArtist"></span></div></div>
@@ -2072,7 +2085,7 @@ html,body{overflow-x:hidden}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1702';
+const APP_VERSION = 'v26.12.14-1718';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4326,7 +4339,7 @@ $('#tvPlay').onclick = e => { e.stopPropagation(); togglePlay(); tvUi(); };
 $('#tvNext').onclick = e => { e.stopPropagation(); playNext(); tvUi(); };
 $('#stage').addEventListener('pointerdown', tvUi);
 $('#stage').addEventListener('pointermove', tvUi);
-const onFs = () => { const on = !!fsEl(); document.documentElement.classList.toggle('fs', on); $('#fullLbl').textContent = on ? 'Exit full screen' : 'Full screen'; $('#fullBtn use').setAttribute('href', on ? '#i-unfull' : '#i-full'); lastLine = -2; setTimeout(mqAll, 300); };
+const onFs = () => { const on = !!fsEl(); document.documentElement.classList.toggle('fs', on); $('#fsQuick use').setAttribute('href', on ? '#i-unfull' : '#i-full'); $('#fsQuick').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); $('#fullLbl').textContent = on ? 'Exit full screen' : 'Full screen'; $('#fullBtn use').setAttribute('href', on ? '#i-unfull' : '#i-full'); lastLine = -2; setTimeout(mqAll, 300); };
 document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
 
 // ================= controls =================
@@ -4717,7 +4730,7 @@ function applyModeUi(){
   $('#repBtn').setAttribute('aria-label', 'Repeat: ' + ['off', 'all songs', 'this song'][play.repeat]);
   $('#nextBtn').setAttribute('aria-label', L ? 'Next song' : 'Next reserved song');
   if (current) $('#miniSub').textContent = (artistOf(current) || current.pl || '') + (L ? ' · Listening' : '');
-  $('#moreBtn').hidden = L && $('#fullBtn').hidden;      // in Listen the menu only has Full screen
+  $('#moreBtn').hidden = true;                              // TV mode and Full screen are their own buttons now
   wv.last = -1; updateLane(); mqAll(); knob();
 }
 // the light part of the switch sits under the chosen mode
@@ -4812,7 +4825,15 @@ function goFull(on, quiet){
   if (!req) return help();
   try { const r = req.call(d, { navigationUI: 'hide' }); if (r && r.catch) r.catch(help); } catch (e) { help(); }
 }
-if (standalone()) $('#fullBtn').hidden = true;
+if (standalone()) { $('#fullBtn').hidden = true; $('#fsQuick').hidden = true; }      // the home-screen app is already full screen
+$('#tvQuick').onclick = () => enterTv();
+$('#fsQuick').onclick = () => goFull(!fsEl());
+// computers: T for TV mode, F for full screen (while a song is open)
+document.addEventListener('keydown', e => {
+  if (!$('#stage').classList.contains('show') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'f' || e.key === 'F') { e.preventDefault(); goFull(!fsEl()); }
+  else if ((e.key === 't' || e.key === 'T') && play.mode === 'sing') { e.preventDefault(); if ($('#stage').classList.contains('tv')) exitTv(); else enterTv(); }
+});
 
 // Song map: tap or drag anywhere on it to move through the song (works with a finger on phones)
 (() => {
@@ -5037,7 +5058,7 @@ function tvInfo(){
   if (!current) return;
   $('#tvTitle').textContent = titleOf(current); $('#tvSub').textContent = artistOf(current) || current.pl || '';
   $('#tvArt').innerHTML = songCover(current, 'sm'); hydrate($('#tvArt'));
-  const up = upcoming()[0]; $('#tvNext').innerHTML = up ? `<small>Up next</small><b>${esc(titleOf(up))}</b>` : '';
+  const up = upcoming()[0]; $('#tvUp').innerHTML = up ? `<small>Up next</small><b>${esc(titleOf(up))}</b>` : '';
 }
 { let last = 0;
   const loop = () => {
