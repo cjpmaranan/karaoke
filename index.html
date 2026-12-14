@@ -1475,7 +1475,7 @@ body:has(#stage.show) #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 178
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1001';
+const APP_VERSION = 'v26.12.14-1017';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3064,6 +3064,25 @@ async function uploadTake(blob, name){
 
 // ================= lyrics =================
 let lyr = { lines: [], synced: false, source: '' }, lastLine = -2, lyrOffset = 0, duetGain = 0;
+// Word timing from the voice can be slightly off in two ways; both are fixed here so the fill moves smoothly with the singer:
+// 1) a word stranded far from the rest of its line (e.g. "And" 20 s early, before a guitar solo) is moved next to its line;
+// 2) a held note looks like a short word followed by a gap — the word now lasts until the next word starts.
+function tidyWords(wt){
+  if (!wt || wt.length < 2) return wt;
+  const w = wt.map(x => ({ s: x.s, e: x.e }));
+  const groups = [[0]];
+  for (let k = 1; k < w.length; k++) { if (w[k].s - w[k - 1].e > 4) groups.push([]); groups[groups.length - 1].push(k); }
+  if (groups.length > 1) {
+    const main = groups.reduce((a, b) => b.length > a.length ? b : a), m0 = main[0], m1 = main[main.length - 1];
+    let cur = w[m0].s - 0.04;
+    for (let k = m0 - 1; k >= 0; k--) { w[k].e = cur; w[k].s = cur - 0.28; cur = w[k].s - 0.02; }
+    cur = w[m1].e + 0.02;
+    for (let k = m1 + 1; k < w.length; k++) { w[k].s = cur; w[k].e = cur + 0.32; cur = w[k].e + 0.02; }
+  }
+  for (let k = 0; k + 1 < w.length; k++) if (w[k + 1].s - w[k].e < 4) w[k].e = w[k + 1].s;      // the fill inside a word follows the voice, so a held note fills as it is sung
+  w[w.length - 1].e += 0.5;
+  return w;
+}
 function parseLRC(text){
   const out = [];
   let synced = false;
@@ -3086,10 +3105,15 @@ function parseLRC(text){
         wt = pts.map((p, k) => ({ s: p.s, e: Math.max(p.s + 0.05, p.e != null ? p.e : k + 1 < pts.length ? pts[k + 1].s : pts.endAt) }));
       }
     }
-    if (tags.length) { synced = true; for (const m of tags) out.push({ t: +m[1] * 60 + parseFloat(m[2].replace(':', '.')), text: words, wt: tags.length === 1 ? wt : null }); }
+    if (wt) wt = tidyWords(wt);
+    if (tags.length) { synced = true; for (const m of tags) { const t = +m[1] * 60 + parseFloat(m[2].replace(':', '.')); out.push({ t: wt && tags.length === 1 ? wt[0].s - 0.1 : t, text: words, wt: tags.length === 1 ? wt : null }); } }
     else if (words && !/^\[?(ar|ti|al|by|offset|length):/i.test(raw)) out.push({ t: null, text: words });
   }
-  if (synced) return { synced: true, lines: out.filter(l => l.t != null).sort((a, b) => a.t - b.t) };
+  if (synced) {
+    const L = out.filter(l => l.t != null).sort((a, b) => a.t - b.t);
+    for (let i = 0; i + 1 < L.length; i++) { const w = L[i].wt, nx = L[i + 1].t; if (w && w.length && w[w.length - 1].e > nx) w[w.length - 1].e = Math.max(w[w.length - 1].s + 0.05, nx); }   // a line ends before the next one starts
+    return { synced: true, lines: L };
+  }
   return { synced: false, lines: out };
 }
 function setLyrics(text, source){
