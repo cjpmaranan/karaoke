@@ -476,7 +476,7 @@ button:active{transform:scale(.96)}
 #lane{backdrop-filter:none;-webkit-backdrop-filter:none;background:#070b1fe0}
 #loading{backdrop-filter:none;-webkit-backdrop-filter:none;background:#060a1cf2}
 @media (min-width:900px){.dock{backdrop-filter:none;-webkit-backdrop-filter:none;background:#070b1fd9}}
-.row{content-visibility:auto;contain-intrinsic-size:auto 64px}
+
 
 /* ====== speaker delay check ====== */
 .latrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0}
@@ -1294,7 +1294,7 @@ html{scroll-padding-top:calc(env(safe-area-inset-top) + 72px)}
 :focus-visible{outline:2px solid var(--wipe);outline-offset:3px;border-radius:12px}
 .row .main:focus-visible,.card:focus-visible,.shelfitem:focus-visible{outline-offset:2px}
 /* long lists stay smooth */
-.rows .row{content-visibility:auto;contain-intrinsic-size:auto 64px}
+.rows 
 
 @media (min-width:900px){
   /* no sideways scrolling with a mouse: shelves become tidy grids */
@@ -1688,6 +1688,9 @@ html,body{overflow-x:hidden}
 @media (min-width:900px){.stop{grid-template-columns:96px minmax(0,1fr) 96px}.stop .modesw{justify-self:center}}
 #moreMenu{display:none!important}
 .stop .stopr{grid-area:mo}
+
+.row,.rows .row{content-visibility:visible}
+#resumeChip{display:none!important}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2085,7 +2088,7 @@ html,body{overflow-x:hidden}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.14-1718';
+const APP_VERSION = 'v26.12.14-1745';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2942,7 +2945,8 @@ function natAddOrig(){
 // Listen: the original song file is opened next to the AI tracks, so Original / Instrumental / Vocals switch instantly
 // Listen › Original always plays your real original file. Only very long recordings on phones (over 9 minutes) skip it
 // to stay within the phone's memory; then Original plays the vocals and instrumental together.
-const LOW_MEM_SECS = 330;       // phones: songs longer than 5½ minutes skip the extra Original copy (saves memory, prevents crashes)
+const LOW_MEM_SECS = 0;         // phones never load the extra Original copy: Instrumental + Vocals together are the original (saves memory, prevents crashes)
+const _LMS_OLD = 330;       // phones: songs longer than 5½ minutes skip the extra Original copy (saves memory, prevents crashes)
 async function loadOrig(song){
   if (!song || play.mode !== 'listen' || eng.mode !== 'ai' || (eng.o && eng.oId === song.id)) return;
   if (matchMedia('(pointer: coarse)').matches && eng.dur > LOW_MEM_SECS) return;
@@ -4276,6 +4280,10 @@ function micLevel(){
 const UI = {};
 let lastSec = -1, lastSeekPx = -1, tickN = 0;
 function tick(){
+  requestAnimationFrame(tick);                 // first: the loop keeps running even if this frame hits a problem
+  try { tickBody(); } catch (e) { console.warn('frame skipped', e); }
+}
+function tickBody(){
   if (filter) {
     natSync();
     if (!UI.seek) { ['seek', 'tCur', 'tDur', 'mini', 'recChip', 'stage'].forEach(id => UI[id] = document.getElementById(id)); UI.ww = document.querySelector('.wavewrap'); }
@@ -4296,7 +4304,6 @@ function tick(){
     if ((sing && (onStage || cfg.duet)) || (!sing && onStage && cfg.lsnLyr)) updateLyrics(t);
     if (onStage) { if (sing) { drawLane(); micLevel(); } if (eng.playing) musicGlow(t); if (sing) drawWave(seeking ? +UI.seek.value : t); skyDraw(); }
   }
-  requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 
@@ -4573,7 +4580,7 @@ $('#siForm').onsubmit = async e => {
 };
 async function signOut(){
   cfg.token = ''; LS.set('token', ''); LS.set('user', '');
-  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); document.documentElement.classList.remove('hasmini'); LS.set('resume', null); current = null; reserve = []; autoNext = [];
+  eng.playing = false; updatePlay(); closeStage(); $('#mini').classList.remove('show'); document.documentElement.classList.remove('hasmini'); current = null; reserve = []; autoNext = [];
   library = null; LS.set('library', null); idbDel('library:v1').catch(() => {}); indexLibrary();
   await idbClear().catch(() => {}); cacheMeta = {}; saveMeta(); imgUrls.clear(); imgWait.clear(); recs = null;
   $('#settings').classList.remove('show'); setTab('home'); openSignin('Signed out. Sign in to open your songs.');
@@ -4709,9 +4716,6 @@ function setMode(m, quiet){
     soundPanel(false); exitTv(); moreMenu(false); $('#fb').innerHTML = ''; endBrowse(true); if (current) { fillAuto(); loadOrig(current); } }
   else dropOrig();                                    // Karaoke does not need the original: free the memory
   applyModeUi(); updatePads(); lastLine = -2; syncSource(); updateUpNext();
-  // the first few times, one line that says what each mode is for
-  const seen = LS.get('modeTips', 0);
-  if (!quiet && seen < 3) { LS.set('modeTips', seen + 1); toast(m === 'listen' ? 'Listen: the original song, like a music player' : 'Karaoke: the music without the singer, for you to sing'); }
 }
 // after a mode or sound change: load the right tracks (original or AI) and the right key and tempo, at the same spot
 function syncSource(){
@@ -5062,30 +5066,15 @@ function tvInfo(){
 }
 { let last = 0;
   const loop = () => {
+    requestAnimationFrame(loop);
     const s = $('#stage');
-    if (s.classList.contains('tv') && eng.dur) {
+    try { if (s.classList.contains('tv') && eng.dur) {
       const now = performance.now();
       if (now - last > 200) { last = now; $('#tvFill').style.transform = `scaleX(${Math.min(1, songTime() / eng.dur).toFixed(4)})`;
         s.classList.toggle('tvcard', $('#interlude').classList.contains('show')); }
-    }
-    requestAnimationFrame(loop);
+    } } catch (e) {}
   };
   requestAnimationFrame(loop);
-}
-// ---- after an unexpected reload (the phone closed the page), offer to continue where you were ----
-{ setInterval(() => { if (current && eng.dur && eng.playing) LS.set('resume', { id: current.id, t: Math.floor(songTime()), m: play.mode, at: Date.now() }); }, 4000);
-  addEventListener('pagehide', () => { if (current && eng.dur) LS.set('resume', { id: current.id, t: Math.floor(songTime()), m: play.mode, at: Date.now() }); });
-  const r = LS.get('resume', null);
-  const offer = () => {
-    const s = r && songsById[r.id]; if (!s || Date.now() - r.at > 3 * 3600e3 || current) return;
-    const b = document.createElement('button'); b.id = 'resumeChip';
-    b.innerHTML = `${icon('play')}<span><small>Continue where you stopped</small><b>${esc(titleOf(s))} · ${fmt(r.t)}</b></span><i aria-label="Dismiss">${icon('x')}</i>`;
-    document.body.appendChild(b); requestAnimationFrame(() => b.classList.add('show'));
-    const done = () => { b.classList.remove('show'); setTimeout(() => b.remove(), 300); LS.set('resume', null); };
-    b.onclick = e => { if (e.target.closest('i')) return done(); done(); setMode(r.m === 'listen' ? 'listen' : 'sing', true); openStage(); loadSong(live(s), { at: Math.max(0, r.t - 2) }); };
-    setTimeout(() => { if (document.body.contains(b)) done(); }, 15000);
-  };
-  setTimeout(offer, 1500);
 }
 
 // ================= Timing studio =================
@@ -5156,6 +5145,10 @@ $('#stuSave').onclick = async () => {
   await saveLyrics(out.join('\n') + '\n', 'your Drive (timed by you)');
   stu.orig = null; stu.dirty = false; $('#studio').classList.remove('show'); cancelAnimationFrame(stu.raf);
 };
+
+// a surprise error anywhere is logged and the app carries on (no blank or half-drawn screens)
+addEventListener('error', e => { console.warn('error caught', e.message); });
+addEventListener('unhandledrejection', e => { console.warn('promise error caught', e.reason); e.preventDefault(); });
 </script>
 </body>
 </html>
