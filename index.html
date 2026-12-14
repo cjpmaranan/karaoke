@@ -2275,7 +2275,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0700';
+const APP_VERSION = 'v26.12.15-0725';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3743,6 +3743,8 @@ function energy(X){
 }
 function buildEnvelope(){
   venv = null; vons = null; menv = null;
+  if (lyr && lyr.lines) lyr.lines.forEach(l => { delete l.tm; delete l.end; });   // word timings are worked out again with the singer's track
+  lastLine = -2;
   if (eng.a) { menv = energy(eng.a.L); const so = Array.from(menv).sort((a, b) => a - b); mnorm = so[Math.floor(so.length * 0.95)] || 1; }
   const B = eng.b; if (!B) return;
   const e = energy(B.L), n = e.length;
@@ -3761,11 +3763,28 @@ function lineTiming(i){
   if (l.tm) return l.tm;
   const off = lyrOffset, F = t => (t + off) / EF;
   if (l.wt) {                      // exact times from the singer's voice track
-    const s = l.wt[0].s, e = l.wt[l.wt.length - 1].e;
+    const w = l.wt.map(x => ({ s: x.s, e: x.e }));
+    // A held note: the timing file marks where a word starts, but the singer may hold it much longer
+    // ("Huwaaag..."). While the singer's own track is still sounding, the word keeps filling, up to the next word.
+    if (venv) {
+      let nextS = Infinity;
+      for (let j = i + 1; j < L.length; j++) if (L[j].text) { nextS = L[j].wt ? L[j].wt[0].s : L[j].t; break; }
+      for (let q = 0; q < w.length; q++) {
+        const lim = (q + 1 < w.length ? w[q + 1].s : nextS) - 0.04;
+        if (!(lim > w[q].e + 0.1)) continue;
+        let last = w[q].e, quiet = 0;
+        for (let k = Math.ceil(F(w[q].e)), kl = Math.floor(F(lim)); k <= kl; k++) {
+          if (venv[k] >= vthr) { quiet = 0; last = (k + 1) * EF - off; }
+          else if ((quiet += EF) > 0.18) break;              // a real stop (short wobbles in a held note are bridged)
+        }
+        w[q].e = Math.max(w[q].e, Math.min(lim, last));
+      }
+    }
+    const s = w[0].s, e = w[w.length - 1].e;
     let cum = null, k0 = 0;
     if (venv) { k0 = Math.floor(F(s)); const k1 = Math.ceil(F(e)); cum = new Uint16Array(Math.max(2, k1 - k0 + 2)); let c = 0; for (let k = k0; k <= k1; k++) { if (venv[k] >= vthr) c++; cum[k - k0 + 1] = c; } }
     l.end = e;
-    l.tm = { s, e, w: l.wt.map(x => ({ s: x.s, e: x.e })), cum, k0 };
+    l.tm = { s, e, w, cum, k0 };
     return l.tm;
   }
   let s = l.t;
