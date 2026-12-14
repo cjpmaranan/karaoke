@@ -1865,6 +1865,14 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 .ln.on{color:#ffffffb8}
 .ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 7%),#ffffffb8 calc(var(--p,0%) + 7%));-webkit-background-clip:text;background-clip:text}
 .ln.singer.on .w.lit{background:linear-gradient(90deg,#9fe3ff calc(var(--p,0%) - 7%),#ffffffb8 calc(var(--p,0%) + 7%));-webkit-background-clip:text;background-clip:text}
+/* the fill must always show, whatever the song's colours: sung words are full brightness, the words still to come
+   on the same line are clearly dimmer (it is the brightness that shows the fill, not the colour) */
+#stage.tinted{--lyc:color-mix(in srgb,var(--tint) 38%,#fff)}
+.ln.on{color:#ffffff75}
+.ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 6%),#ffffff75 calc(var(--p,0%) + 6%));-webkit-background-clip:text;background-clip:text}
+.ln.singer.on .w.lit{background:linear-gradient(90deg,#9fe3ff calc(var(--p,0%) - 6%),#ffffff75 calc(var(--p,0%) + 6%));-webkit-background-clip:text;background-clip:text}
+.ln.on .w.done,.ln.cho.on .w.done{color:var(--lyc)}
+.ln.next{color:#ffffff52}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2267,7 +2275,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0650';
+const APP_VERSION = 'v26.12.15-0700';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
