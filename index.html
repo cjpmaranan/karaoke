@@ -1928,6 +1928,13 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 .ln.on{text-shadow:0 1px 2px #0004,0 2px 14px #0004}
 .ln.next{text-shadow:0 2px 12px #0003}
 
+/* songs saved on this phone: a small tag on the row, and a folder that fills itself */
+.row .name .offtag{flex:none;display:inline-grid;place-items:center;margin-left:7px;color:#8fd3ff;opacity:.85}
+.row .name .offtag .i{width:15px;height:15px}
+.cov .offbadge .i{color:#8fd3ff}
+#banner{cursor:pointer}
+@media (max-width:899px){#banner{margin-right:92px;font-size:13.5px;line-height:1.35}}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1944,6 +1951,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
     <symbol id="i-fwd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></g><text x="11.6" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" font-family="-apple-system,Segoe UI,sans-serif">10</text></symbol>
     <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></g></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></g></symbol>
+    <symbol id="i-saved" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8m-3.6-3.6L12 15.5l3.6-3.6"/></g></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9.5l6 6 6-6"/></symbol>
     <symbol id="i-lyrics" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M19 9v8.2"/><circle cx="17.2" cy="17.6" r="1.9" fill="currentColor" stroke="none"/></g></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></g></symbol>
@@ -1979,7 +1987,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
     <button class="icon-btn" id="setBtn" title="Settings" aria-label="Settings"><svg class="i" aria-hidden="true"><use href="#i-settings"/></svg></button>
   </header>
   <div id="hello"></div>
-  <div id="banner">You're offline. Songs saved on this phone can still be sung.</div>
+  <div id="banner" role="button" tabindex="0">You're offline. Tap to see the songs saved on this phone.</div>
   <main id="view"></main>
 </div>
 
@@ -2330,7 +2338,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1553';
+const APP_VERSION = 'v26.12.15-1600';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2607,13 +2615,14 @@ async function rememberSong(song, files, size){
 }
 // Keeps only as many songs on the phone as "Keep for offline use" says ("Off" keeps none). The song playing now and
 // the one coming up next are always kept while needed, so playback and smooth transitions never have to download twice.
+function savedChanged(){ if (nav.view === 'offline' || (nav.view === 'home' && !$('#stage').classList.contains('show'))) render(); }
 async function pruneSaved(){
   const ids = Object.keys(cacheMeta).sort((a, b) => cacheMeta[b].lastPlayed - cacheMeta[a].lastPlayed);
   const inUse = new Set([current && current.id, ...(typeof upcoming === 'function' ? upcoming().slice(0, 1).map(s => s && s.id) : [])].filter(Boolean));
   const keep = ids.filter((id, k) => k < cfg.keep || inUse.has(id)), drop = ids.filter(id => !keep.includes(id));
   const keepFiles = new Set(keep.flatMap(id => cacheMeta[id].files));
   for (const id of drop) { for (const f of cacheMeta[id].files) if (!keepFiles.has(f)) await idbDel(f).catch(() => {}); delete cacheMeta[id]; }
-  saveMeta();
+  saveMeta(); savedChanged();
 }
 
 // ================= cover pictures =================
@@ -2694,6 +2703,7 @@ document.addEventListener('pointerdown', e => {
 $('#syncBtn').onclick = () => { if (!$('#syncBtn').classList.contains('spin')) sync(false); };
 
 // ================= views =================
+const offlineSongs = () => recentSongs().filter(isCached);   // songs saved on this phone (newest first), they play without internet
 const recentSongs = () => Object.entries(cacheMeta).sort((a, b) => b[1].lastPlayed - a[1].lastPlayed).map(([id]) => songsById[id]).filter(Boolean);
 const allSongs = () => Object.values(songsById).sort((a, b) => titleOf(a).localeCompare(titleOf(b)));
 const favSongs = () => allSongs().filter(s => favs.has(s.id));
@@ -2732,8 +2742,8 @@ function render(){
   { const k = viewKey(); if (k !== lastRendered) { lastRendered = k; v.classList.remove('pagein'); void v.offsetWidth; v.classList.add('pagein'); } }
   $('#hello').textContent = '';
   // the small title shown in the top bar once the page is scrolled (phones)
-  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
-  $('#hdTitle').textContent = { home: 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs' }[nav.view] || (pl ? pl.name : '');
+  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
+  $('#hdTitle').textContent = { home: 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline' }[nav.view] || (pl ? pl.name : '');
   v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade');
   if (!library || !library.playlists) {
     v.innerHTML = `<div class="empty"><div class="emptyart">${cover('My Karaoke', 'xl')}</div>
@@ -2748,6 +2758,7 @@ function render(){
   else if (nav.view === 'recs') renderRecs(v);
   else if (nav.view === 'recent') renderList(v, 'Recently played', recentSongs(), 'recent');
   else if (nav.view === 'all') renderList(v, 'All songs', allSongs(), 'all');
+  else if (nav.view === 'offline') renderList(v, 'Available offline', offlineSongs(), 'offline');
   else {
     const p = library.playlists.find(x => x.id === nav.id);
     if (!p) { nav = { tab: 'home', view: 'home' }; return render(); }
@@ -2802,10 +2813,11 @@ function renderHome(v){
       <div class="shelf">` + rec.slice(0, 12).map((s, i) =>
         `<button class="shelfitem" data-r="${i}" data-sid="${esc(s.id)}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></button>`).join('') + `</div>`;
   }
-  h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="shelf wide">
+  const offl = offlineSongs(), offCard = `<button class="card" data-go="offline">${mosaic(offl, 'Available offline', 'md', `<span class="favbadge offbadge">${icon('saved')}</span>`)}<div class="name">Available offline</div><div class="sub">${offl.length ? plural(offl.length, 'song') : 'None yet'}</div></button>`;
+  h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="shelf wide">` + (online() ? '' : offCard) + `
     <button class="card" data-go="all">${mosaic(all, 'All songs', 'md')}<div class="name">All songs</div><div class="sub">${plural(all.length, 'song')}</div></button>` +
     (fv.length ? `<button class="card" data-go="favs">${mosaic(fv, 'Favorites', 'md', `<span class="favbadge">${icon('heartf')}</span>`)}<div class="name">Favorites</div><div class="sub">${plural(fv.length, 'song')}</div></button>` : '') +
-    library.playlists.map(plCard).join('') + `</div>`;
+    library.playlists.map(plCard).join('') + (online() ? offCard : '') + `</div>`;
   if (all.length) h += `<div class="sechead"><h2 class="sec">Songs</h2><button class="link" data-go="all">See all ${all.length}</button></div><div class="rows" id="homeRows"></div>`;
   v.innerHTML = h;
   softBg(v.querySelector('.scbg'), feat && feat.cover);
@@ -2873,9 +2885,11 @@ const listUi = { sort: 'title', q: '' };
 function renderList(v, title, list, kind, pl){
   const isAll = kind === 'all', isFav = kind === 'favs';
   const art = isFav ? (list.length >= 4 ? mosaic(list, title, 'xl', `<span class="favbadge">${icon('heartf')}</span>`) : `<div class="cov xl favcov" aria-hidden="true">${icon('heartf')}</div>`)
+            : kind === 'offline' ? mosaic(list, title, 'xl', `<span class="favbadge offbadge">${icon('saved')}</span>`)
             : mosaic(pl ? pl.songs : list, title, 'xl');
-  const kick = isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' ? 'On this device' : 'Playlist';
-  const sub = kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : plural(list.length, 'song');
+  const isOff = kind === 'offline';
+  const kick = isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' || isOff ? 'On this device' : 'Playlist';
+  const sub = isOff ? (list.length ? plural(list.length, 'song') + ' · play without internet' : '') : kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : plural(list.length, 'song');
   const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Home'}</button>`;
   const bgId = (list.find(s => s.cover) || {}).cover, big = list.length > 12;
   if (isFav && !list.length) {           // nothing saved yet: a plain page like Recordings, no big empty header
@@ -2889,7 +2903,7 @@ function renderList(v, title, list, kind, pl){
     (big ? `<div class="ltools"><div class="lfilter">${icon('search')}<input id="lq" type="search" placeholder="Find in ${esc(title)}" autocomplete="off" value="${esc(listUi.q)}"></div>
       <div class="seg lsort" role="group" aria-label="Sort"><button data-s="title">Title</button><button data-s="artist">Artist</button></div></div>` : '') +
     (list.length ? `<div class="rows" id="listRows"></div>`
-      : `<div class="empty"><b>${isFav ? 'No favorites yet' : 'Nothing here yet'}</b><p>${isFav ? 'Tap the heart while a song plays to keep it here.' : kind === 'pl' ? 'Put songs in this folder in Google Drive, then pull down to sync.' : 'Songs you play show up here and stay available offline.'}</p>${isFav ? '<button class="pill" id="goSearch">Find songs</button>' : ''}</div>`);
+      : `<div class="empty"><b>${isFav ? 'No favorites yet' : 'Nothing here yet'}</b><p>${isFav ? 'Tap the heart while a song plays to keep it here.' : kind === 'pl' ? 'Put songs in this folder in Google Drive, then pull down to sync.' : kind === 'offline' ? (cfg.keep ? 'Songs you play are saved here automatically, so you can sing them without internet.' : 'Saving is off. Turn on Keep for offline use in Settings.') : 'Songs you play show up here and stay available offline.'}</p>${isFav ? '<button class="pill" id="goSearch">Find songs</button>' : ''}</div>`);
   softBg(v.querySelector('.pbg'), bgId);
   const gs = $('#goSearch'); if (gs) gs.onclick = () => setTab('search');
   const b = $('#back'); if (b) b.onclick = () => { listUi.q = ''; nav = { tab: nav.tab, view: nav.tab }; render(); scrollTo(0, scrollMem[viewKey()] || 0); };
@@ -2899,10 +2913,10 @@ function renderList(v, title, list, kind, pl){
     const q = listUi.q.trim().toLowerCase();
     let l = q ? list.filter(s => [titleOf(s), artistOf(s), s.name].some(x => x && x.toLowerCase().includes(q)) || songCode(s).startsWith(q)) : list.slice();
     if (big && listUi.sort === 'artist') l.sort((a, c) => (!artistOf(a) - !artistOf(c)) || (artistOf(a) || '').localeCompare(artistOf(c) || '', undefined, { sensitivity: 'base' }) || titleOf(a).localeCompare(titleOf(c)));
-    else if (big && kind !== 'recent') l.sort((a, c) => titleOf(a).localeCompare(titleOf(c)));
+    else if (big && kind !== 'recent' && kind !== 'offline') l.sort((a, c) => titleOf(a).localeCompare(titleOf(c)));
     return l;
   };
-  const draw = () => { const l = shown(), box = $('#listRows'); box.innerHTML = ''; if (!l.length) box.innerHTML = `<div class="empty"><p>No song matches “${esc(listUi.q)}”.</p></div>`; else mountRows(box, l, kind !== 'pl', !big || q() || kind === 'recent' ? null : listUi.sort === 'artist' ? s => artistOf(s) || 'Artist not known yet' : s => { const c = (titleOf(s)[0] || '#').toUpperCase(); return /\p{L}/u.test(c) ? c.normalize('NFD')[0] : '#'; }); document.querySelectorAll('.lsort button').forEach(x => x.classList.toggle('on', x.dataset.s === listUi.sort)); return l; };
+  const draw = () => { const l = shown(), box = $('#listRows'); box.innerHTML = ''; if (!l.length) box.innerHTML = `<div class="empty"><p>No song matches “${esc(listUi.q)}”.</p></div>`; else mountRows(box, l, kind !== 'pl', !big || q() || kind === 'recent' || kind === 'offline' ? null : listUi.sort === 'artist' ? s => artistOf(s) || 'Artist not known yet' : s => { const c = (titleOf(s)[0] || '#').toUpperCase(); return /\p{L}/u.test(c) ? c.normalize('NFD')[0] : '#'; }); document.querySelectorAll('.lsort button').forEach(x => x.classList.toggle('on', x.dataset.s === listUi.sort)); return l; };
   let cur = draw();
   if (big) {
     $('#lq').oninput = () => { listUi.q = $('#lq').value; cur = draw(); };
@@ -2916,7 +2930,7 @@ function renderList(v, title, list, kind, pl){
 function songRows(list, showPl, off){
   off = off || 0;
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}"><span class="swp l" aria-hidden="true">${icon('next')}Play next</span><span class="swp r" aria-hidden="true">Up next${icon('queue')}</span>
-    <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name"><span class="nt">${esc(titleOf(s))}</span>${ready(s) ? '<i class="okdot" aria-hidden="true"></i>' : ''}</div>
+    <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name"><span class="nt">${esc(titleOf(s))}</span>${ready(s) ? '<i class="okdot" aria-hidden="true"></i>' : ''}${isCached(s) ? `<i class="offtag" title="Saved on this phone: plays without internet" aria-label="Available offline">${icon('saved')}</i>` : ''}</div>
       <div class="sub">${[artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span>` : '', showPl && s.pl ? esc(s.pl) : ''].filter(Boolean).join(' · ')}</div></div>
       ${favs.has(s.id) ? icon('heartf', 'fav') : ''}</button>
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
@@ -5440,6 +5454,7 @@ $('#clearCache').onclick = async () => { await idbClear().catch(() => {}); cache
 let toastT;
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
 function netState(){ $('#banner').classList.toggle('show', !online()); render(); }
+$('#banner').onclick = () => { nav = { tab: 'home', view: 'offline' }; render(); scrollTo(0, 0); };
 addEventListener('online', () => { netState(); sync(true); });
 addEventListener('offline', netState);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#stage').classList.contains('show')) keepAwake(cfg.wake); });
@@ -5969,7 +5984,7 @@ addEventListener('unhandledrejection', e => { console.warn('promise error caught
     if (!s || Date.now() - s.at > 12 * 3600e3) return;
     if (!Object.keys(songsById).length) { if (++tries < 40) setTimeout(restore, 250); return; }      // wait for the song list
     if (s.nav && s.nav.view) {
-      const okView = ['home', 'search', 'favs', 'recs', 'recent', 'all'].includes(s.nav.view) || (library.playlists || []).some(p => p.id === s.nav.id);
+      const okView = ['home', 'search', 'favs', 'recs', 'recent', 'all', 'offline'].includes(s.nav.view) || (library.playlists || []).some(p => p.id === s.nav.id);
       if (okView) { nav = s.nav; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === nav.tab)); render(); setTimeout(() => scrollTo(0, s.y || 0), 60); }
     }
     const song = s.id && songsById[s.id];
