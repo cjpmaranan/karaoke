@@ -2628,6 +2628,34 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
 @media (min-width:760px){.rmseg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:350px){.lacts > .pill{gap:5px;padding-left:6px;padding-right:6px;font-size:14px}.lacts > .pill .i{width:18px;height:18px}}
 
+/* ---- Lyrics report card, Colab progress (added) ---- */
+.lyrtag{font-size:12px;font-weight:600;color:#ffffffa6;white-space:nowrap}
+.lyrtag.bad{color:#ffb86b}
+.lyrtag.wait{color:#8fd3ff}
+.rmrow.lcrow>.i{color:#ffb86b}
+.rmrow em.bad{color:#ffd2a3;background:color-mix(in srgb,#ff9a3c 18%,transparent)}
+.colabrow{cursor:default}
+.colabrow>.i{color:#8fd3ff}
+.colabrow.done>.i{color:#4be38a}
+.colabrow.stall{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#ffb86b 45%,transparent)}
+.colabrow.stall>.i{color:#ffb86b}
+.colabrow small{white-space:normal}
+.colabrow .cbar{display:block;height:5px;margin-top:8px;border-radius:9px;background:#ffffff14;overflow:hidden}
+.colabrow .cbar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8fd3ff,#4be38a);transition:width .6s ease}
+.lyrcard{margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:#ffffff0b;box-shadow:inset 0 0 0 1px #ffffff14}
+.lyrcard.bad{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#ffb86b 50%,transparent)}
+.lyrcard.good{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#4be38a 40%,transparent)}
+.lyrcard .lch{display:flex;align-items:baseline;gap:4px;margin-bottom:4px}
+.lyrcard .lch b{font-size:28px;font-weight:800;line-height:1}
+.lyrcard .lch span{color:#ffffff80;font-weight:600}
+.lyrcard .lch em{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:99px;background:#ffffff12}
+.lyrcard.bad .lch em{color:#ffd2a3;background:color-mix(in srgb,#ff9a3c 18%,transparent)}
+.lyrcard.good .lch em{color:#b9f5cf;background:color-mix(in srgb,#4be38a 16%,transparent)}
+.lyrcard .lcs{font-size:13.5px;color:#ffffffc0;margin-top:3px;line-height:1.35}
+.lyrcard .lcs.dim{color:#ffffff80}
+.lyrcard .lcw{font-size:13px;color:#ffffffa6;margin-top:4px;line-height:1.35;overflow-wrap:anywhere}
+.retimehint{margin-top:6px;font-size:13px}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -2666,6 +2694,7 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
     <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M9.5 6.5V4.8c0-.7.6-1.3 1.3-1.3h2.4c.7 0 1.3.6 1.3 1.3v1.7M6.5 6.5l.9 12.2c.1 1 .9 1.8 1.9 1.8h5.4c1 0 1.8-.8 1.9-1.8l.9-12.2"/></g></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.5 20c.9-3.8 3.9-5.8 7.5-5.8s6.6 2 7.5 5.8"/></g></symbol><symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.6v2"/></g></symbol><symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g></symbol><symbol id="i-eyeoff" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.6c.5-.1.9-.1 1.4-.1 6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.6 3.4M6.5 7.2C4 8.9 2.5 12 2.5 12S6 18.5 12 18.5c1.8 0 3.3-.5 4.6-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3.5 3.5l17 17"/></g></symbol><symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.2"/><path d="M11 12l8.5-8.5M16.5 6.5l2.2 2.2M14.3 8.7l1.8 1.8"/></g></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.6A7.8 7.8 0 0 1 9.4 4.5 7.8 7.8 0 1 0 19.5 14.6z"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.4"/></g></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2M12 7.9v.1"/></g></symbol>
     <linearGradient id="myyGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b86a05"/><stop offset=".18" stop-color="#ffd877"/><stop offset=".38" stop-color="#fff3c8"/><stop offset=".6" stop-color="#ffc23e"/><stop offset="1" stop-color="#a85c02"/></linearGradient><linearGradient id="myyBand" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b3a00"/><stop offset=".35" stop-color="#e0a23a"/><stop offset=".6" stop-color="#ffe3a0"/><stop offset="1" stop-color="#5a3000"/></linearGradient>
     <clipPath id="myyCap"><rect x="13" y="1" width="34" height="54" rx="17"/></clipPath>
@@ -2863,6 +2892,7 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
   <button class="sheetx" id="lyrClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
   <h2 style="margin:0">Lyrics</h2>
   <div class="sub" id="lyrSrc"></div>
+  <div class="lyrcard" id="lyrCard" hidden></div>
   <label class="f">Timing (if lyrics are early or late)</label>
   <div class="stepper fine"><button id="offDn">−0.5</button><button id="offDn2">−0.05</button><b id="offVal">0.00s</b><button id="offUp2">+0.05</button><button id="offUp">+0.5</button></div>
   <div class="actions"><button class="pill" id="studioBtn">Timing studio · fix line by line</button></div>
@@ -2874,6 +2904,8 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
   <label class="f">Or paste your own lyrics (plain text, or synced .lrc lines)</label>
   <textarea class="inp" id="lyrText" placeholder="[00:12.30] First line&#10;[00:15.80] Second line"></textarea>
   <div class="actions"><button class="pill" id="lyrSave">Save lyrics to Drive</button></div>
+  <div class="actions"><button class="pill alt" id="lyrRetime">Save and re-time with Colab</button></div>
+  <div class="sub wrap retimehint">For wrong or missing words: paste the full correct lyrics above (one sung line per line, repeated parts written out), then tap <b>Save and re-time</b>. The next Colab run times every word to the singer. Until then the words show without timing.</div>
 </div>
 
 <!-- Sign in -->
@@ -2924,6 +2956,7 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
   <div class="setgroup">
     <div class="setrow"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-download"/></svg></span><span><b>Offline songs</b><small id="storageInfo"></small></span>
       <select class="inp sel" id="cfgKeep"><option value="0">Off</option><option value="10">Last 10</option><option value="25">Last 25</option><option value="50">Last 50</option><option value="75">Last 75</option><option value="100">Last 100</option><option value="100000">All I play</option></select></div>
+    <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-download"/></svg></span><span><b>Save new songs automatically</b><small>When Colab finishes songs, they download for offline singing (about 20 MB each)</small></span><input type="checkbox" id="setAutoSave"></label>
     <div class="setrow"><span class="sico c1" aria-hidden="true"><svg class="i"><use href="#i-sync"/></svg></span><span><b>Song list</b><small id="libInfo"></small></span><button class="pill alt sm" id="syncNow">Sync now</button></div>
     <div class="setrow"><span class="sico c5" aria-hidden="true"><svg class="i"><use href="#i-trash"/></svg></span><span><b>Free up space</b><small>Removes saved songs from this device only</small></span><button class="pill alt sm danger" id="clearCache">Clear</button></div>
   </div>
@@ -2939,6 +2972,11 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
     <div class="actions"><button class="pill alt" id="saveLogin">Save username and password</button></div>
     </div>
   </details>
+
+  <h3 class="sh">Smoothness</h3>
+  <div class="setgroup">
+    <div class="setrow"><span class="sico c6" aria-hidden="true"><svg class="i"><use href="#i-spark"/></svg></span><span><b>Check this phone</b><small id="pcInfo">About 20 seconds. Measures how smooth MyK runs here and saves a report to Drive, so problems on this phone can be fixed</small></span><button class="pill alt sm" id="pcRun">Check</button></div>
+  </div>
 
   <h3 class="sh">About</h3>
   <div class="setgroup pad">
@@ -3055,7 +3093,7 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
 <script type="module">
 var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.16-0742';
+const APP_VERSION = 'v26.12.16-0758';
 window.__mykT0 = performance.now();
 
 const $ = s => document.querySelector(s);
@@ -3426,7 +3464,7 @@ async function sync(quiet){
       try { library = await api(q, 150000); }
       catch (e) { if (/wrong token/.test(e.message)) throw e; await new Promise(r => setTimeout(r, 1500)); library = await api(q, 150000); }
     }
-    saveLibrary(); indexLibrary(); render();
+    saveLibrary(); indexLibrary(); render(); loadCards();
     const all = Object.values(songsById), ai = all.filter(hasAI).length;
   } catch (e) {
     const have = library && library.playlists && library.playlists.length;
@@ -3477,19 +3515,196 @@ async function checkReady(){
       info = await api({ action: 'ready' }); mod = info.mod || String(info.at || '');
       if (!info.at || mod === seen) return;
     }
-    LS.set('readyMod', mod);
+    LS.set('readyMod', mod); keepProgress(info);
     if (!seen) return;                                                       // the very first look only remembers where things are
     await sync(true);
     toast(readyText(info), 5000);
-  } catch (e) {} finally { readyBusy = false; }
+    if (info.kind === 'new' || info.kind === 'fixed') autoSave(info.songs || []);
+  } catch (e) {} finally { readyBusy = false; refreshColabRow(); }
 }
 setInterval(checkReady, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(checkReady, 1500); });
 setTimeout(checkReady, 12000);
 
+// ================= lyrics report card (made by the Colab notebook, Details/_report_card.dat) =================
+// Every song timed by Colab has a score out of 100. Low ones get a "Lyrics to check" tag, a list on Home (worst first)
+// and the details in the Lyrics sheet, where correct lyrics can be pasted and sent back to Colab to be timed again.
+cfg.autoSave = LS.get('autoSave', true);
+let cards = LS.get('cards', {}) || {}, cardsMod = LS.get('cardsMod', '');
+const cardOf = s => (s && cards[safeName(s.name)]) || null;
+const retimeWait = () => LS.get('retime', {}) || {};
+const waitingRetime = s => !!(s && retimeWait()[safeName(s.name)]);
+const lyrBad = s => { const c = cardOf(s); return !!c && c.score < 75 && !waitingRetime(s); };
+const lyrCheckList = () => allSongs().filter(s => { const c = cardOf(s); return c && c.score < 90 && !waitingRetime(s); }).sort((a, b) => cardOf(a).score - cardOf(b).score).map(live);
+function lyrTag(s){
+  if (waitingRetime(s)) return '<span class="lyrtag wait">Lyrics: re-timing on the next Colab run</span>';
+  const c = cardOf(s); if (!c) return '';
+  if (nav.view === 'lyrcheck') return `<span class="lyrtag${c.score < 75 ? ' bad' : ''}">${c.score}/100 · ${Math.round(c.covered * 100)}% sung with lyrics</span>`;
+  return c.score < 75 ? '<span class="lyrtag bad">Lyrics to check</span>' : '';
+}
+function lyrCheckRow(){
+  const l = lyrCheckList(); if (!l.length) return '';
+  const bad = l.filter(s => cardOf(s).score < 75).length;
+  return `<button class="rmrow lcrow" data-go="lyrcheck">${icon('lyrics')}<span><b>Lyrics to check</b><small>${plural(l.length, 'song')} · worst first</small></span>${bad ? `<em class="bad">${bad} to fix</em>` : ''}</button>`;
+}
+async function loadCards(){
+  if (GUEST || !cfg.token || !online()) return;
+  try {
+    let j = null, mod = '';
+    try {
+      const f = (await gdList(`name='_report_card.dat' and trashed=false`)).sort((a, b) => (b.modifiedTime || '').localeCompare(a.modifiedTime || ''))[0];
+      if (!f) return;
+      mod = f.modifiedTime || ''; if (mod === cardsMod) return;
+      j = JSON.parse(await gdText(f.id));
+    } catch (e) { const r = await api({ action: 'cards' }); if (!r.cards) return; mod = r.mod || ''; if (mod && mod === cardsMod) return; j = r.cards; }
+    cards = j || {}; cardsMod = mod; LS.set('cards', cards); LS.set('cardsMod', mod);
+    // a song you sent back is done waiting once Colab has timed it again (its timed lyrics file exists again), or after 3 days
+    const w = retimeWait(); let ch = false;
+    for (const k of Object.keys(w)) if (savedLyr[k + '.lrc'] || Date.now() - w[k] > 3 * 864e5) { delete w[k]; ch = true; }
+    if (ch) LS.set('retime', w);
+    if (['home', 'lyrcheck'].includes(nav.view) || (nav.view === 'pl' && !$('#stage').classList.contains('show'))) render();
+  } catch (e) {}
+}
+function showLyrCard(){
+  const box = $('#lyrCard'), c = cardOf(current); if (!box) return;
+  if (!c) { box.hidden = true; return; }
+  const fm = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  box.hidden = false; box.className = 'lyrcard' + (c.score < 75 ? ' bad' : c.score < 90 ? ' mid' : ' good');
+  box.innerHTML = `<div class="lch"><b>${c.score}</b><span>/100</span><em>${c.score < 75 ? 'Needs a fix' : c.score < 90 ? 'Worth a check' : 'Good'}</em></div>
+    <div class="lcs">${Math.round(c.covered * 100)}% of the singing has lyrics · ${plural(c.problems, 'timing problem')} · ${plural(c.different, 'line')} sung differently</div>
+    ${c.gaps && c.gaps.length ? `<div class="lcs">Sung with no lyrics: ${c.gaps.map(([a, b]) => fm(a) + '–' + fm(b)).join(', ')}</div>` : ''}
+    ${(c.weak || []).map(w => `<div class="lcw">✏️ ${esc(w)}</div>`).join('')}
+    <div class="lcs dim">Words from ${esc(c.source || '')} · ${esc(c.method || '')}${c.retry ? ' · second try: ' + esc(c.retry) : ''}</div>
+    ${waitingRetime(current) ? '<div class="lcs">Your lyrics are waiting for the next Colab run.</div>' : ''}`;
+}
+$('#lyrBtn') && $('#lyrBtn').addEventListener('click', () => setTimeout(showLyrCard, 0));
+// the Lyrics sheet opens from "Lyrics to check" (any song there) or a song's "Lyrics to check" tag: the song starts, then the sheet shows
+function openLyrSheet(){
+  if (!current) return;
+  $('#lyrQ').value = (artistOf(current) ? artistOf(current) + ' ' : '') + titleOf(current).replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim();
+  const clean = (lyr.text || '').replace(/<\d+:\d+(?:\.\d+)?>/g, '').replace(/[ \t]+/g, ' ').replace(/^\[(re|fa|cm|lx):[^\]]*\]\n?/gm, '');
+  $('#lyrText').value = clean; $('#lyrText').dataset.clean = clean; $('#lyrRes').innerHTML = '';
+  updatePads(); showLyrCard(); $('#lyrSheet').classList.add('show');
+}
+let lyrFixFor = null;
+document.addEventListener('click', e => {
+  const m = e.target.closest('#listRows .main'); if (!m || !(nav.view === 'lyrcheck' || e.target.closest('.lyrtag.bad'))) return;
+  const id = lyrFixFor = m.dataset.sid, t0 = Date.now();
+  const tick = () => {
+    if (lyrFixFor !== id) return;
+    if (current && current.id === id && (lyr.text || Date.now() - t0 > 4000)) { lyrFixFor = null; return setTimeout(openLyrSheet, 400); }
+    if (Date.now() - t0 < 15000) setTimeout(tick, 300); else lyrFixFor = null;
+  };
+  setTimeout(tick, 600);
+}, true);
+$('#lyrRetime').onclick = async () => {
+  if (!current) return; if (!online()) return toast("You're offline");
+  const text = $('#lyrText').value.replace(/<\d+:\d+(?:\.\d+)?>/g, '').replace(/\[[^\]]*\]/g, '').split('\n').map(x => x.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (text.split('\n').filter(Boolean).length < 4) return toast('Paste the full lyrics first: one sung line per line');
+  const b = $('#lyrRetime'); b.disabled = true; b.textContent = 'Saving…';
+  try {
+    await apiPost({ action: 'retimeLyrics', name: current.name, text });
+    const w = retimeWait(); w[safeName(current.name)] = Date.now(); LS.set('retime', w);
+    const src = 'your lyrics · timed to the singer on the next Colab run';
+    LS.set('lyr:' + current.id, { text, source: src }); setLyrics(text, src);
+    $('#lyrSheet').classList.remove('show'); toast('Saved. The next Colab run times every word to the singer', 4000);
+    sync(true);
+  } catch (e) { toast('Not saved: ' + e.message); }
+  finally { b.disabled = false; b.textContent = 'Save and re-time with Colab'; }
+};
+
+// ================= Colab progress on Home =================
+// Built from the notebook's ready signal: how many songs are done, about how long is left (measured from how fast
+// the groups finish), and a warning when no group has finished for 45 minutes (Colab probably disconnected).
+function keepProgress(r){
+  if (!r || !r.at) return;
+  let log = LS.get('readyLog', []) || [];
+  const last = log[log.length - 1];
+  if (last && (r.done < last.done || r.total !== last.total)) log = [];          // a new run started
+  if (!last || last.at !== r.at) log.push({ at: r.at, done: r.done || 0, total: r.total || 0 });
+  LS.set('readyLog', log.slice(-40)); LS.set('readyInfo', r);
+  if (nav.view === 'home' && !$('#colabRow') && colabRow()) render();
+}
+const fmDur = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')} min` : `${Math.max(1, Math.round(s / 60))} min`;
+function colabRow(){
+  const r = LS.get('readyInfo', null); if (!r || !r.at || !r.total) return '';
+  const age = Date.now() / 1000 - r.at;
+  if (r.kind === 'done') return age < 6 * 3600 ? `<div class="rmrow colabrow done" id="colabRow">${icon('check')}<span><b>Colab finished</b><small>All ${r.total} songs are made · ${fmDur(age)} ago</small></span></div>` : '';
+  if (age > 3 * 86400) return '';
+  const log = (LS.get('readyLog', []) || []).filter(x => x.done > 0), pct = Math.min(1, (r.done || 0) / r.total);
+  let eta = '';
+  if (log.length >= 2) { const a = log[0], b = log[log.length - 1], rate = (b.done - a.done) / Math.max(1, b.at - a.at); if (rate > 0) eta = ` · about ${fmDur(Math.max(60, (r.total - r.done) / rate - age))} left`; }
+  if (age > 45 * 60) return `<div class="rmrow colabrow stall" id="colabRow">${icon('info')}<span><b>Colab may have stopped</b><small class="wrap">No news for ${fmDur(age)} (${r.done} of ${r.total} done). Open Colab and tap Run all: it continues where it stopped.</small></span></div>`;
+  return `<div class="rmrow colabrow" id="colabRow">${icon('sync')}<span><b>Colab is making your songs</b><small>${r.done} of ${r.total} done${eta} · last update ${fmDur(age)} ago</small><i class="cbar"><i style="width:${(pct * 100).toFixed(1)}%"></i></i></span></div>`;
+}
+function refreshColabRow(){ const el = $('#colabRow'); if (!el) return; const h = colabRow(); if (!h) return el.remove(); el.outerHTML = h; }
+
+// ================= new songs save themselves for offline singing =================
+async function autoSave(names){
+  if (cfg.autoSave === false || !cfg.keep || !online()) return;
+  const c = navigator.connection; if (c && (c.saveData || c.type === 'cellular')) return;          // never on mobile data when the phone says so
+  const list = allSongs().filter(s => names.includes(s.name)).map(live).filter(s => hasAI(s) && !isCached(s));
+  let n = 0;
+  for (const s of list) {
+    try {
+      const ids = [[s.inst, s.instSize], [s.voc, s.vocSize]];
+      for (const [id, sz] of ids) await fetchFile(id, sz);
+      cacheMeta[s.id] = { files: ids.map(x => x[0]), size: (s.instSize || 0) + (s.vocSize || 0), lastPlayed: Date.now(), name: s.name, auto: true };
+      saveMeta(); n++;
+    } catch (e) {}
+  }
+  if (n) { await pruneSaved(); toast(`${plural(n, 'new song')} saved on this phone: they play without internet`, 3500); }
+}
+$('#setAutoSave').onchange = () => { cfg.autoSave = $('#setAutoSave').checked; LS.set('autoSave', cfg.autoSave); };
+
+// ================= phone check: real numbers from this phone =================
+// Runs the moves that were rough before (scrolling Home and a playlist, opening Settings), counts every frame,
+// checks that Settings opens all the way, and saves the report in Drive (Details/_phone_check.txt) so it can be fixed.
+async function phoneCheck(){
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const rep = { app: APP_VERSION, at: new Date().toISOString(), ua: navigator.userAgent, screen: `${screen.width}x${screen.height}@${devicePixelRatio}`,
+    view: `${innerWidth}x${innerHeight}`, memGB: navigator.deviceMemory || null, cores: navigator.hardwareConcurrency || null, songs: allSongs().length,
+    motion: cfg.motion !== false, tests: [] };
+  async function measure(name, fn, ms){
+    const ts = []; let on = true; const loop = t => { ts.push(t); if (on) requestAnimationFrame(loop); };
+    requestAnimationFrame(loop); const extra = (await fn()) || {}; await wait(ms); on = false;
+    const d = ts.slice(1).map((t, i) => t - ts[i]).filter(x => x > 0), sorted = d.slice().sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)] || 16.7;
+    const lost = d.reduce((a, x) => a + Math.max(0, Math.round(x / med) - 1), 0);
+    rep.tests.push({ name, frames: d.length, hz: Math.round(1000 / med), dropped: lost, smooth: +(100 * d.length / Math.max(1, d.length + lost)).toFixed(1),
+      worstMs: Math.round(sorted[sorted.length - 1] || 0), over50ms: d.filter(x => x > 50).length, ...extra });
+  }
+  const scrollDown = async () => { scrollTo({ top: 0 }); await wait(150); scrollTo({ top: Math.max(0, document.documentElement.scrollHeight - innerHeight), behavior: 'smooth' }); await wait(1300); scrollTo({ top: 0, behavior: 'smooth' }); };
+  $('#settings').classList.remove('show'); if ($('#stage').classList.contains('show')) closeStage();
+  nav = { tab: 'home', view: 'home', id: null }; render(); await wait(600);
+  await measure('Home scroll', scrollDown, 1400);
+  const sheetTop = () => { const r = $('#settings').getBoundingClientRect(); return Math.round(r.top); };
+  await measure('Open Settings', async () => { openSettings(); await wait(700); const a = sheetTop(); await wait(800); return { topAt700ms: a, topAt1500ms: sheetTop(), screenH: innerHeight }; }, 200);
+  const st = rep.tests[rep.tests.length - 1]; st.opensFully = st.topAt1500ms < innerHeight * 0.2;
+  await measure('Close Settings', async () => { $('#settings').classList.remove('show'); }, 700);
+  const pl = library && library.playlists && library.playlists.slice().sort((a, b) => b.songs.length - a.songs.length)[0];
+  if (pl) { nav = { tab: 'home', view: 'pl', id: pl.id }; await measure('Open playlist', async () => { render(); scrollTo(0, 0); }, 900); await measure('Playlist scroll', scrollDown, 1400); }
+  if (current) { await measure('Open player', async () => { openStage(); }, 900); await measure('Close player', async () => { closeStage(); }, 900); }
+  nav = { tab: 'home', view: 'home', id: null }; render(); scrollTo(0, 0);
+  const avg = rep.tests.reduce((a, t) => a + t.smooth, 0) / rep.tests.length;
+  rep.summary = `${avg.toFixed(0)}% smooth overall` + (st.opensFully ? '' : ' · Settings did NOT open all the way');
+  LS.set('phoneCheck', rep);
+  let saved = false; try { await apiPost({ action: 'saveCheck', text: JSON.stringify(rep) }); saved = true; } catch (e) {}
+  return { rep, saved };
+}
+$('#pcRun').onclick = async () => {
+  const b = $('#pcRun'); if (b.disabled) return; b.disabled = true; b.textContent = 'Checking…';
+  toast("Checking… don't touch the screen for 20 seconds", 4000);
+  try {
+    const { rep, saved } = await phoneCheck();
+    openSettings(); $('#pcInfo').textContent = rep.tests.map(t => `${t.name} ${t.smooth}%`).join(' · ') + (saved ? ' · report saved to Drive' : ' · not saved (offline?)');
+    toast(rep.summary + (saved ? ' · report saved to Drive' : ''), 5000);
+  } catch (e) { toast('The check stopped: ' + e.message); }
+  finally { b.disabled = false; b.textContent = 'Check'; }
+};
+
 // ================= views =================
-const offlineSongs = () => recentSongs().filter(isCached);   // songs saved on this phone (newest first), they play without internet
-const recentSongs = () => Object.entries(cacheMeta).sort((a, b) => b[1].lastPlayed - a[1].lastPlayed).map(([id]) => songsById[id]).filter(Boolean);
+const offlineSongs = () => Object.entries(cacheMeta).sort((a, b) => b[1].lastPlayed - a[1].lastPlayed).map(([id]) => songsById[id]).filter(Boolean).filter(isCached);   // songs saved on this phone (newest first), they play without internet
+const recentSongs = () => Object.entries(cacheMeta).filter(([, m]) => !m.auto).sort((a, b) => b[1].lastPlayed - a[1].lastPlayed).map(([id]) => songsById[id]).filter(Boolean);
 const allSongs = () => Object.values(songsById).sort((a, b) => titleOf(a).localeCompare(titleOf(b)));
 const favSongs = () => allSongs().filter(s => favs.has(s.id));
 const aiCount = list => list.filter(x => hasAI(live(x))).length;
@@ -3532,8 +3747,8 @@ function render(){
   $('#hello').textContent = '';
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === nav.tab));   // the tab bar always shows where you are
   // the small title shown in the top bar once the page is scrolled (phones)
-  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline','songbook','queue','library','ready'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
-  $('#hdTitle').textContent = { home: worldOf() === 'karaoke' ? 'Songbook' : 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline', songbook: 'Songbook', ready: 'Ready to sing', queue: 'Reserved', library: 'Library' }[nav.view] || (pl ? pl.name : '');
+  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline','songbook','queue','library','ready','lyrcheck'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
+  $('#hdTitle').textContent = { home: worldOf() === 'karaoke' ? 'Songbook' : 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline', songbook: 'Songbook', ready: 'Ready to sing', queue: 'Reserved', library: 'Library', lyrcheck: 'Lyrics to check' }[nav.view] || (pl ? pl.name : '');
   if (!library || !library.playlists) {
     v.innerHTML = `<div class="empty"><div class="emptyart">${cover('MyK', 'xl')}</div>
       ${cfg.token ? '<b>No songs yet</b><p>Put MP3s in Drive › My Karaoke › Songs, then tap sync at the top.</p>'
@@ -3551,6 +3766,7 @@ function render(){
   else if (nav.view === 'offline') renderList(v, 'Available offline', offlineSongs(), 'offline');
   else if (nav.view === 'songbook') renderList(v, 'Songbook', allSongs().filter(hasAI), 'songbook');
   else if (nav.view === 'ready') renderList(v, 'Ready to sing', allSongs().filter(ready), 'ready');
+  else if (nav.view === 'lyrcheck') renderList(v, 'Lyrics to check', lyrCheckList(), 'lyrcheck');
   else {
     const p = library.playlists.find(x => x.id === nav.id);
     if (!p) { nav = { tab: 'home', view: 'home' }; return render(); }
@@ -3803,6 +4019,7 @@ function renderPlayerHome(v){
         : `<button class="pill" data-pp>${icon('play')}Play</button>${hasAI(feat) ? `<button class="pill alt" data-sg>${icon('mic')}Sing along</button>` : ''}`}</div></section>`;
   }
   h += remoteRow();
+  h += colabRow() + lyrCheckRow();
   if (mx.length) h += `<div class="sechead"><h2 class="sec">Made for you</h2></div><div class="shelf wide mixes">` + mx.map((m, i) =>
     `<button class="card mix" data-mix="${i}">${mosaic(m.list, m.name, 'md')}<div class="name">${esc(m.name)}</div><div class="sub">${esc(m.sub)}</div></button>`).join('') + `</div>`;
   if (rec.length) h += `<div class="sechead"><h2 class="sec">Recently played</h2><button class="link" data-go="recent">See all</button></div><div class="shelf">` + rec.map((s, i) =>
@@ -3884,8 +4101,8 @@ function renderList(v, title, list, kind, pl){
             : mosaic(pl ? pl.songs : list, title, 'xl');
   const isOff = kind === 'offline';
   const isBook = kind === 'songbook';
-  const kick = isBook ? 'Karaoke' : isAll || kind === 'ready' ? 'Library' : isFav ? 'Your favorites' : kind === 'recent' || isOff ? 'On this device' : 'Playlist';
-  const sub = isBook ? plural(list.length, 'song') + ' ready to sing · every song has its number' : isOff ? (list.length ? plural(list.length, 'song') + ' · play without internet' : '') : kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : plural(list.length, 'song') + (list.some(ready) ? ` · <span class="rdyn"><i class="okdot"></i>${list.filter(ready).length} ready</span>` : '');
+  const kick = kind === 'lyrcheck' ? 'Lyrics report card' : isBook ? 'Karaoke' : isAll || kind === 'ready' ? 'Library' : isFav ? 'Your favorites' : kind === 'recent' || isOff ? 'On this device' : 'Playlist';
+  const sub = kind === 'lyrcheck' ? `${plural(list.length, 'song')} · worst first. Tap one: it plays and its lyrics open. Paste the right words, then tap Save and re-time` : isBook ? plural(list.length, 'song') + ' ready to sing · every song has its number' : isOff ? (list.length ? plural(list.length, 'song') + ' · play without internet' : '') : kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : plural(list.length, 'song') + (list.some(ready) ? ` · <span class="rdyn"><i class="okdot"></i>${list.filter(ready).length} ready</span>` : '');
   const back = kind === 'favs' && worldOf() === 'player' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : nav.tab === 'library' ? 'Library' : worldOf() === 'karaoke' ? 'Songbook' : 'Home'}</button>`;
   const bgId = (list.find(s => s.cover) || {}).cover, big = list.length > 12;
   if (isFav && !list.length) {           // nothing saved yet: a plain page like Recordings, no big empty header
@@ -3909,10 +4126,10 @@ function renderList(v, title, list, kind, pl){
     const q = listUi.q.trim().toLowerCase();
     let l = q ? list.filter(s => [titleOf(s), artistOf(s), s.name].some(x => x && x.toLowerCase().includes(q)) || songCode(s).startsWith(q)) : list.slice();
     if (big && listUi.sort === 'artist') l.sort((a, c) => (!artistOf(a) - !artistOf(c)) || (artistOf(a) || '').localeCompare(artistOf(c) || '', undefined, { sensitivity: 'base' }) || titleOf(a).localeCompare(titleOf(c)));
-    else if (big && kind !== 'recent' && kind !== 'offline') l.sort((a, c) => titleOf(a).localeCompare(titleOf(c)));
+    else if (big && kind !== 'recent' && kind !== 'offline' && kind !== 'lyrcheck') l.sort((a, c) => titleOf(a).localeCompare(titleOf(c)));
     return l;
   };
-  const draw = () => { const l = shown(), box = $('#listRows'); box.innerHTML = ''; if (!l.length) box.innerHTML = `<div class="empty"><p>No song matches “${esc(listUi.q)}”.</p></div>`; else mountRows(box, l, kind !== 'pl', !big || q() || kind === 'recent' || kind === 'offline' ? null : listUi.sort === 'artist' ? s => artistOf(s) || 'Artist not known yet' : s => { const c = (titleOf(s)[0] || '#').toUpperCase(); return /\p{L}/u.test(c) ? c.normalize('NFD')[0] : '#'; }); document.querySelectorAll('.lsort button').forEach(x => x.classList.toggle('on', x.dataset.s === listUi.sort)); return l; };
+  const draw = () => { const l = shown(), box = $('#listRows'); box.innerHTML = ''; if (!l.length) box.innerHTML = `<div class="empty"><p>No song matches “${esc(listUi.q)}”.</p></div>`; else mountRows(box, l, kind !== 'pl', !big || q() || kind === 'recent' || kind === 'offline' || kind === 'lyrcheck' ? null : listUi.sort === 'artist' ? s => artistOf(s) || 'Artist not known yet' : s => { const c = (titleOf(s)[0] || '#').toUpperCase(); return /\p{L}/u.test(c) ? c.normalize('NFD')[0] : '#'; }); document.querySelectorAll('.lsort button').forEach(x => x.classList.toggle('on', x.dataset.s === listUi.sort)); return l; };
   let cur = draw();
   if (big) {
     $('#lq').oninput = () => { listUi.q = $('#lq').value; cur = draw(); };
@@ -3928,7 +4145,7 @@ function songRows(list, showPl, off){
   off = off || 0;
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}"><span class="swp l" aria-hidden="true">${icon('next')}Play next</span><span class="swp r" aria-hidden="true">Up next${icon('queue')}</span>
     <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name"><span class="nt">${esc(titleOf(s))}</span>${okDot(s)}${isCached(s) ? `<i class="offtag" title="Saved on this phone: plays without internet" aria-label="Available offline">${icon('saved')}</i>` : ''}</div>
-      <div class="sub">${[worldOf() === 'karaoke' ? (hasAI(s) ? `<span class="code">No. ${songCode(s)}</span>` : '<span class="notready">Not ready for karaoke</span>') : '', artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span>` : '', showPl && s.pl ? esc(s.pl) : ''].filter(Boolean).join(' · ')}</div></div>
+      <div class="sub">${[nav.view === 'lyrcheck' ? lyrTag(s) : '', worldOf() === 'karaoke' ? (hasAI(s) ? `<span class="code">No. ${songCode(s)}</span>` : '<span class="notready">Not ready for karaoke</span>') : '', artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span>` : '', showPl && s.pl ? esc(s.pl) : '', nav.view === 'lyrcheck' ? '' : lyrTag(s)].filter(Boolean).join(' · ')}</div></div>
       ${favs.has(s.id) ? icon('heartf', 'fav') : ''}</button>
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
 }
@@ -6508,6 +6725,7 @@ function styleButtons(){
 function setUi(){
   document.querySelectorAll('#setTap button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.tapMode));
   document.querySelectorAll('#setRecQ button').forEach(b => b.classList.toggle('on', +b.dataset.v === +cfg.recQ));
+  if ($('#setAutoSave')) $('#setAutoSave').checked = cfg.autoSave !== false;
   $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setMotion').checked = cfg.motion; $('#setXf').checked = cfg.xfade; $('#setBeat').checked = cfg.beat;
   document.documentElement.classList.toggle('still', !cfg.motion);
 }
