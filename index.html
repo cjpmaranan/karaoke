@@ -2012,6 +2012,63 @@ html[data-world=player] .worldsw button.on .wi{color:#06223a}
 .sbpad button{display:grid;place-items:center}
 .sbhead .pill{display:inline-flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap}
 
+/* ================= two separate sides: Karaoke and Player ================= */
+/* each side has its own colour: Karaoke gold, Player sky blue (buttons, active tab, accents) */
+html[data-world=player]{--wipe:#7fd6ff;--wipe2:#43b4ff;--acc:#7fd6ff}
+@supports (color:color-mix(in srgb,red,blue)){html[data-world=player] #stage.tinted{--wipe:color-mix(in srgb,var(--tint) 40%,#7fd6ff)}}
+html[data-world=player] #tabs button.on::before{background:#7fd6ff1f}
+.worldsw{display:none}
+/* the menu: the middle button jumps to the other side */
+#tabs .swap .sw{width:44px;height:44px;margin-top:-18px;border-radius:50%;display:grid;place-items:center;color:#071022;
+  background:linear-gradient(145deg,#7fd6ff,#4f8dff);box-shadow:0 10px 24px -10px #4f8dffcc,0 0 0 4px #070b1f}
+html[data-world=player] #tabs .swap .sw{background:linear-gradient(145deg,#ffd56a,#ffb000);box-shadow:0 10px 24px -10px #ffb000cc,0 0 0 4px #070b1f;color:#1a1200}
+#tabs .swap .sw .i{width:22px;height:22px;color:inherit!important}
+#tabs .swap span:last-child{font-size:11px}
+#tabs button{position:relative}
+#tabs .tabn{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:99px;font-style:normal;font-size:11px;font-weight:800;line-height:17px;text-align:center;background:var(--wipe);color:#1a1200}
+@media (min-width:900px){
+  #tabs .swap{flex-direction:row;justify-content:flex-start;gap:12px;margin:6px 0 14px;order:-1}
+  #tabs .brand{order:-2}
+  #tabs .swap .sw{width:34px;height:34px;margin:0;box-shadow:none}
+  #tabs .swap span:last-child{font-size:14px}
+  #tabs .swap span:last-child::before{content:"Switch to "}
+  #tabs .tabn{top:50%;left:auto;right:12px;transform:translateY(-50%)}
+}
+/* Karaoke: reserved strip on the Songbook page, and the Reserved page */
+.resbar{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:12px 14px;border-radius:18px;text-align:left;background:color-mix(in srgb,var(--wipe) 14%,#ffffff08);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wipe) 35%,transparent)}
+.resbar > .i{width:22px;height:22px;color:var(--wipe);flex:none}
+.resbar span{flex:1;min-width:0;display:flex;flex-direction:column}
+.resbar b{font-weight:800}.resbar small{color:#ffffffa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.resbar .chev{transform:rotate(-90deg);width:18px;height:18px;opacity:.7}
+.nowsing{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:24px;margin-bottom:6px;background:linear-gradient(150deg,color-mix(in srgb,var(--wipe) 18%,#1b1f45),#121735);box-shadow:inset 0 0 0 1px #ffffff14}
+.nowsing .kick{font-size:12px;font-weight:700;color:var(--wipe)}
+.nowsing .scrow{display:flex;align-items:center;gap:14px}.nowsing .sctitle{font-family:"Bricolage",var(--disp);font-size:22px;font-weight:800}
+.nowsing .sub{color:#ffffffa6;font-size:13.5px}
+.nowsing .pill{align-self:flex-start;flex:none;display:inline-flex;align-items:center;gap:8px;padding:10px 18px}
+.qrow .ghost .up{transform:rotate(180deg)}
+/* Player: Library */
+.grid.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.grid.lib .card .cov.md{width:100%;height:auto;aspect-ratio:1}
+/* the song screen: one bridge to the other side instead of the old switch */
+#modeSw{display:none!important}
+.bridge{display:inline-flex;align-items:center;gap:8px;margin:0 auto;padding:9px 16px;border-radius:999px;font-weight:700;font-size:14px;color:#fff;
+  background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff1f;transition:background .2s}
+.bridge .i{width:17px;height:17px;color:var(--wipe)}
+.bridge:active{background:#ffffff26}
+/* first time: choose a side */
+#wchoose{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:#04060fd9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transition:opacity .3s}
+#wchoose.show{opacity:1}
+.wcbox{width:min(100%,440px);display:flex;flex-direction:column;gap:12px}
+.wcbox h2{margin:0;font-family:"Bricolage",var(--disp);font-size:30px;font-weight:800;letter-spacing:-.02em}
+.wcbox p{margin:0 0 6px;color:var(--mut)}
+.wc{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;padding:18px;border-radius:22px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff17}
+.wc .wi{grid-row:span 2;width:52px;height:52px;border-radius:16px;display:grid;place-items:center}
+.wc .wi .i{width:26px;height:26px}
+.wc.k .wi{background:#ffc93c;color:#1a1200}.wc.p .wi{background:#7fd6ff;color:#06223a}
+.wc b{font-family:"Bricolage",var(--disp);font-size:20px;font-weight:800}.wc small{color:#ffffffa6;font-size:13.5px;line-height:1.35}
+.nowsing .cov{width:72px!important;height:72px!important;flex:none;border-radius:16px}
+.nowsing .scrow .t{min-width:0}.nowsing .sctitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -2029,6 +2086,8 @@ html[data-world=player] .worldsw button.on .wi{color:#06223a}
     <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></g></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></g></symbol>
     <symbol id="i-bksp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></g></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M9 7.5h6M9 11h4"/></g></symbol>
+    <symbol id="i-library" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M9.5 4v16"/><path d="M14 4.6l4.4 15"/></g></symbol>
     <symbol id="i-saved" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8m-3.6-3.6L12 15.5l3.6-3.6"/></g></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9.5l6 6 6-6"/></symbol>
     <symbol id="i-lyrics" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M19 9v8.2"/><circle cx="17.2" cy="17.6" r="1.9" fill="currentColor" stroke="none"/></g></symbol>
@@ -2090,6 +2149,7 @@ html[data-world=player] .worldsw button.on .wi{color:#06223a}
   <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i><i id="spot"></i></div><i id="lyrShade" aria-hidden="true"></i>
   <div class="stop">
     <button class="ctl hb" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
+    <button class="bridge" id="bridgeBtn" hidden></button>
     <div class="modesw" id="modeSw" role="group" aria-label="Mode">
       <button data-m="sing" class="on" aria-pressed="true">Karaoke</button>
       <button data-m="listen" aria-pressed="false">Player</button>
@@ -2414,7 +2474,7 @@ html[data-world=player] .worldsw button.on .wi{color:#06223a}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1625';
+const APP_VERSION = 'v26.12.15-1702';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2818,8 +2878,8 @@ function render(){
   { const k = viewKey(); if (k !== lastRendered) { lastRendered = k; v.classList.remove('pagein'); void v.offsetWidth; v.classList.add('pagein'); } }
   $('#hello').textContent = '';
   // the small title shown in the top bar once the page is scrolled (phones)
-  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline','songbook'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
-  $('#hdTitle').textContent = { home: 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline', songbook: 'Songbook' }[nav.view] || (pl ? pl.name : '');
+  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline','songbook','queue','library'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
+  $('#hdTitle').textContent = { home: worldOf() === 'karaoke' ? 'Songbook' : 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline', songbook: 'Songbook', queue: 'Reserved', library: 'Library' }[nav.view] || (pl ? pl.name : '');
   v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade');
   if (!library || !library.playlists) {
     v.innerHTML = `<div class="empty"><div class="emptyart">${cover('My Karaoke', 'xl')}</div>
@@ -2832,6 +2892,8 @@ function render(){
   else if (nav.view === 'search') renderSearch(v);
   else if (nav.view === 'favs') renderList(v, 'Favorites', favSongs(), 'favs');
   else if (nav.view === 'recs') renderRecs(v);
+  else if (nav.view === 'queue') renderQueue(v);
+  else if (nav.view === 'library') renderLibrary(v);
   else if (nav.view === 'recent') renderList(v, 'Recently played', recentSongs(), 'recent');
   else if (nav.view === 'all') renderList(v, 'All songs', allSongs(), 'all');
   else if (nav.view === 'offline') renderList(v, 'Available offline', offlineSongs(), 'offline');
@@ -2876,17 +2938,53 @@ function openSong(s, list){
 // picked for you (from what you play, finish, skip and love — all learned on this phone).
 const worldOf = () => cfg.world || (cfg.tapMode === 'listen' ? 'player' : 'karaoke');
 function setWorld(w, fromStage){
-  if (w === worldOf() && !fromStage) return;
+  if (w === worldOf() && !fromStage && LS.get('world', '')) return;
   cfg.world = w; LS.set('world', w); cfg.tapMode = w === 'player' ? 'listen' : 'sing'; LS.set('tapMode', cfg.tapMode);
   document.documentElement.dataset.world = w;
+  if (!TABS[w].some(t => t[0] === nav.tab)) nav = { tab: 'home', view: 'home', id: null };
+  drawTabs(); updateBridge();
   if (!fromStage && current) {                                    // one switch for the whole app: the song playing now follows it, from the same spot
     if (w === 'karaoke' && !hasAI(current)) toast("This song's clean music isn't ready yet, so it keeps playing in Player");
     else setMode(w === 'player' ? 'listen' : 'sing');
     if (w === 'player') { play.radio = !play.list.length || play.radio; topUpRadio(); updateUpNext(); }
   }
-  if (nav.view === 'home') render();
+  render(); scrollTo(0, 0);
 }
 document.documentElement.dataset.world = worldOf();
+// Each side has its own menu: Karaoke = Songbook, Search, Reserved, Recordings · Player = Home, Search, Library, Favorites.
+// The middle button jumps to the other side.
+const TABS = {
+  karaoke: [['home', 'book', 'Songbook'], ['search', 'search', 'Search'], ['swap', 'phones', 'Player'], ['queue', 'queue', 'Reserved'], ['recs', 'wave', 'Recordings']],
+  player: [['home', 'home', 'Home'], ['search', 'search', 'Search'], ['swap', 'mic', 'Karaoke'], ['library', 'library', 'Library'], ['favs', 'heart', 'Favorites']]
+};
+function drawTabs(){
+  const t = $('#tabs'), w = worldOf(), brand = t.querySelector('.brand');
+  t.innerHTML = '';
+  if (brand) t.appendChild(brand);
+  t.insertAdjacentHTML('beforeend', TABS[w].map(([k, ic, l]) => k === 'swap'
+    ? `<button data-tab="swap" class="swap" aria-label="Switch to ${l}" title="Switch to ${l}"><span class="sw">${icon(ic)}</span><span>${l}</span></button>`
+    : `<button data-tab="${k}"${nav.tab === k ? ' class="on"' : ''}>${icon(ic)}<span>${l}</span>${k === 'queue' ? '<em class="tabn" id="tabN"></em>' : ''}</button>`).join(''));
+  t.querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.tab === 'swap' ? smooth(() => setWorld(worldOf() === 'karaoke' ? 'player' : 'karaoke'), 'page') : setTab(b.dataset.tab));
+  tabCount();
+}
+function tabCount(){ const n = $('#tabN'); if (n) { n.textContent = reserve.length || ''; n.hidden = !reserve.length; } }
+// on the song screen, one clear bridge to the other side (the song keeps playing from the same spot)
+function updateBridge(){
+  const b = $('#bridgeBtn'); if (!b) return;
+  const k = worldOf() === 'karaoke', can = k || (current && hasAI(current));
+  b.hidden = !current || !can;
+  b.innerHTML = k ? `${icon('phones')}<span>Listen instead</span>` : `${icon('mic')}<span>Sing this</span>`;
+}
+// first time: choose how to use the app
+function worldChooser(){
+  if (LS.get('world', '') || !cfg.token) return;
+  const d = document.createElement('div'); d.id = 'wchoose';
+  d.innerHTML = `<div class="wcbox"><h2>How do you want to start?</h2><p>You can switch any time with the middle button.</p>
+    <button data-w="karaoke" class="wc k"><span class="wi">${icon('mic')}</span><b>Karaoke</b><small>A songbook with song numbers, reserve songs, sing with lyrics and clean music</small></button>
+    <button data-w="player" class="wc p"><span class="wi">${icon('phones')}</span><b>Player</b><small>Your music like a music app, with mixes and songs picked for you</small></button></div>`;
+  document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('show'));
+  d.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { setWorld(b.dataset.w); d.classList.remove('show'); setTimeout(() => d.remove(), 350); });
+}
 
 // ---------- what you play: the app learns your taste from it ----------
 const tasteLog = { stats: LS.get('stats', {}), pairs: LS.get('pairs', {}), cur: null, session: [] };
@@ -3005,7 +3103,8 @@ function playMix(m, shuf){ tasteLog.dislike = []; play.radio = false; listenFrom
 // ---------- Home: the two worlds ----------
 function worldSwitch(){
   const w = worldOf(), u = LS.get('user', '');
-  return `<h1 class="pagetitle">${esc(greet().split(',')[0])}</h1>${u ? `<p class="pagesub">${w === 'karaoke' ? 'Ready to sing' : 'What are we listening to'}, ${esc(u)}?</p>` : ''}<div class="worldsw" role="tablist" aria-label="Choose how to use the app">
+  return w === 'karaoke' ? `<h1 class="pagetitle">Songbook</h1><p class="pagesub">Find your song, reserve it, and sing</p>` : `<h1 class="pagetitle">${esc(greet().split(',')[0])}</h1>${u ? `<p class="pagesub">What are we listening to, ${esc(u)}?</p>` : ''}`;
+  return `<div class="worldsw" role="tablist" aria-label="Choose how to use the app">
     <button role="tab" aria-selected="${w === 'karaoke'}" class="${w === 'karaoke' ? 'on' : ''}" data-world="karaoke"><span class="wi">${icon('mic')}</span><span class="wt"><b>Karaoke</b><small>Sing with lyrics</small></span></button>
     <button role="tab" aria-selected="${w === 'player'}" class="${w === 'player' ? 'on' : ''}" data-world="player"><span class="wi">${icon('phones')}</span><span class="wt"><b>Player</b><small>Listen like a music app</small></span></button></div>`;
 }
@@ -3031,11 +3130,12 @@ const kb = { v: '' };
 function renderKaraokeHome(v){
   const all = allSongs(), ready2 = all.filter(hasAI), sung = Object.entries(tasteLog.stats).filter(([id, s]) => s.k && songsById[id] && hasAI(songsById[id])).sort((a, b) => b[1].k - a[1].k || b[1].l - a[1].l).map(([id]) => live(songsById[id]));
   let h = worldSwitch();
-  h += `<section class="songbook"><div class="sbhead"><div><span class="kick">Songbook</span><h2>Enter a song number</h2></div><button class="pill alt sm" data-go="songbook">${icon('lyrics')}Browse</button></div>
+  h += `<section class="songbook"><div class="sbhead"><div><h2>Enter a song number</h2></div><button class="pill alt sm" data-go="songbook">${icon('lyrics')}Browse</button></div>
     <div class="sbrow"><div class="sbdisp" aria-live="polite">${[0, 1, 2, 3, 4].map(k => `<i class="${kb.v[k] ? 'f' : ''}">${kb.v[k] || ''}</i>`).join('')}</div>
       <div class="sbpad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => `<button data-k="${k}" aria-label="${k === 'del' ? 'Delete' : k === 'ok' ? 'Sing' : k}">${k === 'del' ? icon('bksp') : k === 'ok' ? icon('mic') : k}</button>`).join('')}</div></div>
     <div class="sbres" id="sbRes"></div></section>`;
-  if (reserve.length) {
+  if (reserve.length) h += `<button class="resbar" data-go2="queue">${icon('queue')}<span><b>${plural(reserve.length, 'song')} reserved</b><small>Next: ${esc(titleOf(reserve[0]))}</small></span>${icon('down', 'chev')}</button>`;
+  if (false) {
     h += `<div class="sechead"><h2 class="sec">Reserved <span class="cnt2">${reserve.length}</span></h2><button class="link" data-clr>Clear</button></div><div class="queue">` + reserve.slice(0, 6).map((s, i) =>
       `<div class="qrow"><span class="n">${i + 1}</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}</div></div>
        <button class="ghost" data-rm="${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`).join('') + (reserve.length > 6 ? `<div class="qmore">+${reserve.length - 6} more</div>` : '') + `</div>` +
@@ -3049,6 +3149,7 @@ function renderKaraokeHome(v){
   h += plShelf(all, true);
   if (ready2.length) h += `<div class="sechead"><h2 class="sec">Ready to sing</h2><button class="link" data-go="songbook">See all ${ready2.length}</button></div><div class="rows" id="homeRows"></div>`;
   v.innerHTML = h; bindHomeCommon(v);
+  v.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => setTab(b.dataset.go2));
   if (ready2.length) mountRows($('#homeRows'), ready2.slice(0, 8).map(live), true);
   v.querySelectorAll('[data-k2]').forEach(el => el.onclick = () => openSong(sung[+el.dataset.k2], sung));
   const sr = $('#startRes'); if (sr) sr.onclick = () => { const s = reserve.shift(); updateUpNext(); singNow(s); };
@@ -3072,6 +3173,34 @@ function renderKaraokeHome(v){
     draw();
   });
   draw();
+}
+// Karaoke · Reserved: who's singing now and the songs waiting, like the videoke's reserve list
+function renderQueue(v){
+  const now = current && play.mode === 'sing' ? current : null;
+  let h = `<h1 class="pagetitle">Reserved</h1><p class="pagesub">${reserve.length ? plural(reserve.length, 'song') + ' waiting' : 'Songs you reserve play one after another'}</p>`;
+  if (now) h += `<section class="nowsing"><span class="kick">${eng.playing ? 'Now singing' : 'Paused'}</span><div class="scrow">${songCover(now, 'md')}<div class="t"><div class="sctitle">${esc(titleOf(now))}</div><div class="sub">No. ${songCode(now)}${artistOf(now) ? ' · ' + esc(artistOf(now)) : ''}</div></div></div><button class="pill sm" id="openNow">${icon('mic')}Open</button></section>`;
+  if (reserve.length) h += `<div class="sechead"><h2 class="sec">Up next</h2><button class="link" data-clr>Clear all</button></div><div class="queue">` + reserve.map((s, i) =>
+      `<div class="qrow"><span class="n">${i + 1}</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}</div></div>
+       ${i ? `<button class="ghost" data-up="${i}" aria-label="Move up">${icon('down', 'up')}</button>` : ''}<button class="ghost" data-rm="${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`).join('') + `</div>` +
+      (now ? '' : `<button class="pill wide" id="startRes">${icon('mic')}Start singing</button>`);
+  else h += `<div class="empty"><div class="helpicon">${icon('queue')}</div><b>Nothing reserved</b><p>Pick songs in the Songbook. While someone sings, new picks wait here in line.</p><button class="pill" id="goBook">${icon('book')}Open the Songbook</button></div>`;
+  v.innerHTML = h; hydrate(v); bindHomeCommon(v);
+  v.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { const i = +b.dataset.up; [reserve[i - 1], reserve[i]] = [reserve[i], reserve[i - 1]]; updateUpNext(); render(); });
+  const on = $('#openNow'); if (on) on.onclick = openStage;
+  const sr = $('#startRes'); if (sr) sr.onclick = () => { const s = reserve.shift(); updateUpNext(); singNow(s); };
+  const gb = $('#goBook'); if (gb) gb.onclick = () => setTab('home');
+}
+// Player · Library: everything you have, like a music app's library
+function renderLibrary(v){
+  const all = allSongs(), fv = favSongs(), offl = offlineSongs(), rec = recentSongs();
+  const card = (go, list, name, sub, badge) => `<button class="card" ${go}>${mosaic(list, name, 'md', badge || '')}<div class="name">${esc(name)}</div><div class="sub">${sub}</div></button>`;
+  v.innerHTML = `<h1 class="pagetitle">Library</h1><p class="pagesub">${plural(all.length, 'song')} in your Google Drive</p><div class="grid lib">` +
+    card('data-go="all"', all, 'All songs', plural(all.length, 'song')) +
+    card('data-go="favs"', fv, 'Favorites', fv.length ? plural(fv.length, 'song') : 'None yet', `<span class="favbadge">${icon('heartf')}</span>`) +
+    (rec.length ? card('data-go="recent"', rec, 'Recently played', plural(rec.length, 'song')) : '') +
+    card('data-go="offline"', offl, 'Available offline', offl.length ? plural(offl.length, 'song') : 'None yet', `<span class="favbadge offbadge">${icon('saved')}</span>`) +
+    library.playlists.map(p => card(`data-pl="${esc(p.id)}"`, p.songs, p.name, p.songs.length ? plural(p.songs.length, 'song') : 'Empty')).join('') + `</div>`;
+  hydrate(v); bindHomeCommon(v);
 }
 // choosing a song in Karaoke: sing it now, or (like a videoke) reserve it while someone is singing
 function karaokePick(s){
@@ -3165,7 +3294,7 @@ function renderList(v, title, list, kind, pl){
   const isBook = kind === 'songbook';
   const kick = isBook ? 'Karaoke' : isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' || isOff ? 'On this device' : 'Playlist';
   const sub = isBook ? plural(list.length, 'song') + ' ready to sing · every song has its number' : isOff ? (list.length ? plural(list.length, 'song') + ' · play without internet' : '') : kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : plural(list.length, 'song');
-  const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Home'}</button>`;
+  const back = kind === 'favs' && worldOf() === 'player' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : nav.tab === 'library' ? 'Library' : worldOf() === 'karaoke' ? 'Songbook' : 'Home'}</button>`;
   const bgId = (list.find(s => s.cover) || {}).cover, big = list.length > 12;
   if (isFav && !list.length) {           // nothing saved yet: a plain page like Recordings, no big empty header
     v.innerHTML = `<h1 class="pagetitle">Favorites</h1><p class="pagesub">Songs you love, in one place</p>
@@ -3174,7 +3303,7 @@ function renderList(v, title, list, kind, pl){
   }
   v.innerHTML = `<div class="phead album" style="--h1:${isFav ? 340 : hue(title)}"><div class="pbg" aria-hidden="true"></div>${back}
       <div class="phrow">${art}<div class="t"><span class="kick">${kick}</span><h1 class="ph">${esc(title)}</h1><div class="sub">${sub}</div></div></div>
-      ${list.length ? `<div class="lacts"><button class="pill" id="singAll">${icon('mic')}Sing all</button><button class="pill alt" id="lsnAll">${icon('phones')}Listen</button><button class="pill alt sq" id="shufAll" aria-label="Shuffle karaoke">${icon('shuffle')}<span>Shuffle</span></button></div>` : ''}</div>` +
+      ${list.length ? (worldOf() === 'karaoke' ? `<div class="lacts"><button class="pill" id="singAll">${icon('mic')}Sing all</button><button class="pill alt" id="shufAll">${icon('shuffle')}<span>Surprise me</span></button><button hidden id="lsnAll"></button></div>` : `<div class="lacts"><button class="pill" id="lsnAll">${icon('play')}Play</button><button class="pill alt" id="shufAll">${icon('shuffle')}<span>Shuffle</span></button><button hidden id="singAll"></button></div>`) : ''}</div>` +
     (big ? `<div class="ltools"><div class="lfilter">${icon('search')}<input id="lq" type="search" placeholder="Find in ${esc(title)}" autocomplete="off" value="${esc(listUi.q)}"></div>
       <div class="seg lsort" role="group" aria-label="Sort"><button data-s="title">Title</button><button data-s="artist">Artist</button></div></div>` : '') +
     (list.length ? `<div class="rows" id="listRows"></div>`
@@ -3199,7 +3328,8 @@ function renderList(v, title, list, kind, pl){
   }
   $('#singAll').onclick = () => singList(cur);
   $('#lsnAll').onclick = () => listenFrom(cur);
-  $('#shufAll').onclick = () => { singList(shuffled(cur)); play.shuffle = true; play.list = cur.filter(playable).map(live); applyModeUi(); };
+  $('#shufAll').onclick = () => { if (worldOf() === 'player') { play.radio = false; return listenFrom(cur, null, true); } singList(shuffled(cur)); play.shuffle = true; play.list = cur.filter(playable).map(live); applyModeUi(); };
+  if (worldOf() === 'player') $('#lsnAll').onclick = () => { play.radio = false; listenFrom(cur); };
 }
 
 function songRows(list, showPl, off){
@@ -5143,6 +5273,7 @@ function softImage(u){
   softCache.set(u, p); return p;
 }
 function showSongInfo(s){
+  setTimeout(updateBridge, 0);
   if ($('#stage').classList.contains('tv')) setTimeout(tvInfo, 0);
   const stg = $('#stage');
   stg.style.setProperty('--h1', hue(titleOf(s)));
@@ -5206,6 +5337,7 @@ function updateSoundSum(){
 function updateMicBtn(){ const on = !!mic.stream; $('#micBtn').classList.toggle('on', on); $('#micBtn span').textContent = on ? 'Mic on' : 'Mic off'; $('#micState').textContent = on ? 'On' : 'Off'; $('#micSec').classList.toggle('off', !on); }
 function updateRecBtn(){ const on = rec.active; $('#stage').classList.toggle('recording', on); $('#recBtn').classList.toggle('on', on); $('#recBtn use').setAttribute('href', on ? '#i-stop' : '#i-rec'); $('#recBtn span').textContent = on ? 'Stop' : 'Record'; }
 function updateUpNext(){
+  tabCount(); if (nav.view === 'queue' && !$('#stage').classList.contains('show')) setTimeout(render, 0);
   if ($('#stage').classList.contains('tv')) setTimeout(tvInfo, 0);
   const up = upcoming();
   $('#miniNext').hidden = !up.length;
@@ -5409,7 +5541,8 @@ const onFs = () => { const on = !!fsEl(); document.documentElement.classList.tog
 document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
 
 // ================= controls =================
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+drawTabs(); setTimeout(worldChooser, 600);
+$('#bridgeBtn').onclick = () => smooth(() => setWorld(worldOf() === 'karaoke' ? 'player' : 'karaoke'), 'mode');
 $('#stClose').onclick = closeStage;
 $('#mini').onclick = e => { if (e.target.closest('#miniPlay,#miniNext')) return; if (current && !filter) togglePlay(); openStage(); };
 $('#miniPlay').onclick = togglePlay;
@@ -5633,7 +5766,7 @@ $('#siForm').onsubmit = async e => {
     cfg.token = j.token; LS.set('token', j.token); LS.set('user', j.user);
     $('#siPass').value = '';
     $('#signin').classList.remove('show');
-    render(); sync(true);
+    render(); sync(true); setTimeout(worldChooser, 900);
   } catch (err) { toast(err.message); }
   finally { btn.textContent = 'Sign in'; btn.disabled = false; }
 };
@@ -6274,7 +6407,7 @@ addEventListener('unhandledrejection', e => { console.warn('promise error caught
     if (!s || Date.now() - s.at > 12 * 3600e3) return;
     if (!Object.keys(songsById).length) { if (++tries < 40) setTimeout(restore, 250); return; }      // wait for the song list
     if (s.nav && s.nav.view) {
-      const okView = ['home', 'search', 'favs', 'recs', 'recent', 'all', 'offline', 'songbook'].includes(s.nav.view) || (library.playlists || []).some(p => p.id === s.nav.id);
+      const okView = ['home', 'search', 'favs', 'recs', 'recent', 'all', 'offline', 'songbook', 'queue', 'library'].includes(s.nav.view) || (library.playlists || []).some(p => p.id === s.nav.id);
       if (okView) { nav = s.nav; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === nav.tab)); render(); setTimeout(() => scrollTo(0, s.y || 0), 60); }
     }
     const song = s.id && songsById[s.id];
