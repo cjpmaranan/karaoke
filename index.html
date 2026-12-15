@@ -2275,7 +2275,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0755';
+const APP_VERSION = 'v26.12.15-0807';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3807,7 +3807,49 @@ function repairLines(){
 }
 // Exact timing for one lyric line, read from the singer's own voice track:
 // the line starts on the singer's first sound, and each word starts on a real sung attack.
+// Syllables: a long word fills syllable by syllable ("ha-bang-bu-hay"), each syllable starting on the singer's
+// own attack, so a stretched word moves exactly with the voice instead of sliding evenly.
+function syllables(w){
+  const x = (w || '').toLowerCase().replace(/[^a-z\u00c0-\u024f'-]/g, '');
+  const parts = x.split('-').flatMap(p => p.match(/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/g) || (p ? [p] : []));
+  return parts.length ? parts : [x];
+}
+function addSyllables(tm, i){
+  const l = lyr.lines[i]; if (!l || !l.ws) return;
+  const off = lyrOffset, F = t => (t + off) / EF, voicedAt = (a, b, f) => {   // time where the voice has sung share f of a..b
+    if (!venv) return a + f * (b - a);
+    const k0 = Math.floor(F(a)), k1 = Math.ceil(F(b)); let tot = 0; for (let k = k0; k < k1; k++) if (venv[k] >= vthr) tot++;
+    if (tot < 4) return a + f * (b - a);
+    let c = 0; const want = f * tot; for (let k = k0; k < k1; k++) { if (venv[k] >= vthr) c++; if (c >= want) return Math.max(a, Math.min(b, k * EF - off)); }
+    return a + f * (b - a);
+  };
+  tm.w.forEach((r, q) => {
+    const txt = l.ws[q] && l.ws[q].el ? l.ws[q].el.textContent : ''; delete r.k;
+    const sy = syllables(txt), D = r.e - r.s; if (sy.length < 2 || D < 0.45) return;
+    const tot = sy.reduce((a, b) => a + b.length, 0) || 1; let acc = 0;
+    const fr = sy.slice(0, -1).map(p => (acc += p.length) / tot);
+    // the singer's attacks inside this word
+    const pk = [];
+    if (vons) for (let k = Math.ceil(F(r.s + 0.08)), kb = Math.floor(F(r.e - 0.05)); k <= kb; k++) {
+      const v = vons[k] || 0; if (v >= onMax * 0.06 && v >= (vons[k - 1] || 0) && v >= (vons[k + 1] || 0)) pk.push(k * EF - off - 0.02);
+    }
+    const knots = [[r.s, 0]]; let prev = r.s; const win = Math.min(0.35, D / sy.length);
+    for (const f of fr) {
+      const ex = voicedAt(r.s, r.e, f); let best = ex, bd = win;
+      for (const t of pk) { const d = Math.abs(t - ex); if (d < bd && t > prev + 0.06) { bd = d; best = t; } }
+      best = Math.max(prev + 0.06, Math.min(r.e - 0.04, best)); knots.push([best, f]); prev = best;
+    }
+    knots.push([r.e, 1]); r.k = knots;
+  });
+}
 function lineTiming(i){
+  const l = lyr.lines[i];
+  if (l.tm) return l.tm;
+  const tm = lineTiming0(i);
+  if (tm && !tm.sy) { tm.sy = 1; try { addSyllables(tm, i); } catch (e) {} }
+  return tm;
+}
+function lineTiming0(i){
   const L = lyr.lines, l = L[i];
   if (l.tm) return l.tm;
   const off = lyrOffset, F = t => (t + off) / EF;
@@ -3893,6 +3935,11 @@ function lineTiming(i){
 // how much of one word is sung at time t (follows the voice, pauses on held breaths)
 function wordFill(tm, r, t){
   if (t <= r.s) return 0; if (t >= r.e) return 1;
+  if (r.k) {                                      // syllable by syllable
+    let j = 0; while (j < r.k.length - 2 && t >= r.k[j + 1][0]) j++;
+    const [a, fa] = r.k[j], [b, fb] = r.k[j + 1];
+    return fa + (fb - fa) * wordFill(tm, { s: a, e: b }, t);
+  }
   const lin = (t - r.s) / (r.e - r.s);
   if (!tm.cum) return lin;
   const c = x => { const p = (x + lyrOffset) / EF - tm.k0 + 1, k = Math.max(0, Math.min(tm.cum.length - 2, Math.floor(p))); return tm.cum[k] + (tm.cum[k + 1] - tm.cum[k]) * Math.max(0, Math.min(1, p - k)); };
