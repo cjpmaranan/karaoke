@@ -2296,7 +2296,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1140';
+const APP_VERSION = 'v26.12.15-1201';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3764,7 +3764,8 @@ function energy(X){
 }
 // The music's own shape, read once per song from the clean music: the beats (drum hits) and the energy of each part
 // (quiet verse ... big chorus). The background moves with them; the lyrics never do.
-let beats = null, bstr = null, secE = null, hats = null, hstr = null;
+let beats = null, bstr = null, secE = null, hats = null, hstr = null, moodB = null;
+const mood = { e: 0.5, b: 0.5, clock: 0, last: 0 };
 // two kinds of hits, heard separately: the low drum (kick/bass, the "boom") and the sharp top (snare/clap/hi-hat, the "tss")
 function hitsOf(env){
   const n = env.length, le = new Float32Array(n); for (let k = 0; k < n; k++) le[k] = Math.log(env[k] + 1e-6);
@@ -3781,7 +3782,7 @@ function hitsOf(env){
   return [Float32Array.from(bt), Float32Array.from(bs.map(v => Math.min(1, v / top)))];
 }
 function buildBeats(){
-  beats = bstr = secE = hats = hstr = null; if (!menv || menv.length < 200 || !eng.a) return;
+  beats = bstr = secE = hats = hstr = moodB = null; if (!menv || menv.length < 200 || !eng.a) return;
   const A = eng.a, sr = A.sampleRate || 44100, hop = Math.round(sr * EF), n = Math.floor(A.length / hop);
   const lo = new Float32Array(n), hi = new Float32Array(n);
   const aL = 1 - Math.exp(-2 * Math.PI * 140 / sr), aH = 1 - Math.exp(-2 * Math.PI * 2500 / sr);
@@ -3796,6 +3797,11 @@ function buildBeats(){
     lo[f] = el; hi[f] = eh;
   }
   const k = hitsOf(lo), h = hitsOf(hi);
+  // how bright or dark the music sounds (sharp and airy vs deep and warm), smoothed over about 2 seconds
+  { const r = new Float32Array(n); for (let f = 0; f < n; f++) r[f] = hi[f] / (lo[f] + hi[f] + 1e-9);
+    const S = 50, sm = new Float32Array(n); let a2 = 0; for (let f = 0; f < n; f++) { a2 += r[f] - (f >= 2 * S ? r[f - 2 * S] : 0); sm[Math.max(0, f - S)] = a2 / Math.min(f + 1, 2 * S); }
+    const so2 = Array.from(sm).sort((x, y) => x - y), l2 = so2[Math.floor(n * 0.1)], h2 = so2[Math.floor(n * 0.9)] || 1;
+    moodB = sm.map(v => Math.max(0, Math.min(1, (v - l2) / Math.max(1e-9, h2 - l2)))); }
   if (k) { beats = k[0]; bstr = k[1]; } else { const m = hitsOf(menv); if (m) { beats = m[0]; bstr = m[1]; } }
   if (h) { hats = h[0]; hstr = h[1]; }
   // the energy of each part of the song, over about 3 seconds, from 0 (quietest) to 1 (biggest)
@@ -4471,7 +4477,7 @@ function updateLyrics(t){
   t -= lyrOffset;
   const L = lyr.lines;
   let i = -1;
-  const LEAD = 0.04;               // colour lands right as the word is heard
+  const LEAD = play.mode === 'listen' ? 0.04 : 0.1;   // Karaoke: the colour reaches each word a tenth of a second early, the time your voice needs to come in exactly on the beat; Listen: right as it is heard
   for (let k = 0; k < L.length; k++) { const st = L[k].text ? Math.min(L[k].t, lineTiming(k).s) : L[k].t; if (st <= t + LEAD) i = k; else if (L[k].t > t + 1) break; }
   const box = $('#lyr');
   const end = i >= 0 && L[i].text ? (L[i].sing || L[i].end || (L[i].end = lineEnd(i))) : 0;
@@ -4810,6 +4816,8 @@ function musicGlow(t){
   // when the song lifts into a big part (the chorus comes in), one wide swell of light
   if (moving && sec > 0.72 && lastPart <= 0.72 && eng.playing) surge = 1;
   lastPart = sec; surge *= 0.975;
+  // the mood of this moment, for the light behind everything: how big the song is now, and how bright it sounds
+  if (moving) { mood.e += (sec - mood.e) * 0.02; if (moodB) { const kb = Math.min(moodB.length - 1, Math.floor(t / EF)); mood.b += (moodB[kb] - mood.b) * 0.02; } }
   // calm verse = dimmer, big chorus = fuller; every drum hit gives the light a soft push
   const a = moving ? Math.min(1, 0.3 + sec * 0.55 + glow * 0.1 + pulse * 0.2 + (mic.stream ? lvl * 0.15 : 0))
                    : Math.min(1, 0.62 + glow * 0.32 + (mic.stream ? lvl * 0.2 : 0));
@@ -5850,9 +5858,16 @@ addEventListener('unhandledrejection', e => { console.warn('promise error caught
     }
     for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) o.col[i][j] += (o.tgt[i][j] - o.col[i][j]) * 0.08;
     const g = o.g; g.clearRect(0, 0, W, H);
+    // the player's light follows the feeling of the song: calm parts drift slowly in deep colour, big parts spread
+    // wide and move with more life, bright-sounding music lifts the colours toward light
+    const live = o === SETS.aura && cfg.beat !== false && cfg.motion !== false && eng.playing;
+    const me = live ? mood.e : 0.5, mb = live ? mood.b : 0.5;
+    if (o === SETS.aura && t !== 0) { const dt = Math.min(0.2, (now - (mood.last || now)) / 1000); mood.last = now; mood.clock += dt * (live ? 0.55 + me * 1.3 : 1); t = mood.clock; }
     o.b.forEach(([x, y, rx, by, d, dx, dy, sc, op], i) => {
       const e = ease(t, d), cx = ((rx ? vw : 0) + x * V + dx * V * e) * f, cy = ((by ? vh : 0) + y * V + dy * V * e) * f;
-      const R = o.S * V * 0.7071 * (1 + (sc - 1) * e) * f, [r, gg, b] = o.col[i].map(Math.round);
+      const R = o.S * V * 0.7071 * (1 + (sc - 1) * e) * f * (0.82 + me * 0.4);
+      op = op * (0.7 + me * 0.4);
+      const lift = Math.max(0, mb - 0.5) * 0.5, [r, gg, b] = o.col[i].map(c => Math.round(c + (255 - c) * lift));
       const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * o.s2);
       gr.addColorStop(0, `rgba(${r},${gg},${b},${op})`); gr.addColorStop(o.s1 / o.s2, `rgba(${r},${gg},${b},${op * o.m1})`); gr.addColorStop(1, `rgba(${r},${gg},${b},0)`);
       g.fillStyle = gr; g.fillRect(0, 0, W, H);
