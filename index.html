@@ -1882,6 +1882,10 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 @media (prefers-reduced-motion:reduce){.ln.on .w.done{text-shadow:0 0 16px var(--lyglow,#ffffff40)}}
 #aura .glowcv{transform-origin:50% 50%;will-change:transform}
 #aura{transition:opacity .08s linear}
+/* beat burst: a wide soft light from below, in the song's colour */
+#beatGlow{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(90% 55% at 50% 78%,color-mix(in srgb,var(--tint,#7a6cff) 75%,#fff) 0%,color-mix(in srgb,var(--tint,#7a6cff) 40%,transparent) 38%,transparent 72%)}
+#stage.tv #beatGlow{background:radial-gradient(80% 60% at 50% 70%,color-mix(in srgb,var(--tint,#7a6cff) 75%,#fff) 0%,color-mix(in srgb,var(--tint,#7a6cff) 40%,transparent) 40%,transparent 75%)}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1956,7 +1960,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <!-- Karaoke stage -->
 <div class="sheet" id="stage">
-  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas></div>
+  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i></div>
   <div class="stop">
     <button class="ctl hb" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="modesw" id="modeSw" role="group" aria-label="Mode">
@@ -2285,7 +2289,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1007';
+const APP_VERSION = 'v26.12.15-1127';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4627,7 +4631,7 @@ function skyDraw(){
   // stars are drawn in 5 brightness groups, one shape per group (far less work than one by one)
   const B = sky.b || (sky.b = [[], [], [], [], []]); for (const q of B) q.length = 0;
   for (const s of sky.s) {
-    s.y -= s.v * dt; s.x += s.dx * dt; if (s.y < -4) { s.y = h + 4; s.x = Math.random() * w; }
+    const sp = musicGlow.speed || 1; s.y -= s.v * dt * sp; s.x += s.dx * dt * sp; if (s.y < -4) { s.y = h + 4; s.x = Math.random() * w; }
     const a = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.ph + k * s.tw))) * lift;
     B[Math.min(4, Math.floor(Math.min(1, a) * 5))].push(s);
   }
@@ -4777,11 +4781,15 @@ function musicGlow(t){
   const sec = moving ? secE[Math.min(secE.length - 1, k)] : 0.5, p = moving ? beatPulse(t) : 0;
   pulse += (p - pulse) * (p > pulse ? 0.6 : 0.25);
   // calm verse = dimmer, big chorus = fuller; every drum hit gives the light a soft push
-  const a = moving ? Math.min(1, 0.45 + sec * 0.35 + glow * 0.12 + pulse * 0.16 + (mic.stream ? lvl * 0.15 : 0))
+  const a = moving ? Math.min(1, 0.3 + sec * 0.55 + glow * 0.1 + pulse * 0.2 + (mic.stream ? lvl * 0.15 : 0))
                    : Math.min(1, 0.62 + glow * 0.32 + (mic.stream ? lvl * 0.2 : 0));
   UI.aura = UI.aura || $('#aura');
   if (Math.abs(a - (musicGlow.a || 0)) > 0.01) { musicGlow.a = a; UI.aura.style.opacity = a.toFixed(3); }
-  const sc = moving ? (1 + pulse * 0.035 + sec * 0.03).toFixed(3) : '1';
+  // a soft burst of the song's colour on every drum hit (clearly felt, never over the words)
+  const bg = UI.beatGlow || (UI.beatGlow = $('#beatGlow')), bo = moving ? Math.min(0.85, pulse * (0.45 + sec * 0.4)) : 0;
+  if (bg && Math.abs(bo - (musicGlow.bo || 0)) > 0.015) { musicGlow.bo = bo; bg.style.opacity = bo.toFixed(3); }
+  musicGlow.speed = moving ? 0.7 + sec * 1.4 + pulse * 1.5 : 1;                    // stars drift faster in the big parts
+  const sc = moving ? (1 + pulse * 0.06 + sec * 0.05).toFixed(3) : '1';
   if (sc !== musicGlow.sc) { musicGlow.sc = sc; const gc = UI.auraCv || (UI.auraCv = UI.aura.querySelector('.glowcv')); if (gc) gc.style.transform = sc === '1' ? '' : `scale(${sc})`; }
 }
 // Whistle guard: a whistle is one sharp tone that keeps ringing. If "Hear my voice" is causing it, turn that off right away.
