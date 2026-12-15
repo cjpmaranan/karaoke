@@ -2278,7 +2278,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0917';
+const APP_VERSION = 'v26.12.15-0945';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4251,7 +4251,9 @@ function tidyWords(wt){
 }
 // credit lines some lyrics sites add (writer, producer, instruments…) — never shown as lyrics
 const CREDIT = /^(?:作词|作曲|编曲|作詞|編曲|词|曲|键盘|鍵盤|编程|編程|制作人?|製作人?|监制|監製|混音|母带|母帶|录音|錄音|和声|和聲|吉他|贝斯|貝斯|鼓|弦乐|弦樂|出品|发行|發行|OP|SP|(?:music|lyrics?|words|composed|composer|written|writer|arranged|arranger|arrangement|produced|producer|mixed|mixing|mastered|mastering|engineer(?:ed)?|recorded|keyboards?|programming|guitars?|bass|drums|vocals? produced)(?:\s+by)?)\s*(?:[&\/／、,，]\s*\S+\s*)*[:：]/i;
-const isCredit = w => !!w && w.length < 120 && CREDIT.test(w);
+// a label line in some lyrics files, not something sung: "Enter, Troubadour:", "Chorus:", "Verse 2:" (short, ends with a colon)
+const LABEL = /^[\s"“'‘(\[]*(?:enter,?\s+[\p{L}][\p{L}' .-]{0,24}|(?:pre-?)?(?:chorus|verse|bridge|intro|outro|hook|refrain|interlude|koro|tulay)(?:\s*\d+)?)\s*[:：][\s"”'’)\],]*$/iu;
+const isCredit = w => !!w && w.length < 120 && (CREDIT.test(w) || LABEL.test(w.trim()));
 function parseLRC(text){
   const out = [];
   let synced = false;
