@@ -1877,6 +1877,9 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 .ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 3%),#ffffff75 calc(var(--p,0%) + 1.5%));-webkit-background-clip:text;background-clip:text}
 .ln.singer.on .w.lit{background:linear-gradient(90deg,#9fe3ff calc(var(--p,0%) - 3%),#ffffff75 calc(var(--p,0%) + 1.5%));-webkit-background-clip:text;background-clip:text}
 html.reloading body{opacity:0;transition:opacity .2s ease}
+/* sung words glow with the singer's loudness (strong note = warmer glow, soft note = gentle) */
+.ln.on .w.done{text-shadow:0 0 calc(8px + var(--vox,0) * 22px) color-mix(in srgb,var(--lyglow,#ffffff40) calc(35% + var(--vox,0) * 65%),transparent)}
+@media (prefers-reduced-motion:reduce){.ln.on .w.done{text-shadow:0 0 16px var(--lyglow,#ffffff40)}}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2279,7 +2282,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0950';
+const APP_VERSION = 'v26.12.15-0954';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3753,14 +3756,14 @@ function buildEnvelope(){
   const B = eng.b; if (!B) return;
   const e = energy(B.L), n = e.length;
   const sorted = Array.from(e).sort((a, b) => a - b), q = p => sorted[Math.floor(p * (sorted.length - 1))] || 0;
-  vthr = q(0.2) + (q(0.95) - q(0.2)) * 0.15;
+  vthr = q(0.2) + (q(0.95) - q(0.2)) * 0.15; vpeak = q(0.97) || 1;
   const le = e.map(v => Math.log(v + 1e-4)), on = new Float32Array(n);
   for (let k = 3; k < n - 3; k++) on[k] = Math.max(0, (le[k + 1] + le[k + 2]) - (le[k - 2] + le[k - 1])) * (e[k + 2] > vthr ? 1 : 0.2);
   venv = e; vons = on;
   const so = Array.from(on).filter(v => v > 0).sort((a, b) => a - b); onMax = so[Math.floor(so.length * 0.98)] || 1;
   envId = current && current.id; repairLines();
 }
-let onMax = 1, envId = null;
+let onMax = 1, envId = null, vpeak = 1, voxS = 0, voxShown = -1;
 // Safety net for a line the timing file put in the wrong place: if the singer is silent where the line is marked
 // (for example "Bawat gising" squeezed against the next line) but clearly sings in the pause before it, the line
 // is moved onto that singing. Lines that sit on the singer's voice are never touched.
@@ -4448,6 +4451,13 @@ function updateLyrics(t){
     });
   }
   box.classList.toggle('singing', !!singing);
+  // the feeling of the voice: sung words glow with the singer's own loudness, swelling on strong notes and
+  // softening on gentle ones, so the fill breathes with the song
+  if (venv) {
+    const k = Math.round((t + lyrOffset) / EF), raw = singing ? Math.max(0, Math.min(1, ((venv[k] || 0) - vthr) / Math.max(1e-6, vpeak - vthr))) : 0;
+    voxS += (raw - voxS) * (raw > voxS ? 0.35 : 0.08);
+    const v = Math.round(voxS * 20) / 20; if (v !== voxShown) { voxShown = v; box.style.setProperty('--vox', v); }
+  }
   // videoke countdown dots before a line that comes after a long pause
   let j = i + 1; while (j < L.length && !L[j].text) j++;
   let cd = 0;
