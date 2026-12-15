@@ -1913,6 +1913,12 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 #stage.tv #dancers{bottom:calc(env(safe-area-inset-bottom) + 14px);right:2%;width:170px;height:138px}
 #stage.tv.rot #dancers{width:150px;height:122px}
 @media (min-width:900px){#dancers{width:160px;height:130px;bottom:24%}}
+/* dancers: sized for every screen, and only where there is room (never over the controls or crowding the lyrics) */
+#dancers{width:132px;height:132px;bottom:calc(env(safe-area-inset-bottom) + 31%)}
+#stage.tv #dancers{width:190px;height:190px;bottom:calc(env(safe-area-inset-bottom) + 10px)}
+#stage.tv.rot #dancers{width:170px;height:170px}
+@media (min-width:900px){#stage:not(.tv) #dancers{width:180px;height:180px;bottom:22%;right:4%}}
+@media (max-height:560px){#stage:not(.tv) #dancers{display:none}}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2317,7 +2323,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1239';
+const APP_VERSION = 'v26.12.15-1251';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4685,69 +4691,166 @@ function beatPhase(t){                                   // where we are between
 }
 function drawDancers(t){
   const cv = dn.cv || (dn.cv = $('#dancers')); if (!cv) return;
-  const want = cfg.dance !== false && cfg.motion !== false && !!current && (eng.playing || dn.show > 0.01) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const want = cfg.dance !== false && cfg.motion !== false && !!current && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   dn.show += ((want && eng.playing ? 1 : 0) - dn.show) * 0.06;
   if (dn.show < 0.01) { if (dn.w) { dn.g.clearRect(0, 0, dn.w, dn.h); dn.w = 0; cv.style.opacity = 0; } return; }
-  const now = performance.now(); if (now - dn.t < 33) return; dn.t = now;
-  const w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  const now = performance.now(); if (now - dn.t < 30) return; dn.t = now;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
   const dpr = Math.min(2, devicePixelRatio || 1);
-  if (w !== dn.w || h !== dn.h) { dn.w = w; dn.h = h; cv.width = w * dpr; cv.height = h * dpr; dn.g = cv.getContext('2d'); }
+  if (w !== dn.w || h !== dn.h) { dn.w = w; dn.h = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); dn.g = cv.getContext('2d'); }
   const g = dn.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  cv.style.opacity = (0.55 * dn.show).toFixed(2);
-  const E = secE ? mood.e : 0.5, [ph, bn] = beatPhase(t), P = Math.PI;
-  if (surge > 0.9 && dn.lastSurge < 0.9) dn.twirl = 1; dn.lastSurge = surge; dn.twirl = Math.max(0, dn.twirl - 0.025);
-  // calm = slow sway holding hands; mid = groove; big = bouncing, arms up, apart
-  const calm = Math.max(0, 1 - E * 2.2), big = Math.max(0, (E - 0.55) / 0.45);
-  dn.hand += ((calm > 0.3 ? 1 : 0) - dn.hand) * 0.05;
-  const bounce = Math.sin(ph * P) * (2 + E * 9) * (1 - calm * 0.7) + pulse * 3;
-  const sway = Math.sin((bn + ph) * P / 2) * (4 + calm * 6);
-  const S = h / 92;                                     // the figures scale with the corner
-  if (!dn.tint || now - (dn.tintAt || 0) > 800) { dn.tintAt = now; dn.tint = getComputedStyle($('#stage')).getPropertyValue('--lyc').trim() || '#fff'; }
-  const tint = dn.tint;
-  const fig = (cx, face, girl, off) => {
-    const step = Math.sin((bn + ph + off) * P) * (3 + E * 5);
-    const hipX = cx + sway * 0.6, hipY = h - S * (34 + bounce * 0.6);
-    const lean = sway * 0.15 * face + big * Math.sin((bn + ph) * P) * 2;
-    const shX = hipX + lean * S, shY = hipY - S * 22;
-    const hdX = shX + face * S * 0.6, hdY = shY - S * 8.5;
-    g.lineWidth = S * 2.6;
-    const line = (pts) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
-    // legs: knees bend with the beat, feet step side to side
-    const kb = 4 + bounce * 0.5;
-    line([hipX, hipY, hipX - S * (4 - step * 0.3), hipY + S * (15 - kb * 0.2), hipX - S * (5 + step * 0.4), h - S * 3]);
-    line([hipX, hipY, hipX + S * (4 + step * 0.3), hipY + S * (15 - kb * 0.2), hipX + S * (5 - step * 0.4), h - S * 3]);
-    line([hipX, hipY, shX, shY]);                                     // body
-    // arms: down and swaying when calm, swinging to the beat in the middle, up and waving when big
-    const swing = Math.sin((bn + ph + off) * P), mid = Math.max(0, 1 - calm - big);
-    const arm = (side) => {
-      const inner = side === face;
-      if (inner && dn.hand > 0.5) return null;                         // this hand holds the partner's (drawn below)
-      // angles from straight down, outward positive: calm = loose by the side, groove = swinging, big = up and waving
-      const a1 = calm * (0.25 + swing * 0.12) + mid * (0.45 + swing * side * 0.55) + big * (2.5 + swing * 0.45);
-      const a2 = a1 + calm * 0.15 + mid * (0.6 + swing * 0.3) + big * (0.35 - swing * 0.5);
-      const elx = shX + side * Math.sin(a1) * S * 10, ely = shY + Math.cos(a1) * S * 10;
-      const hx = elx + side * Math.sin(a2) * S * 9, hy = ely + Math.cos(a2) * S * 9;
-      line([shX, shY, elx, ely, hx, hy]); return [hx, hy];
-    };
-    const hands = [arm(-1), arm(1)];
-    if (dn.hand > 0.5) { const hx = w / 2, hy = shY + S * 10; line([shX, shY, (shX + hx) / 2, shY + S * 8, hx, hy]); }   // their hands meet in the middle
-    g.beginPath(); g.arc(hdX, hdY, S * 5.2, 0, 2 * P); g.fill();                 // head
-    if (girl) {
-      g.beginPath(); g.moveTo(hipX - S * 7, hipY + S * 7); g.lineTo(hipX + S * 7, hipY + S * 7); g.lineTo(shX, shY + S * 9); g.closePath(); g.fill();   // dress
-      const tx = hdX - face * S * 4.5, ty = hdY - S * 1;                                                       // ponytail, swinging
-      line([tx, ty, tx - face * S * (4 + Math.abs(swing) * 2), ty + S * (5 - big * 3 * swing)]);
-    }
-    return hands;
+  cv.style.opacity = (0.62 * dn.show).toFixed(2);
+  if (!dn.tint || now - (dn.tintAt || 0) > 800) {               // the song's lyric colour as plain numbers (works on every browser)
+    dn.tintAt = now; const pr = dn.pr || (dn.pr = Object.assign(document.createElement('i'), { hidden: true }));
+    if (!pr.isConnected) { pr.style.color = 'var(--lyc, #fff)'; $('#stage').appendChild(pr); }
+    const c = getComputedStyle(pr).color, n = (c.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
+    const rgb = /color\(srgb/.test(c) ? n.slice(0, 3).map(v => Math.round(v * 255)) : n.slice(0, 3);
+    dn.tint = `rgb(${rgb.join(',')})`; dn.dark = `rgb(${rgb.map(v => Math.round(v * 0.62)).join(',')})`;
+  }
+  const P = Math.PI, E = secE ? mood.e : 0.5, [ph, bn] = beatPhase(t);
+  // a cycle of 2 beats, so a move goes out and back like a real step
+  const cyc = ((bn % 2) + ph) / 2, C = Math.sin(cyc * 2 * P), C2 = Math.sin(cyc * 4 * P), beatHit = Math.pow(1 - ph, 3);
+  if (surge > 0.9 && dn.lastSurge < 0.9) dn.twirl = 1; dn.lastSurge = surge; dn.twirl = Math.max(0, dn.twirl - 0.022);
+  // ---- choreography ----
+  // A library of real dance styles from around the world. Each dancer picks their own style for every phrase
+  // (8 beats), from what suits the song's feel and tempo, and from their own personality: he is grounded and
+  // groovy, she is flowing and expressive. Sometimes they dance the same step together, on a slow song they hold
+  // hands and sway, and when the chorus comes in she twirls under his arm.
+  const tempo = (() => { const k = beats ? beats.length : 0; return k > 8 ? Math.max(0.25, Math.min(1, (beats[k - 1] - beats[0]) / (k - 1))) : 0.5; })();
+  const ab = (x, p) => Math.sign(x) * Math.pow(Math.abs(x), p);
+  const ST = {
+    slow:    (c, c2, al, bh, sd) => ({ hx: 4 * c, hy: Math.abs(c), tilt: -0.06 * c * sd, head: 0.12 * -sd, ao1: 0.22 + 0.05 * c, ao2: 0.25, ai1: 0.6, ai2: 0.6, lo1: 0.1 + 0.04 * c, lo2: 0.06, li1: 0.1 - 0.04 * c, li2: 0.06, skirt: 0.08 * c }),
+    twostep: (c, c2, al, bh) => ({ hx: 7 * c, hy: 2 * Math.abs(c2) - bh, tilt: 0.06 * c, head: 0.1 * c2, ao1: 0.5 + 0.35 * c, ao2: 1.4, ai1: 0.5 - 0.35 * c, ai2: 1.4, lo1: 0.18 + 0.14 * c, lo2: 0.3 + 0.3 * Math.abs(c2), li1: 0.14 - 0.12 * c, li2: 0.3 + 0.3 * Math.abs(c2), skirt: 0.18 * c }),
+    disco:   (c, c2, al, bh) => ({ hx: 3 * c, hy: 2 * Math.abs(c2), tilt: -0.14 * al, head: 0.12 * al, ao1: al > 0 ? 2.7 : 0.45, ao2: al > 0 ? 0.1 : 0.4, ai1: al > 0 ? 0.45 : 2.7, ai2: al > 0 ? 0.4 : 0.1, lo1: 0.2 + 0.1 * c, lo2: 0.2 + 0.35 * bh, li1: 0.18, li2: 0.25, skirt: 0.15 * al }),
+    pop:     (c, c2, al, bh) => ({ hx: 4 * c2, hy: 3 * Math.abs(c2), tilt: 0.08 * c2, head: 0.15 * c2, ao1: 0.7 + 0.3 * c2, ao2: 1.9 - 0.4 * c2, ai1: 0.7 - 0.3 * c2, ai2: 1.9 + 0.4 * c2, lo1: 0.16, lo2: 0.35 + 0.3 * Math.abs(c2), li1: 0.16, li2: 0.35 + 0.3 * Math.abs(c2), skirt: 0.15 * c2 }),
+    hiphop:  (c, c2, al, bh) => ({ hx: 2 * c, hy: 5 * Math.abs(c2) + 2, tilt: 0.16 + 0.05 * c2, head: 0.22 * c2, ao1: 0.35 + 0.25 * c2, ao2: 0.9, ai1: 0.35 - 0.25 * c2, ai2: 0.9, lo1: 0.3, lo2: 0.7 + 0.3 * Math.abs(c2), li1: 0.3, li2: 0.7 + 0.3 * Math.abs(c2), skirt: 0.1 * c2 }),
+    latin:   (c, c2, al, bh) => ({ hx: 6 * c2, hy: 1.5 * Math.abs(c2), tilt: -0.1 * c2, head: 0.1 * c, ao1: 1.0 + 0.2 * c, ao2: 1.7, ai1: 1.0 - 0.2 * c, ai2: 1.7, lo1: 0.15 + 0.1 * c2, lo2: 0.35 + 0.35 * Math.max(0, c2), li1: 0.15 - 0.1 * c2, li2: 0.35 + 0.35 * Math.max(0, -c2), skirt: 0.32 * c2 }),
+    kpop:    (c, c2, al, bh) => { const q = ab(c2, 0.3); return { hx: 3 * Math.sign(c), hy: 2 * Math.abs(q), tilt: 0.1 * q, head: 0.15 * q, ao1: 1.6 + 1.0 * q, ao2: 0.2, ai1: 1.6 - 1.0 * q, ai2: 0.2, lo1: 0.2 + 0.1 * q, lo2: 0.3, li1: 0.2 - 0.1 * q, li2: 0.3, skirt: 0.2 * q }; },
+    party:   (c, c2, al, bh) => ({ hx: 3 * c2, hy: -7 * Math.max(0, c2) + 2 - bh * 2, tilt: 0.08 * c2, head: 0.15 * c, ao1: 2.55 + 0.35 * al * c2, ao2: 0.25 - 0.3 * c2, ai1: 2.4 - 0.35 * al * c2, ai2: 0.3 + 0.3 * c2, lo1: 0.22 + 0.15 * Math.max(0, al * c), lo2: 0.3 + 0.9 * Math.max(0, al * c), li1: 0.22 + 0.15 * Math.max(0, -al * c), li2: 0.3 + 0.9 * Math.max(0, -al * c), skirt: 0.25 * c }),
+    budots:  (c, c2, al, bh) => ({ hx: 5 * c, hy: 4 + 3 * Math.abs(c2), tilt: 0.1 * c, head: 0.2 * c2, ao1: 0.9 + 0.6 * c2, ao2: 0.8 + 0.8 * c, ai1: 0.9 - 0.6 * c2, ai2: 0.8 - 0.8 * c, lo1: 0.25 + 0.1 * c, lo2: 0.8, li1: 0.25 - 0.1 * c, li2: 0.8, skirt: 0.2 * c }),
+    twist:   (c, c2, al, bh) => ({ hx: 2 * c2, hy: 3 + 2 * Math.abs(c2), tilt: 0.05 * c2, head: 0.1 * c2, ao1: 0.7 + 0.25 * c2, ao2: 1.6, ai1: 0.7 - 0.25 * c2, ai2: 1.6, lo1: 0.2 + 0.25 * c2, lo2: 0.6, li1: 0.2 - 0.25 * c2, li2: 0.6, skirt: 0.22 * c2 })
   };
-  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = tint; g.fillStyle = tint;
-  g.shadowColor = tint; g.shadowBlur = 6 + pulse * 8;
-  const gap = S * (18 + big * 10 - dn.hand * 6);
-  // the boy on the left facing right; the girl on the right facing left (she twirls on the chorus)
-  fig(w / 2 - gap, 1, false, 0);
+  const KEYS = Object.keys(ST.slow(0, 0, 1, 0, 1));
+  const POOL = {
+    boy:  { mid: ['twostep', 'hiphop', 'pop', 'budots', 'twist'], big: ['party', 'hiphop', 'disco', 'budots', 'pop'] },
+    girl: { mid: ['latin', 'pop', 'twist', 'twostep', 'kpop'],   big: ['disco', 'kpop', 'party', 'latin', 'pop'] }
+  };
+  const seed = (str => { let x = 2166136261; for (let k = 0; k < str.length; k++) x = Math.imul(x ^ str.charCodeAt(k), 16777619); return x >>> 0; })(String(current.id || 'x'));
+  const rnd = n => { let x = (seed ^ Math.imul(n + 1, 2654435761)) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+  const phrase = Math.floor(bn / 8), lvl = E < 0.35 ? 'calm' : E > 0.62 ? 'big' : 'mid';
+  const pick = (who, n) => {
+    if (lvl === 'calm') return 'slow';
+    let pool = POOL[who][lvl].slice();
+    if (tempo < 0.42) pool = pool.concat(lvl === 'big' ? ['party', 'kpop'] : ['hiphop', 'pop']);
+    if (tempo > 0.68) pool = pool.concat(['latin', 'twostep', 'twist']);
+    if (mood.b > 0.65) pool.push('disco', 'pop'); if (mood.b < 0.35) pool.push('hiphop', 'budots');
+    return pool[Math.floor(rnd(n * 7 + (who === 'boy' ? 1 : 2)) * pool.length)];
+  };
+  const together = rnd(phrase * 13 + 5) < 0.25;
+  const want2 = { boy: pick('boy', phrase), girl: together ? pick('boy', phrase) : pick('girl', phrase) };
+  dn.st = dn.st || {};
+  for (const who of ['boy', 'girl']) {
+    const d = dn.st[who] || (dn.st[who] = { cur: want2[who], prev: want2[who], mix: 1 });
+    if (d.cur !== want2[who]) { d.prev = d.cur; d.cur = want2[who]; d.mix = 0; }
+    d.mix = Math.min(1, d.mix + 0.035);
+  }
+  const wc = dn.st.boy.cur === 'slow' ? dn.st.boy.mix : dn.st.boy.prev === 'slow' ? 1 - dn.st.boy.mix : 0;
+  const wb = lvl === 'big' ? 1 : 0;
+  const hold = wc > 0.5 || dn.twirl > 0;
+  const S = h / 118;
+  const pose = (who, side, off, amp) => {
+    const lag = who === 'boy' ? 0.03 : 0;
+    const cc = cyc + off - lag, c = Math.sin(cc * 2 * P), c2 = Math.sin(cc * 4 * P), al = (bn + (who === 'girl' ? 1 : 0)) % 2 ? 1 : -1;
+    const d = dn.st[who], A = ST[d.cur](c, c2, al, beatHit, side), B = ST[d.prev](c, c2, al, beatHit, side), m = d.mix * d.mix * (3 - 2 * d.mix);
+    const o = {}; for (const k of KEYS) o[k] = (B[k] * (1 - m) + A[k] * m) * (k === 'hx' || k === 'hy' ? S : 1);
+    o.ao1 *= amp.arm; o.ai1 *= amp.arm; o.skirt *= amp.hip; o.hx *= amp.hip; o.hy *= amp.bounce; o.head *= amp.head;
+    return o;
+  };
+  const tint = dn.tint;
+  const fill = (y0, y1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, tint); gr.addColorStop(1, dn.dark); return gr; };
+  const limb = (x1, y1, x2, y2, wA, wB) => {            // a tapered limb: wide at the joint, slimmer at the end
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    g.beginPath(); g.moveTo(x1 + nx * wA, y1 + ny * wA); g.lineTo(x2 + nx * wB, y2 + ny * wB); g.lineTo(x2 - nx * wB, y2 - ny * wB); g.lineTo(x1 - nx * wA, y1 - ny * wA); g.closePath(); g.fill();
+    g.beginPath(); g.arc(x2, y2, wB, 0, 2 * P); g.fill(); g.beginPath(); g.arc(x1, y1, wA, 0, 2 * P); g.fill();
+  };
+  const drawOne = (cx, side, girl, q, reach) => {
+    // side: +1 = stands on the left facing right, -1 = on the right facing left
+    const hipX = cx + q.hx, hipY = h - S * 50 + q.hy;
+    const up = (a) => [Math.sin(a), -Math.cos(a)];
+    const [tx, ty] = up(q.tilt * 1), torso = S * (girl ? 21 : 23);
+    const shX = hipX + tx * torso, shY = hipY + ty * torso;
+    const shw = S * (girl ? 5.2 : 6.6), hpw = S * (girl ? 5.4 : 4.6);
+    const nx = Math.cos(q.tilt), ny = Math.sin(q.tilt);                       // across the shoulders
+    const sL = [shX - nx * shw, shY - ny * shw], sR = [shX + nx * shw, shY + ny * shw];
+    const hL = [hipX - nx * hpw, hipY - ny * hpw], hR = [hipX + nx * hpw, hipY + ny * hpw];
+    const thigh = S * 17, shin = S * 17, uarm = S * 12, farm = S * 11;
+    // legs (outer = away from partner)
+    const leg = (hp, dir, a1, a2) => {
+      const k = [hp[0] + Math.sin(a1) * dir * thigh, hp[1] + Math.cos(a1) * thigh];
+      const f = [k[0] + Math.sin(a1 - a2 * 0.9) * dir * shin, Math.min(h - S * 3, k[1] + Math.cos(a1 - a2) * shin)];
+      limb(hp[0], hp[1], k[0], k[1], S * 3.4, S * 2.8); limb(k[0], k[1], f[0], f[1], S * 2.8, S * 2);
+      g.beginPath(); g.ellipse(f[0] + dir * S * 1.6, f[1] + S * 0.6, S * 3.2, S * 1.5, 0, 0, 2 * P); g.fill();   // foot
+    };
+    g.fillStyle = fill(hipY, h);
+    leg(side > 0 ? hL : hR, -side, q.lo1, q.lo2);
+    leg(side > 0 ? hR : hL, side, q.li1, q.li2);
+    if (girl) {                                                                   // a flowing skirt that swings with her hips
+      const sw = q.skirt * S * 10, len = S * 17;
+      g.beginPath(); g.moveTo(hipX - S * 5, hipY - S * 3); g.lineTo(hipX + S * 5, hipY - S * 3);
+      g.quadraticCurveTo(hipX + S * 12 + sw, hipY + len * 0.6, hipX + S * 11 + sw * 1.6, hipY + len);
+      g.quadraticCurveTo(hipX + sw, hipY + len + S * 2.5, hipX - S * 11 + sw * 1.6, hipY + len);
+      g.quadraticCurveTo(hipX - S * 12 + sw, hipY + len * 0.6, hipX - S * 5, hipY - S * 3); g.fill();
+    }
+    // torso: shoulders to waist, a real body shape
+    g.fillStyle = fill(shY, hipY);
+    g.beginPath(); g.moveTo(sL[0], sL[1]); g.lineTo(sR[0], sR[1]);
+    g.quadraticCurveTo(shX + nx * shw * 0.9 + tx * torso * -0.5, shY + torso * 0.5, hR[0], hR[1]);
+    g.lineTo(hL[0], hL[1]);
+    g.quadraticCurveTo(shX - nx * shw * 0.9 + tx * torso * -0.5, shY + torso * 0.5, sL[0], sL[1]); g.fill();
+    // arms (outer free; inner reaches the partner when they hold hands)
+    const arm = (sp, dir, a1, a2, target) => {
+      let e, hnd;
+      if (target) {                                                                // two-bone reach to the partner's hand
+        const dx = target[0] - sp[0], dy = target[1] - sp[1], d = Math.min(uarm + farm - 0.5, Math.hypot(dx, dy));
+        const base = Math.atan2(dy, dx), cosA = (uarm * uarm + d * d - farm * farm) / (2 * uarm * d), A = Math.acos(Math.max(-1, Math.min(1, cosA)));
+        const ang = base + A * dir; e = [sp[0] + Math.cos(ang) * uarm, sp[1] + Math.sin(ang) * uarm];
+        hnd = [sp[0] + Math.cos(base) * d, sp[1] + Math.sin(base) * d];
+      } else {
+        e = [sp[0] + Math.sin(a1) * dir * uarm, sp[1] + Math.cos(a1) * uarm];
+        hnd = [e[0] + Math.sin(a1 + a2) * dir * farm, e[1] + Math.cos(a1 + a2) * farm];
+      }
+      limb(sp[0], sp[1], e[0], e[1], S * 2.5, S * 2); limb(e[0], e[1], hnd[0], hnd[1], S * 2, S * 1.6);
+      g.beginPath(); g.arc(hnd[0], hnd[1], S * 2.1, 0, 2 * P); g.fill();
+      return hnd;
+    };
+    g.fillStyle = fill(shY - S * 10, hipY);
+    arm(side > 0 ? sL : sR, -side, q.ao1, q.ao2, null);
+    arm(side > 0 ? sR : sL, side, q.ai1, q.ai2, reach);
+    // neck and head, turned a little toward the partner
+    const hd = [shX + tx * S * 9 + side * S * 1.2, shY + ty * S * 9 - S * 1];
+    limb(shX, shY, hd[0], hd[1], S * 2.2, S * 2.2);
+    g.beginPath(); g.ellipse(hd[0], hd[1] - S * 3, S * 5.6, S * 6.6, q.head, 0, 2 * P); g.fill();
+    if (girl) {                                                                   // long hair that swings
+      const sw = Math.sin((cyc + 0.15) * 2 * P) * S * (2 + wb * 4);
+      g.beginPath(); g.moveTo(hd[0] - S * 5, hd[1] - S * 6); g.quadraticCurveTo(hd[0] - S * 9 - sw, hd[1] + S * 4, hd[0] - S * 4 - sw * 1.4, hd[1] + S * 12);
+      g.lineTo(hd[0] + S * 2 - sw, hd[1] + S * 6); g.quadraticCurveTo(hd[0] + S * 6, hd[1] - S * 2, hd[0] + S * 5, hd[1] - S * 6); g.closePath(); g.fill();
+    } else {
+      g.beginPath(); g.ellipse(hd[0], hd[1] - S * 7.2, S * 5.8, S * 3, q.head, P, 2 * P); g.fill();   // short hair
+    }
+    return { sh: side > 0 ? sR : sL };
+  };
+  g.shadowColor = tint; g.shadowBlur = 3 + pulse * 5 + surge * 4;
+  const gap = S * (wc * 14 + (1 - wc) * (wb ? 27 : 22)) + (dn.twirl > 0 ? -S * 6 : 0);
+  const bx = w / 2 - gap, gx = w / 2 + gap;
+  const qb = pose('boy', 1, 0, { arm: 0.95, hip: 0.85, bounce: 1.1, head: 0.8 }), qg = pose('girl', -1, 0.08, { arm: 1.12, hip: 1.25, bounce: 0.95, head: 1.2 });
+  // where their hands meet: low and close for a slow dance, high above her head when she twirls
+  const meet = [w / 2 + (qb.hx + qg.hx) / 2, h - S * (dn.twirl > 0 ? 92 : 50) + (qb.hy + qg.hy) / 2];
+  drawOne(bx, 1, false, qb, hold ? meet : null);
   g.save();
-  if (dn.twirl > 0) { const cx = w / 2 + gap, sc = Math.cos((1 - dn.twirl) * 2 * P); g.translate(cx, 0); g.scale(sc || 0.01, 1); g.translate(-cx, 0); }
-  fig(w / 2 + gap, -1, true, 0.5);
+  if (dn.twirl > 0) { const sc = Math.cos((1 - dn.twirl) * 4 * P); g.translate(gx, 0); g.scale((sc < 0 ? -1 : 1) * (0.32 + 0.68 * Math.abs(sc)), 1); g.translate(-gx, 0); }
+  drawOne(gx, -1, true, qg, hold ? meet : null);
   g.restore();
+  g.shadowBlur = 0;
 }
 function skyDraw(){
   if (cfg.motion === false) { if (sky.w) { sky.g.clearRect(0, 0, sky.w, sky.h); sky.w = 0; } return; }
