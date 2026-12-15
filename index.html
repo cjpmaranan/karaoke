@@ -1909,13 +1909,10 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 #stage.tv.ilintro #tvTop{opacity:0;transform:translateY(-8px);transition:opacity .35s ease,transform .35s ease}
 #stage.tv:not(.ilintro) #tvTop{transition:opacity .5s ease .2s,transform .5s ease .2s}
 /* the dancing couple: a small corner behind everything, never over the lyrics */
-/* the dancing couple: only in TV mode (wide), in the bottom corner beside the lyrics, small and soft */
-#dancers{position:absolute;display:none;opacity:0;pointer-events:none;right:2%;bottom:calc(env(safe-area-inset-bottom) + 10px);
-  height:min(20vh,10.5vw,200px);width:calc(min(20vh,10.5vw,200px) * 1.6)}
-#stage.tv #dancers{display:block}
-@media (max-height:520px){#stage.tv #dancers{height:min(30vh,16vw);width:calc(min(30vh,16vw) * 1.6);bottom:calc(env(safe-area-inset-bottom) + 6px)}}
-#stage.tv.rot #dancers{height:min(30vw,16vh,200px);width:calc(min(30vw,16vh,200px) * 1.6);bottom:6px}
-@media (orientation:portrait){#stage.tv:not(.rot) #dancers{display:none}}
+/* the dancing couple: in TV mode, a strip along the bottom of the screen, behind the words (they dodge the words) */
+#stage > canvas#dancers{position:absolute;z-index:1;display:none;opacity:0;pointer-events:none;left:0;right:0;bottom:0;width:100%;height:min(27%,270px)}
+#stage.tv > canvas#dancers{display:block}
+@media (orientation:portrait){#stage.tv:not(.rot) > canvas#dancers{display:none}}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1990,7 +1987,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <!-- Karaoke stage -->
 <div class="sheet" id="stage">
-  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i><i id="spot"></i><canvas id="dancers"></canvas></div>
+  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i><i id="spot"></i></div><canvas id="dancers" aria-hidden="true"></canvas>
   <div class="stop">
     <button class="ctl hb" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="modesw" id="modeSw" role="group" aria-label="Mode">
@@ -2320,7 +2317,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1333';
+const APP_VERSION = 'v26.12.15-1354';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4735,59 +4732,82 @@ const DPOOL = {
   boy:  ['charleston_m', 'charleston', 'charleston_x', 'lindy', 'twist', 'dance111', 'moonwalk', 'macarena'],
   girl: ['indian1', 'indian2', 'indian3', 'indian5', 'charleston_f', 'modern', 'lambada', 'dance113', 'whirl', 'twist']
 };
-function danceDecide(who, b, bl, lvl){
+function danceDecide(who, b, bl, lvl, coupleOK){
   const D = dz.data, byN = n => D.clips.find(c => c.n === n), d = dn.dd[who], other = dn.dd[who === 'boy' ? 'girl' : 'boy'];
   const speedK = c => { let best = null; for (const k of [0.5, 1, 2]) { const sp = k * c.t / bl, sc = Math.abs(Math.log(sp)); if (!best || sc < best.sc) best = { k, sp, sc }; } return best; };
   const fits = c => lvl === 'calm' ? c.e <= 33 : lvl === 'big' ? c.e >= 28 : c.e >= 12 && c.e <= 62;
-  dn.n = (dn.n || 0) + 1;
   const r = () => { let x = (dn.seed ^ Math.imul(dn.n++ + 7, 2654435761)) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
   const b0 = Math.ceil(b + 0.25);
-  // together as a couple (salsa), more often when the song is big
+  // together as a couple (salsa), more often when the song is big, and only when there is room on the floor
   const couples = D.clips.filter(c => c.k === 'couple' && lvl !== 'calm' && speedK(c).sp > 0.62 && speedK(c).sp < 1.6);
-  if (couples.length && !(d.cur && d.cur.c.k === 'couple') && r() < (lvl === 'big' ? 0.55 : 0.4)) {
-    const c = couples[Math.floor(r() * couples.length)], { k } = speedK(c), cb0 = 0;
-    for (const [w, part] of [['boy', 0], ['girl', 1]]) { const dd = dn.dd[w]; dd.prev = dd.cur; dd.fb = b; dd.cur = { c, part, b0, k, cb0, mir: false, x0: 0, sc: 1 }; }
+  if (coupleOK && couples.length && !(d.cur && d.cur.c.k === 'couple') && r() < (lvl === 'big' ? 0.55 : 0.4)) {
+    const c = couples[Math.floor(r() * couples.length)], { k } = speedK(c);
+    for (const [w, part] of [['boy', 0], ['girl', 1]]) { const dd = dn.dd[w]; dd.prev = dd.cur; dd.fb = b; dd.cur = { c, part, b0, k, cb0: 0, mir: false, sc: 1 }; }
     return;
   }
   let pool = DPOOL[who].map(byN).filter(Boolean).filter(c => fits(c) && c !== (d.cur && d.cur.c) && c !== (other.cur && other.cur.c));
-  pool = pool.filter(c => { const s = speedK(c).sp; return s > 0.6 && s < 1.65; }).concat(pool.length ? [] : DPOOL[who].map(byN).filter(Boolean));
+  pool = pool.filter(c => { const s = speedK(c).sp; return s > 0.6 && s < 1.65; });
   if (!pool.length) pool = DPOOL[who].map(byN).filter(Boolean);
   const c = pool[Math.floor(r() * pool.length)], { k } = speedK(c);
   const cb0 = Math.floor(r() * Math.max(1, c.b.length - 1 - 8 * k));       // start anywhere in it, on one of its counts
   const sc = (who === 'girl' ? 0.94 : 1) / (DPOOL.girl.includes(c.n) && !DPOOL.boy.includes(c.n) ? 0.94 : 1);
   d.prev = d.cur; d.fb = b;
-  d.cur = { c, part: 0, b0, k, cb0, mir: r() < 0.5, x0: who === 'boy' ? -27 : 27, sc };
-  // if they were dancing as a couple, the partner leaves the couple dance too
-  if (other.cur && other.cur.c.k === 'couple') danceDecide(who === 'boy' ? 'girl' : 'boy', b, bl, lvl);
+  d.cur = { c, part: 0, b0, k, cb0, mir: r() < 0.5, sc };
+  if (other.cur && other.cur.c.k === 'couple') danceDecide(who === 'boy' ? 'girl' : 'boy', b, bl, lvl, false);   // the partner leaves the couple dance too
 }
 function playPose(p, b, out){
   const cb = p.cb0 + (b - p.b0) * p.k;
   clipPose(p.c, p.part, clipTime(p.c, cb), out);
-  for (let j = 0; j < DJ; j++) { out[j * 2] = (p.mir ? -out[j * 2] : out[j * 2]) * p.sc + p.x0; out[j * 2 + 1] *= p.sc; }
+  for (let j = 0; j < DJ; j++) { out[j * 2] = (p.mir ? -out[j * 2] : out[j * 2]) * p.sc; out[j * 2 + 1] *= p.sc; }
   return out;
 }
 const playEnd = (p, b) => (p.c.b.length - 1 - p.cb0) / p.k + p.b0 - b;      // song beats left in this dance
+// Where the words are, inside the dancers' strip (in canvas pixels), so they can dodge them like patintero.
+function danceObstacles(cv, w, h){
+  const now = performance.now(); if (dn.obsT && now - dn.obsT < 180) return dn.obs; dn.obsT = now;
+  const R = cv.getBoundingClientRect(), tr = getComputedStyle($('#stage')).transform;
+  let rot = 0; if (tr && tr !== 'none') { const m = new DOMMatrix(tr); rot = Math.abs(m.b) > 0.5 ? Math.sign(m.b) : 0; }
+  const loc = (vx, vy) => rot === 0 ? [vx - R.left, vy - R.top] : rot > 0 ? [vy - R.top, R.right - vx] : [R.bottom - vy, vx - R.left];
+  const out = [], rg = dn.rg || (dn.rg = document.createRange());
+  for (const el of document.querySelectorAll('#lyr .ln .lt, #interlude .ilts')) {
+    const eb = el.getBoundingClientRect();
+    if (eb.right < R.left || eb.left > R.right || eb.bottom < R.top || eb.top > R.bottom || !eb.width) continue;
+    const op = +getComputedStyle(el.closest('.ln') || el).opacity; if (op < 0.12) continue;
+    rg.selectNodeContents(el);
+    for (const r of rg.getClientRects()) {
+      if (!r.width) continue;
+      const a = loc(r.left, r.top), c = loc(r.right, r.bottom), x0 = Math.min(a[0], c[0]), x1 = Math.max(a[0], c[0]), y0 = Math.min(a[1], c[1]), y1 = Math.max(a[1], c[1]);
+      if (y1 > h * 0.08 && y0 < h && x1 > 0 && x0 < w) out.push([x0, x1]);
+    }
+  }
+  const bar = document.querySelector('#stage.tv.ui #tvbar');                // the TV buttons, while they are showing
+  if (bar) { const r = bar.getBoundingClientRect(), a = loc(r.left, r.top), c = loc(r.right, r.bottom); out.push([Math.min(a[0], c[0]), Math.max(a[0], c[0])]); }
+  dn.obs = out; return out;
+}
 function drawDancers(t){
   const cv = dn.cv || (dn.cv = $('#dancers')); if (!cv) return;
   const want = cfg.dance !== false && cfg.motion !== false && !!current && !listening() && !matchMedia('(prefers-reduced-motion: reduce)').matches && cv.offsetParent !== null;
   if (want) danceLoad();
   dn.show += ((want && eng.playing && dz.st === 2 ? 1 : 0) - dn.show) * 0.06;
-  if (dn.show < 0.01) { if (dn.w) { dn.g.clearRect(0, 0, dn.w, dn.h); dn.w = 0; cv.style.opacity = 0; } dn.dd = null; return; }
+  if (dn.show < 0.01) { if (dn.w) { dn.g.clearRect(0, 0, dn.w, dn.h); dn.w = 0; cv.style.opacity = 0; } dn.dd = null; dn.pos = null; return; }
   if (dz.st !== 2) return;
   const now = performance.now(); if (now - dn.t < 28) return;
   const dt = Math.min(0.06, Math.max(0.012, (now - (dn.t || now - 30)) / 1000)); dn.t = now;
   const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
   const dpr = Math.min(2, devicePixelRatio || 1);
-  if (w !== dn.w || h !== dn.h) { dn.w = w; dn.h = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); dn.g = cv.getContext('2d'); }
-  const g = dn.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  cv.style.opacity = (0.7 * dn.show).toFixed(2);
-  if (!dn.tint || now - (dn.tintAt || 0) > 800) {               // the song's lyric colour as plain numbers (works on every browser)
+  if (w !== dn.w || h !== dn.h) {
+    dn.w = w; dn.h = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); dn.g = cv.getContext('2d');
+    dn.off = dn.off || document.createElement('canvas'); dn.off.width = cv.width; dn.off.height = cv.height; dn.og = dn.off.getContext('2d');
+  }
+  const g = dn.g, og = dn.og; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = 'source-over'; og.clearRect(0, 0, cv.width, cv.height); og.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!dn.tint || now - (dn.tintAt || 0) > 800) {               // the song's colour as plain numbers (works on every browser)
     dn.tintAt = now; const pr = dn.pr || (dn.pr = Object.assign(document.createElement('i'), { hidden: true }));
     if (!pr.isConnected) { pr.style.color = 'var(--lyc, #fff)'; $('#stage').appendChild(pr); }
     const c = getComputedStyle(pr).color, n = (c.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
-    const rgb = /color\(srgb/.test(c) ? n.slice(0, 3).map(v => Math.round(v * 255)) : n.slice(0, 3);
-    const mix = k => `rgb(${rgb.map(v => Math.round(v * k)).join(',')})`;
-    dn.tint = mix(1); dn.dark = mix(0.62); dn.tintB = mix(0.88); dn.darkB = mix(0.54);
+    dn.rgb = /color\(srgb/.test(c) ? n.slice(0, 3).map(v => Math.round(v * 255)) : n.slice(0, 3);
+    const mix = (k, a = 1) => `rgba(${dn.rgb.map(v => Math.round(v * k)).join(',')},${a})`;
+    dn.tint = mix(1); dn.body = mix(0.16); dn.bodyLo = mix(0.07); dn.mix = mix;
   }
   const P = Math.PI, E = secE ? mood.e : 0.5;
   const nb = beats ? beats.length : 0;
@@ -4797,11 +4817,62 @@ function drawDancers(t){
   dn.lvl = L === 'calm' ? (E > 0.42 ? 'mid' : 'calm') : L === 'big' ? (E < 0.55 ? 'mid' : 'big') : (E < 0.3 ? 'calm' : E > 0.66 ? 'big' : 'mid');
   const id = String(current.id || current.name || 'x');
   if (dn.sid !== id) { dn.sid = id; let x = 2166136261; for (let k = 0; k < id.length; k++) x = Math.imul(x ^ id.charCodeAt(k), 16777619); dn.seed = x >>> 0; dn.n = 0; dn.dd = null; }
-  if (!dn.dd || Math.abs(b - (dn.lastB ?? b)) > 6) { dn.dd = { boy: {}, girl: {} }; danceDecide('boy', b - 1, bl, dn.lvl); danceDecide('girl', b - 1, bl, dn.lvl); for (const d of Object.values(dn.dd)) d.prev = null; }
+  // ---- the floor: where are the words, where is there room ----
+  const S = h / 122, W = w / S, floorY = h - S * 6;
+  const obs = danceObstacles(cv, w, h), PAD = S * 6;
+  const cost = (xu, hw) => { let c = 0; const a = (xu - hw) * S, z = (xu + hw) * S; for (const o of obs) c += Math.max(0, Math.min(z, o[1] + PAD) - Math.max(a, o[0] - PAD)); return c / S; };
+  if (!dn.pos) dn.pos = { boy: { x: W * 0.72, v: 0 }, girl: { x: W * 0.72 + 50, v: 0 }, wb: -1, wx: W * 0.75 };
+  const pos = dn.pos;
+  const couple = dn.dd && dn.dd.boy.cur.c.k === 'couple';
+  const mid = (pos.boy.x + pos.girl.x) / 2;
+  const coupleOK = cost(mid, 56) < 4 || [...Array(12)].some((_, i) => cost(60 + i * (W - 120) / 11, 56) < 1);
+  if (!dn.dd || Math.abs(b - (dn.lastB ?? b)) > 6) { dn.dd = { boy: {}, girl: {} }; danceDecide('boy', b - 1, bl, dn.lvl, coupleOK); danceDecide('girl', b - 1, bl, dn.lvl, coupleOK); for (const d of Object.values(dn.dd)) d.prev = null; }
   dn.lastB = b;
-  for (const who of ['boy', 'girl']) { const d = dn.dd[who]; if (playEnd(d.cur, b) < 1.6) danceDecide(who, b, bl, dn.lvl); }
+  for (const who of ['boy', 'girl']) { const d = dn.dd[who]; if (playEnd(d.cur, b) < 1.6) danceDecide(who, b, bl, dn.lvl, coupleOK); }
+  // a couple dance that suddenly has no room: they split up and dodge separately
+  if (couple && cost(mid, 52) > 30 && !coupleOK) { danceDecide('boy', b, bl, dn.lvl, false); }
+  // ---- where they want to be: away from the words, near each other, wandering the floor in time ----
+  if (Math.floor(b / 16) !== pos.wb) {                                     // every 4 bars, a new spot to travel to
+    pos.wb = Math.floor(b / 16); const r = ((dn.seed ^ Math.imul(pos.wb + 3, 2246822519)) >>> 0) / 4294967296;
+    pos.wx = 60 + r * (W - 120);
+  }
+  const isC = dn.dd.boy.cur.c.k === 'couple';
+  // choose their spots together (only when the words have moved): out of the words' way, him on the left and her on the
+  // right, near each other when there is room; when there isn't, they split up to opposite sides, like patintero
+  if (dn.obsT !== pos.at || pos.isC !== isC || pos.wb !== pos.wbAt) {
+    pos.at = dn.obsT; pos.isC = isC; pos.wbAt = pos.wb;
+    const N = 36, HW = isC ? 60 : 24, lo = HW + 6, hi = W - HW - 6, xs = [], cs = [];
+    for (let i = 0; i <= N; i++) { const x = lo + i * (hi - lo) / N; xs.push(x); cs.push(cost(x, HW)); }
+    if (isC) {
+      const cur = (pos.boy.x + pos.girl.x) / 2; let best = cur, bs = cost(cur, HW) < 0.5 ? -1 : 1e9;
+      if (bs > 0) xs.forEach((x, i) => { const sc = cs[i] * 12 + Math.abs(x - cur) * 0.2 + Math.abs(x - pos.wx) * 0.06; if (sc < bs) { bs = sc; best = x; } });
+      pos.tb = pos.tg = best;
+    } else {
+      const ok = (xb, xg) => xg - xb >= 44;
+      let bb = pos.boy.x, bg = pos.girl.x, bs = (cost(bb, HW) < 0.5 && cost(bg, HW) < 0.5 && ok(bb, bg)) ? -1 : 1e9;
+      if (bs > 0) for (let i = 0; i <= N; i++) for (let k = i; k <= N; k++) {
+        const xb = xs[i], xg = xs[k], sep = xg - xb;
+        let sc = (cs[i] + cs[k]) * 12 + (Math.abs(xb - pos.boy.x) + Math.abs(xg - pos.girl.x)) * 0.2 + (Math.abs(xb - pos.wx) + Math.abs(xg - pos.wx)) * 0.06;
+        if (sep < 44) sc += (44 - sep) * 8; else if (sep > 140) sc += (sep - 140) * 0.15;
+        if (sc < bs) { bs = sc; bb = xb; bg = xg; }
+      }
+      pos.tb = bb; pos.tg = bg;
+    }
+  }
+  const tB = pos.tb ?? pos.boy.x, tG = pos.tg ?? pos.girl.x;
+  // they travel in steps on the beat (faster when a line is coming at them)
+  const step = 0.35 + 0.65 * Math.pow(Math.sin(P * ph), 2);
+  for (const [who, tx, hw] of [['boy', tB, isC ? 34 : 24], ['girl', tG, isC ? 34 : 24]]) {
+    const p = pos[who], urgent = cost(p.x, hw) > 1, vmax = (urgent ? 230 : 46) * step;
+    const want2 = Math.max(-vmax, Math.min(vmax, (tx - p.x) * 2.2));
+    p.v += (want2 - p.v) * Math.min(1, dt * 7); p.x += p.v * dt;
+    p.x = Math.max(hw + 6, Math.min(W - hw - 6, p.x));
+  }
+  // dim a little if the words still crowd them (never fight the lyrics)
+  const crowd = Math.min(1, (cost(pos.boy.x, 18) + cost(pos.girl.x, 18)) / 30);
+  dn.vis = (dn.vis ?? 1) + ((1 - crowd * 0.7) - (dn.vis ?? 1)) * 0.1;
+  cv.style.opacity = (dn.show * dn.vis).toFixed(2);
   // ---- poses (with a smooth hand-over from one dance to the next) ----
-  const S = Math.min(h / 118, w / 176), floorY = h - S * 5, cx0 = w / 2;
   const pose = {};
   for (const who of ['boy', 'girl']) {
     const d = dn.dd[who], A = playPose(d.cur, b, d.a || (d.a = new Float32Array(DJ * 2)));
@@ -4810,97 +4881,106 @@ function drawDancers(t){
       if (m >= 1) d.prev = null;
       else { const B2 = playPose(d.prev, b, d.bb || (d.bb = new Float32Array(DJ * 2))); for (let k = 0; k < DJ * 2; k++) A[k] = B2[k] + (A[k] - B2[k]) * m; }
     }
-    // follow-through for her hair and skirt
-    const vx = d.lx == null ? 0 : (A[0] - d.lx) / dt; d.lx = A[0];
-    d.sw = d.sw || { x: 0, v: 0 }; const tg = Math.max(-7, Math.min(7, -vx * 0.08));
+    const ox = pos[who].x; for (let j = 0; j < DJ; j++) A[j * 2] += ox;
+    const vx = d.lx == null ? 0 : (A[0] - d.lx) / dt; d.lx = A[0];      // follow-through for her hair and skirt
+    d.sw = d.sw || { x: 0, v: 0 }; const tg = Math.max(-7, Math.min(7, -vx * 0.07));
     d.sw.v += (60 * (tg - d.sw.x) - 9 * d.sw.v) * dt; d.sw.x += d.sw.v * dt;
     pose[who] = A;
   }
-  // keep both of them inside the corner: if a step carries one too far out, ease them back in
-  const lim = w / S / 2 - 19;
+  // ---- the light behind them: a soft stage backlight that breathes with the drums ----
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const lit = Math.min(1, 0.32 + E * 0.3 + pulse * 0.35 + surge * 0.3);
   for (const who of ['boy', 'girl']) {
-    const A = pose[who], r = A[0], ar = Math.abs(r);
-    if (ar > lim) { const sh = Math.sign(r) * (lim + (ar - lim) * 0.25) - r; for (let j = 0; j < DJ; j++) A[j * 2] += sh; }
+    const x = pose[who][0] * S, gy = floorY - S * 48;                       // stays inside the strip, so no hard edge
+    const rg2 = g.createRadialGradient(x, gy, 0, x, gy, S * 56);
+    rg2.addColorStop(0, dn.mix(1, 0.34 * lit)); rg2.addColorStop(0.55, dn.mix(1, 0.12 * lit)); rg2.addColorStop(1, dn.mix(1, 0));
+    g.fillStyle = rg2; g.fillRect(x - S * 58, 0, S * 116, h);
+    const fg = g.createRadialGradient(x, floorY, 0, x, floorY, S * 34);         // the light pooled on the floor at their feet
+    fg.addColorStop(0, dn.mix(1, 0.3 * lit)); fg.addColorStop(1, dn.mix(1, 0));
+    g.save(); g.translate(x, floorY); g.scale(1, 0.16); g.translate(-x, -floorY); g.fillStyle = fg; g.fillRect(x - S * 36, floorY - S * 36, S * 72, S * 72); g.restore();
   }
-  // ---- drawing: real body shapes around the real joints ----
+  // ---- the bodies: real human silhouettes drawn around the real joints ----
   // joints: 0 hips · 1-5 left hip, knee, ankle, toes, toe tip · 6-10 right leg · 11 waist · 12 chest · 13 neck · 14 head · 15 top of head
   //         16-19 left shoulder, elbow, wrist, fingertips · 20-23 right arm
   const BODY = {
-    boy:  { sh: 7.6, hip: 6.4, waist: 0.84, thigh: [6.2, 4.3], shin: [4.3, 2.5], uarm: [3.7, 2.8], farm: [2.8, 2], hand: 1.9, neck: 3.7, head: [5.7, 6.7] },
-    girl: { sh: 6.2, hip: 7.2, waist: 0.7,  thigh: [5.8, 3.9], shin: [3.9, 2.2], uarm: [3.0, 2.3], farm: [2.3, 1.6], hand: 1.6, neck: 3.0, head: [5.3, 6.3] }
+    boy:  { sh: 7.8, hip: 6.2, waist: 0.82, k: 1,    neck: 3.6, head: [5.6, 6.6] },
+    girl: { sh: 6.3, hip: 7.3, waist: 0.68, k: 0.86, neck: 2.9, head: [5.2, 6.2] }
   };
+  const X = u => u * S, Y = v => floorY - v * S;
+  const add = (a, v, k) => [a[0] + v[0] * k, a[1] + v[1] * k], lerp = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
+  const unit = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+  const smooth = pts => {                                         // a closed shape through the points, with soft curves
+    const n = pts.length, q = pts.map(p => [X(p[0]), Y(p[1])]), m = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+    og.beginPath(); const s0 = m(q[n - 1], q[0]); og.moveTo(s0[0], s0[1]);
+    for (let i = 0; i < n; i++) { const e = m(q[i], q[(i + 1) % n]); og.quadraticCurveTo(q[i][0], q[i][1], e[0], e[1]); }
+    og.closePath(); og.fill();
+  };
+  const limb = (a, c, pr, k) => {                                  // a limb with real muscle shape along it
+    const dx = c[0] - a[0], dy = c[1] - a[1], Ln = Math.hypot(dx, dy) || 1, nx = -dy / Ln, ny = dx / Ln, l = [], r = [];
+    for (const [tt, rr] of pr) { const x = a[0] + dx * tt, y = a[1] + dy * tt, R2 = rr * k; l.push([x + nx * R2, y + ny * R2]); r.push([x - nx * R2, y - ny * R2]); }
+    l.unshift(add(a, unit([-dx, -dy]), pr[0][1] * k * 0.7)); r.push(add(c, unit([dx, dy]), pr[pr.length - 1][1] * k * 0.6));
+    smooth(l.concat([add(c, unit([dx, dy]), pr[pr.length - 1][1] * k * 0.6)]).concat(r.reverse()));
+  };
+  const THIGH = [[0, 6.7], [0.18, 6.8], [0.5, 5.8], [0.82, 4.5], [1, 4.2]], SHIN = [[0, 4.2], [0.14, 4.5], [0.32, 4.8], [0.62, 3.5], [0.9, 2.4], [1, 2.3]];
+  const UARM = [[0, 4.1], [0.25, 3.9], [0.55, 3.4], [1, 2.7]], FARM = [[0, 2.8], [0.22, 3.0], [0.7, 2.1], [1, 1.8]], HAND = [[0, 1.7], [0.35, 2.2], [0.75, 1.8], [1, 0.9]];
   const drawOne = who => {
-    const Q = pose[who], B = BODY[who], d = dn.dd[who];
-    const J = i => [Q[i * 2], Q[i * 2 + 1]], X = u => cx0 + u * S, Y = v => floorY - v * S, pt = p => [X(p[0]), Y(p[1])];
-    const add = (a, v, k) => [a[0] + v[0] * k, a[1] + v[1] * k], lerp = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
-    const unit = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
-    const seg = (a, c, r1, r2) => {
-      const A2 = pt(a), C = pt(c), dx = C[0] - A2[0], dy = C[1] - A2[1], L2 = Math.hypot(dx, dy) || 1, nx = -dy / L2, ny = dx / L2;
-      g.beginPath(); g.moveTo(A2[0] + nx * r1 * S, A2[1] + ny * r1 * S); g.lineTo(C[0] + nx * r2 * S, C[1] + ny * r2 * S);
-      g.lineTo(C[0] - nx * r2 * S, C[1] - ny * r2 * S); g.lineTo(A2[0] - nx * r1 * S, A2[1] - ny * r1 * S); g.closePath(); g.fill();
-      g.beginPath(); g.arc(A2[0], A2[1], r1 * S, 0, 2 * P); g.arc(C[0], C[1], r2 * S, 0, 2 * P); g.fill();
-    };
+    const Q = pose[who], B = BODY[who], d = dn.dd[who], J = i => [Q[i * 2], Q[i * 2 + 1]], k = B.k;
+    og.fillStyle = '#fff';
     const hipC = J(0), neck = J(13), ax = unit([neck[0] - hipC[0], neck[1] - hipC[1]]), nrm = [ax[1], -ax[0]];
-    const level = (pa, pb, minHW, pad) => {             // a body width that stays solid even when they turn side-on
+    const level = (pa, pb, minHW, pad) => {                     // a body width that stays solid even when they turn side-on
       let dv = [pb[0] - pa[0], pb[1] - pa[1]]; if (dv[0] * nrm[0] + dv[1] * nrm[1] < 0) dv = [-dv[0], -dv[1]];
-      const c = lerp(pa, pb, 0.5), u = Math.hypot(dv[0], dv[1]) / 2, k = Math.min(1, u / minHW), du = unit(dv);
-      const dir = unit([du[0] * k + nrm[0] * (1 - k), du[1] * k + nrm[1] * (1 - k)]), hw = Math.max(u + pad, minHW);
+      const c = lerp(pa, pb, 0.5), u = Math.hypot(dv[0], dv[1]) / 2, kk = Math.min(1, u / minHW), du = unit(dv);
+      const dir = unit([du[0] * kk + nrm[0] * (1 - kk), du[1] * kk + nrm[1] * (1 - kk)]), hw = Math.max(u + pad, minHW);
       return [add(c, dir, -hw), add(c, dir, hw), dir];
     };
-    const [sL, sR, sd] = level(J(16), J(20), B.sh, 2.4), [hL, hR, hd] = level(J(1), J(6), B.hip, 3.4);
-    const wC = lerp(lerp(hL, hR, 0.5), lerp(sL, sR, 0.5), 0.42), wd = unit(lerp(hd, sd, 0.5));
-    const wHW = (Math.hypot(sR[0] - sL[0], sR[1] - sL[1]) + Math.hypot(hR[0] - hL[0], hR[1] - hL[1])) / 4 * B.waist;
-    const wL = add(wC, wd, -wHW), wR = add(wC, wd, wHW);
-    const gr = g.createLinearGradient(0, floorY - S * 105, 0, floorY);
-    gr.addColorStop(0, who === 'girl' ? dn.tint : dn.tintB); gr.addColorStop(1, who === 'girl' ? dn.dark : dn.darkB);
-    // floor shadow
-    const lowFoot = Math.min(Q[5 * 2 + 1], Q[10 * 2 + 1], Q[3 * 2 + 1], Q[8 * 2 + 1]);
-    g.save(); g.globalAlpha = 0.3 / (1 + Math.max(0, lowFoot - 2) * 0.15); g.fillStyle = dn.darkB;
-    g.beginPath(); g.ellipse(X(hipC[0]), floorY + S * 1.2, S * 14, S * 2, 0, 0, 2 * P); g.fill(); g.restore();
-    g.fillStyle = gr;
     // legs and feet
     for (const o of [1, 6]) {
-      seg(J(o), J(o + 1), B.thigh[0], B.thigh[1]); seg(J(o + 1), J(o + 2), B.shin[0], B.shin[1]);
-      seg(J(o + 2), J(o + 3), 2.3, 1.9); seg(J(o + 3), J(o + 4), 1.9, 1.2);
+      limb(J(o), J(o + 1), THIGH, k); limb(J(o + 1), J(o + 2), SHIN, k);
+      const an = J(o + 2), tip = J(o + 4), fd = unit([tip[0] - an[0], tip[1] - an[1]]), heel = add(add(an, fd, -2.4), [0, -1], 1.6);
+      limb(heel, tip, [[0, 1.7], [0.3, 2.3], [0.7, 1.8], [1, 1]], k);
     }
-    // body
-    const nL = add(neck, sd, -2.6), nR = add(neck, sd, 2.6), up = [-sd[1], sd[0]].map(v => v);
-    const upv = (up[1] < 0) ? [-up[0], -up[1]] : up;
-    g.beginPath();
-    g.moveTo(...pt(nL)); g.quadraticCurveTo(...pt(add(sL, upv, 2.2)), ...pt(add(sL, upv, -1.5)));
-    g.quadraticCurveTo(...pt(add(lerp(sL, wL, 0.55), wd, -0.8)), ...pt(wL));
-    g.quadraticCurveTo(...pt(lerp(wL, hL, 0.6)), ...pt(hL));
-    g.quadraticCurveTo(...pt(add(hipC, ax, -6)), ...pt(hR));
-    g.quadraticCurveTo(...pt(lerp(wR, hR, 0.6)), ...pt(wR));
-    g.quadraticCurveTo(...pt(add(lerp(sR, wR, 0.55), wd, 0.8)), ...pt(add(sR, upv, -1.5)));
-    g.quadraticCurveTo(...pt(add(sR, upv, 2.2)), ...pt(nR)); g.closePath(); g.fill();
-    if (who === 'girl') {                                  // a skirt that swings a moment behind her hips
-      const kM = lerp(J(2), J(7), 0.5), hem = add(lerp(hipC, kM, 0.82), [1, 0], d.sw.x * 0.6);
+    // body: shoulders, chest, waist and hips as one shape
+    const [sL, sR, sd] = level(J(16), J(20), B.sh, 2.4), [hL, hR, hd] = level(J(1), J(6), B.hip, 3.6);
+    const wC = lerp(lerp(hL, hR, 0.5), lerp(sL, sR, 0.5), 0.42), wd = unit(lerp(hd, sd, 0.5));
+    const wHW = (Math.hypot(sR[0] - sL[0], sR[1] - sL[1]) + Math.hypot(hR[0] - hL[0], hR[1] - hL[1])) / 4 * B.waist;
+    const up = [-sd[1], sd[0]], upv = up[1] < 0 ? [-up[0], -up[1]] : up;
+    const cL = lerp(sL, add(wC, wd, -wHW), 0.38), cR = lerp(sR, add(wC, wd, wHW), 0.38);
+    smooth([add(neck, sd, -B.neck * 0.9), add(lerp(neck, sL, 0.5), upv, 0.9), add(add(sL, upv, 1.6), sd, 0.4), add(add(sL, sd, -1.9), upv, -0.6), add(add(sL, sd, -1.5), upv, -3.4),
+      add(cL, sd, -0.4), add(wC, wd, -wHW), add(hL, upv, 1), add(add(hL, upv, -5), sd, 0.6), add(hipC, ax, -6.5),
+      add(add(hR, upv, -5), sd, -0.6), add(hR, upv, 1), add(wC, wd, wHW), add(cR, sd, 0.4), add(add(sR, sd, 1.5), upv, -3.4), add(add(sR, sd, 1.9), upv, -0.6),
+      add(add(sR, upv, 1.6), sd, -0.4), add(lerp(neck, sR, 0.5), upv, 0.9), add(neck, sd, B.neck * 0.9)]);
+    if (who === 'girl') {                                             // a skirt that swings a moment behind her hips
+      const kM = lerp(J(2), J(7), 0.5), hem = add(lerp(hipC, kM, 0.78), [1, 0], d.sw.x * 0.6);
       const kn = Math.abs(Q[2 * 2] - Q[7 * 2]) / 2, fl = Math.max(9.5, kn + 5.5) + Math.abs(d.sw.x) * 0.5;
-      const tL = add(wC, wd, -wHW - 0.6), tR = add(wC, wd, wHW + 0.6), eL = add(hem, [1, 0], -fl), eR = add(hem, [1, 0], fl);
-      g.beginPath(); g.moveTo(...pt(tL));
-      g.quadraticCurveTo(...pt(add(lerp(tL, eL, 0.5), [1, 0], -2.5)), ...pt(eL));
-      g.quadraticCurveTo(...pt(add(hem, [0, 1], -1.8)), ...pt(eR));
-      g.quadraticCurveTo(...pt(add(lerp(tR, eR, 0.5), [1, 0], 2.5)), ...pt(tR)); g.closePath(); g.fill();
+      const tL = add(wC, wd, -wHW - 0.5), tR = add(wC, wd, wHW + 0.5), eL = add(hem, [1, 0], -fl), eR = add(hem, [1, 0], fl);
+      smooth([tL, add(lerp(tL, eL, 0.55), [1, 0], -1.8), eL, add(lerp(eL, hem, 0.5), [0, 1], -1), add(lerp(hem, eR, 0.5), [0, 1], -1.4), eR, add(lerp(tR, eR, 0.55), [1, 0], 1.8), tR]);
     }
     // arms and hands
-    for (const o of [16, 20]) { seg(J(o), J(o + 1), B.uarm[0], B.uarm[1]); seg(J(o + 1), J(o + 2), B.farm[0], B.farm[1]); seg(J(o + 2), J(o + 3), B.hand, B.hand * 0.6); }
-    // neck and head
-    const hb = J(14), ht = J(15), ha = unit([ht[0] - hb[0], ht[1] - hb[1]]), hc = add(hb, ha, B.head[1] * 0.5);
-    seg(neck, hb, B.neck, B.neck * 0.92);
+    for (const o of [16, 20]) { limb(J(o), J(o + 1), UARM, k); limb(J(o + 1), J(o + 2), FARM, k); limb(J(o + 2), J(o + 3), HAND, k); }
+    // neck and head (skull and jaw, so it reads as a real head)
+    // the recorded head joint sits in the middle of the head; the top of the head is just above it
+    const hb = J(14), ht = J(15), ha = unit([ht[0] - hb[0], ht[1] - hb[1]]), hc = add(hb, ha, 0.7), hn = [ha[1], -ha[0]];
+    limb(neck, add(hb, ha, -3.5), [[0, B.neck * 1.15], [0.55, B.neck * 0.92], [1, B.neck * 0.95]], 1);
     const rot = Math.atan2(ha[0], ha[1]);
-    if (who === 'girl') {                                   // long hair, swinging behind her
-      const top = add(hc, ha, B.head[1] + 0.8), hn = [ha[1], -ha[0]], end = add(add(hc, ha, -B.head[1] - 7.5), [1, 0], d.sw.x * 0.9);
-      g.beginPath(); g.moveTo(...pt(top));
-      g.quadraticCurveTo(...pt(add(add(hc, hn, -B.head[0] - 2.6), ha, 1.5)), ...pt(add(end, hn, -B.head[0] - 0.8)));
-      g.quadraticCurveTo(...pt(add(end, ha, -1.2)), ...pt(add(end, hn, B.head[0] + 0.8)));
-      g.quadraticCurveTo(...pt(add(add(hc, hn, B.head[0] + 2.6), ha, 1.5)), ...pt(top)); g.fill();
+    og.beginPath(); og.ellipse(X(hc[0] + ha[0] * 0.9), Y(hc[1] + ha[1] * 0.9), S * B.head[0], S * B.head[1] * 0.86, rot, 0, 2 * P); og.fill();
+    const jaw = add(hc, ha, -2.4); og.beginPath(); og.ellipse(X(jaw[0]), Y(jaw[1]), S * B.head[0] * 0.8, S * B.head[1] * 0.6, rot, 0, 2 * P); og.fill();
+    if (who === 'girl') {                                               // long hair with volume, swinging behind her
+      const top = add(hc, ha, B.head[1] + 1.2), end = add(add(hc, ha, -B.head[1] - 7.5), [1, 0], d.sw.x * 0.9);
+      smooth([top, add(add(hc, hn, -B.head[0] - 2.2), ha, 2.5), add(add(hc, hn, -B.head[0] - 2.4), ha, -4), add(end, hn, -B.head[0] - 1.2), add(end, ha, -1.2),
+        add(end, hn, B.head[0] + 1.2), add(add(hc, hn, B.head[0] + 2.4), ha, -4), add(add(hc, hn, B.head[0] + 2.2), ha, 2.5)]);
+    } else {
+      og.beginPath(); og.ellipse(X(hc[0] + ha[0] * 2.2), Y(hc[1] + ha[1] * 2.2), S * (B.head[0] + 0.4), S * B.head[1] * 0.66, rot, 0, 2 * P); og.fill();   // short hair
     }
-    g.beginPath(); g.ellipse(...pt(hc), S * B.head[0], S * B.head[1], rot, 0, 2 * P); g.fill();
   };
-  // whoever is nearer the middle is drawn last, so the couple reads cleanly when they cross
-  const order = Math.abs(pose.boy[0]) < Math.abs(pose.girl[0]) ? ['girl', 'boy'] : ['boy', 'girl'];
+  const order = Math.abs(pose.boy[0] - (pose.boy[0] + pose.girl[0]) / 2) < 1 ? ['girl', 'boy'] : ['boy', 'girl'];
   for (const who of order) drawOne(who);
+  // dark bodies with a soft rim of light around their edges, like a stage light from behind
+  og.setTransform(1, 0, 0, 1, 0, 0); og.globalCompositeOperation = 'source-in';
+  const bg2 = og.createLinearGradient(0, (floorY - S * 105) * dpr, 0, floorY * dpr); bg2.addColorStop(0, dn.body); bg2.addColorStop(1, dn.bodyLo);
+  og.fillStyle = bg2; og.fillRect(0, 0, cv.width, cv.height);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.shadowColor = dn.mix(1, Math.min(0.95, 0.55 + lit * 0.4)); g.shadowBlur = (5 + lit * 5) * dpr;
+  g.drawImage(dn.off, 0, 0); g.shadowBlur = 0; g.shadowColor = 'transparent';
 }
 function skyDraw(){
   if (cfg.motion === false) { if (sky.w) { sky.g.clearRect(0, 0, sky.w, sky.h); sky.w = 0; } return; }
