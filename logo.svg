@@ -5,8 +5,9 @@
     <radialGradient id="b2" cx="98%" cy="12%" r="60%"><stop offset="0" stop-color="#c0338f" stop-opacity=".85"/><stop offset="1" stop-color="#c0338f" stop-opacity="0"/></radialGradient>
     <radialGradient id="b3" cx="50%" cy="115%" r="70%"><stop offset="0" stop-color="#2346c8" stop-opacity=".9"/><stop offset="1" stop-color="#2346c8" stop-opacity="0"/></radialGradient>
     <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c4" stop-opacity=".5"/><stop offset=".65" stop-color="#ffd27a" stop-opacity=".1"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <radialGradient id="pool" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd98a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
-    <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36b" stop-opacity=".55"/><stop offset=".6" stop-color="#ffb84a" stop-opacity=".12"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd36b" stop-opacity=".8"/><stop offset=".5" stop-color="#ffb84a" stop-opacity=".25"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient>
     <linearGradient id="cream" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="340"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fbf4e6"/><stop offset="1" stop-color="#e8dcc4"/></linearGradient>
     <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="330"><stop offset="0" stop-color="#fff0b8"/><stop offset=".35" stop-color="#ffd25e"/><stop offset="1" stop-color="#f59a12"/></linearGradient>
     <linearGradient id="capGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffa51e"/></linearGradient>
@@ -18,14 +19,12 @@
   </defs>
   <clipPath id="rr"><rect width="512" height="512" rx="116"/></clipPath><g clip-path="url(#rr)"><rect width="512" height="512" fill="url(#bg)"/>
   <rect width="512" height="512" fill="url(#b1)"/><rect width="512" height="512" fill="url(#b2)"/><rect width="512" height="512" fill="url(#b3)"/>
-  <!-- stage spotlight falling on the mic -->
-  <path d="M232 -10 L280 -10 L372 460 L140 460 Z" fill="url(#beam)" filter="url(#soft)" opacity=".85"/>
-  <ellipse cx="256" cy="398" rx="170" ry="26" fill="url(#pool)" filter="url(#soft)"/>
+  <rect width="512" height="512" fill="url(#sheen)"/>
   <!-- a few soft lights -->
-  <g fill="#fff"><circle cx="78" cy="92" r="2.2" opacity=".7"/><circle cx="446" cy="70" r="1.8" opacity=".6"/><circle cx="470" cy="300" r="1.6" opacity=".45"/><circle cx="44" cy="330" r="1.6" opacity=".4"/>
-    <path d="M100 128l3 9.5 9.5 3-9.5 3-3 9.5-3-9.5-9.5-3 9.5-3z" opacity=".75"/></g>
+  <g fill="#fff"><path d="M92 96l3.5 11 11 3.5-11 3.5-3.5 11-3.5-11-11-3.5 11-3.5z" opacity=".9"/><path d="M430 418l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" opacity=".75"/>
+    <circle cx="438" cy="78" r="2.2" opacity=".65"/><circle cx="70" cy="430" r="2" opacity=".5"/><circle cx="476" cy="250" r="1.6" opacity=".4"/></g>
   <g transform="translate(256 262) scale(.88) translate(-256 -256)">
-    <circle cx="256" cy="190" r="112" fill="url(#halo)"/>
+    <circle cx="256" cy="188" r="140" fill="url(#halo)"/>
     <g filter="url(#sh)" stroke-linecap="round" stroke-linejoin="round" fill="none">
       <path d="M40 322 V160 L95 246 L150 160 V322" stroke="url(#cream)" stroke-width="38"/>
       <!-- the mic is the y -->
