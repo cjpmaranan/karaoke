@@ -1,6 +1,6 @@
 {
-  "name": "My Karaoke",
-  "short_name": "My Karaoke",
+  "name": "MyK · MyKaraoke",
+  "short_name": "MyK",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
