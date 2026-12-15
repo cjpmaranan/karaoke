@@ -1909,16 +1909,13 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 #stage.tv.ilintro #tvTop{opacity:0;transform:translateY(-8px);transition:opacity .35s ease,transform .35s ease}
 #stage.tv:not(.ilintro) #tvTop{transition:opacity .5s ease .2s,transform .5s ease .2s}
 /* the dancing couple: a small corner behind everything, never over the lyrics */
-#dancers{position:absolute;right:3%;bottom:calc(env(safe-area-inset-bottom) + 33%);width:118px;height:96px;opacity:0;pointer-events:none}
-#stage.tv #dancers{bottom:calc(env(safe-area-inset-bottom) + 14px);right:2%;width:170px;height:138px}
-#stage.tv.rot #dancers{width:150px;height:122px}
-@media (min-width:900px){#dancers{width:160px;height:130px;bottom:24%}}
-/* dancers: sized for every screen, and only where there is room (never over the controls or crowding the lyrics) */
-#dancers{width:132px;height:132px;bottom:calc(env(safe-area-inset-bottom) + 31%)}
-#stage.tv #dancers{width:190px;height:190px;bottom:calc(env(safe-area-inset-bottom) + 10px)}
-#stage.tv.rot #dancers{width:170px;height:170px}
-@media (min-width:900px){#stage:not(.tv) #dancers{width:180px;height:180px;bottom:22%;right:4%}}
-@media (max-height:560px){#stage:not(.tv) #dancers{display:none}}
+/* the dancing couple: only in TV mode (wide), in the bottom corner beside the lyrics, small and soft */
+#dancers{position:absolute;display:none;opacity:0;pointer-events:none;right:2%;bottom:calc(env(safe-area-inset-bottom) + 10px);
+  height:min(20vh,10.5vw,200px);width:calc(min(20vh,10.5vw,200px) * 1.6)}
+#stage.tv #dancers{display:block}
+@media (max-height:520px){#stage.tv #dancers{height:min(30vh,16vw);width:calc(min(30vh,16vw) * 1.6);bottom:calc(env(safe-area-inset-bottom) + 6px)}}
+#stage.tv.rot #dancers{height:min(30vw,16vh,200px);width:calc(min(30vw,16vh,200px) * 1.6);bottom:6px}
+@media (orientation:portrait){#stage.tv:not(.rot) #dancers{display:none}}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2177,7 +2174,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
     <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-full"/></svg></span><span><b>Keep the screen on</b><small>While a song is open</small></span><input type="checkbox" id="setWake"></label>
     <label class="setrow tog"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Moving background</b><small>Cover colours and slow stars</small></span><input type="checkbox" id="setMotion"></label>
     <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Move with the music</b><small>The light follows the beat and the big moments</small></span><input type="checkbox" id="setBeat"></label>
-    <label class="setrow tog"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-heart"/></svg></span><span><b>Dancing couple</b><small>Two little dancers move to the feel of the song</small></span><input type="checkbox" id="setDance"></label>
+    <label class="setrow tog"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-heart"/></svg></span><span><b>Dancing couple</b><small>Two dancers in TV mode while you sing, on the beat</small></span><input type="checkbox" id="setDance"></label>
     <label class="setrow tog"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-phones"/></svg></span><span><b>Smooth transitions</b><small>In Listen, each song blends into the next</small></span><input type="checkbox" id="setXf"></label>
   </div>
 
@@ -2323,7 +2320,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1305';
+const APP_VERSION = 'v26.12.15-1333';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4676,10 +4673,9 @@ function applyPalette(pal, seed){
 // slow, twinkling stars over the colours
 const sky = { cv: null, g: null, s: [], w: 0, h: 0, t: 0 };
 // ===== The dancing couple =====
-// Two little dancers, a girl and a boy, in the corner behind everything. They dance to the song itself:
-// their steps land on the real beats, a calm or sad song makes them sway slowly holding hands, a big happy song
-// makes them bounce, wave their arms and let go, and when the chorus comes in she twirls.
-const dn = { t: 0, cv: null, g: null, w: 0, h: 0, ph: 0, beatN: 0, twirl: 0, hand: 1, lastSurge: 0, show: 0 };
+// Two dancers, a girl and a boy, as soft silhouettes in a corner of TV mode while you sing (never in Listen, never
+// over the lyrics). They dance real recorded dances, step for step on this song's beats.
+const dn = { t: 0, cv: null, g: null, w: 0, h: 0, show: 0 };
 function beatPhase(t){                                   // where we are between two beats (0..1), and which beat it is
   if (!beats || beats.length < 4) { const p = t * 2; return [p % 1, Math.floor(p)]; }
   let lo = 0, hi = beats.length; while (lo < hi) { const m = (lo + hi) >> 1; if (beats[m] <= t) lo = m + 1; else hi = m; }
@@ -4689,288 +4685,222 @@ function beatPhase(t){                                   // where we are between
   if (gap > 1.2 || gap < 0.2) gap = 0.5;
   return [Math.min(1, (t - beats[j]) / gap), j];
 }
-// ---- Choreography: real dance steps written the way a choreographer counts them ----
-// Every step is a set of keyframes over its counts (beats): where the hips are, where each foot is planted or
-// lifted, where each hand goes. The legs and arms then reach those spots with real joints (knees and elbows bend
-// on their own), and every part follows through on springs, so weight shifts and arms swing like a person's.
-// Units: a dancer is 100 tall, feet on the floor at 0, hips around 48, shoulders around 77.
-// fL/fR: [screen x, lift]; hL/hR: [outward from the shoulder, up from the shoulder]; k: how far each knee bends out.
-const DANCE_DEF = { px: [[0, 0]], py: [[0, 48]], tilt: [[0, 0]], lean: [[0, 0]], head: [[0, 0]], fL: [[0, -7, 0]], fR: [[0, 7, 0]], hL: [[0, 2.5, -29]], hR: [[0, 2.5, -29]], k: [[0, .5, .5]] };
-const DANCE = {
-  // slow dance: shift the weight every two counts, hips settle over the standing foot, the free heel lifts
-  sway: { period: 4, bounce: .5, every: 2, nod: .3, t: {
-    px: [[0, -3.5], [2, 3.5]], py: [[0, 49]], tilt: [[0, .07], [2, -.07]], lean: [[0, -.03], [2, .03]], head: [[0, -.08], [2, .08]],
-    fL: [[0, -7, 0], [2, -7, 1.3]], fR: [[0, 7, 1.3], [2, 7, 0]], hL: [[0, 2.5, -29], [2, 4, -28]], hR: [[0, 4, -28], [2, 2.5, -29]], k: [[0, .35, .35]] } },
-  // step-touch with a clap: step out on 1, close and clap on 2, the other way on 3 and 4
-  steptouch: { period: 4, bounce: 1.1, t: {
-    px: [[0, -8], [1, 7], [2, 8], [3, -7]], py: [[0, 48]], tilt: [[0, .08], [1, -.08], [2, -.08], [3, .08]], head: [[0, -.06], [1, .06], [2, .06], [3, -.06]],
-    fL: [[0, -10, 0], [1.45, -10, 0], [1.72, -3, 3.5], [2, 4, 1], [2.45, 4, 1], [2.72, -3, 4], [3, -10, 0]],
-    fR: [[0, -4, 1], [0.45, -4, 1], [0.72, 3, 4], [1, 10, 0], [3.45, 10, 0], [3.72, 3, 3.5]],
-    hL: [[0, -9, -12], [0.5, 4, -20], [1, 8, -22], [1.6, 2, -18], [2, -9, -12], [2.5, 4, -20], [3, 8, -22], [3.6, 2, -18]],
-    hR: [[0, -9, -12], [0.5, 4, -20], [1, 8, -22], [1.6, 2, -18], [2, -9, -12], [2.5, 4, -20], [3, 8, -22], [3.6, 2, -18]], k: [[0, .7, .7]] } },
-  // hip-hop groove: wide stance, sit into every beat, rock side to side, elbows pumping, head nodding
-  groove: { period: 2, bounce: 2.4, nod: 1.6, t: {
-    px: [[0, -2.5], [1, 2.5]], py: [[0, 47]], tilt: [[0, .06], [1, -.06]], lean: [[0, .05], [1, -.05]],
-    fL: [[0, -11, 0]], fR: [[0, 11, 0]], hL: [[0, 6, -22], [1, 1, -15]], hR: [[0, 1, -15], [1, 6, -22]], k: [[0, 1, 1]] } },
-  // disco: point up and out, then down across, hand on the hip; switches sides every 4 counts
-  disco: { period: 4, alt: true, bounce: 1, snap: ['hR'], t: {
-    px: [[0, -3], [1, 2], [2, -3], [3, 2]], tilt: [[0, .08], [1, -.04], [2, .08], [3, -.04]], head: [[0, .14], [1, -.08], [2, .14], [3, -.08]],
-    fL: [[0, -7, 0]], fR: [[0, 7, 0], [1, 8, 1.6], [2, 7, 0], [3, 8, 1.6]],
-    hR: [[0, 18, 23], [1, -12, -21], [2, 18, 23], [3, -12, -21]], hL: [[0, 1, -24]], k: [[0, .6, .9]] } },
-  // salsa: quick, quick, slow — the hips push out over each step, arms held in a frame
-  salsa: { period: 8, bounce: .5, nod: .4, t: {
-    px: [[0, 5], [1, -5], [2, 5], [3, 5], [4, -5], [5, 5], [6, -5], [7, -5]],
-    tilt: [[0, -.11], [1, .11], [2, -.11], [3, -.11], [4, .11], [5, -.11], [6, .11], [7, .11]],
-    lean: [[0, .03], [1, -.03], [2, .03], [3, .03], [4, -.03], [5, .03], [6, -.03], [7, -.03]],
-    fL: [[0, -6, 1.6], [1, -6, 0], [2, -6, 1.6], [3, -6, 1.6], [4, -6, 0], [5, -6, 1.6], [6, -6, 0], [7, -6, 0]],
-    fR: [[0, 6, 0], [1, 6, 1.6], [2, 6, 0], [3, 6, 0], [4, 6, 1.6], [5, 6, 0], [6, 6, 1.6], [7, 6, 1.6]],
-    hL: [[0, 9, -8], [2, 11, -6], [4, 8, -10], [6, 11, -6]], hR: [[0, 11, -6], [2, 8, -10], [4, 11, -6], [6, 8, -10]], k: [[0, .4, .4]] } },
-  // the Twist: low, knees swinging together, shoulders against the hips
-  twist: { period: 2, bounce: .6, t: {
-    px: [[0, -2], [1, 2]], py: [[0, 44]], tilt: [[0, .06], [1, -.06]], lean: [[0, -.1], [1, .1]], head: [[0, .05], [1, -.05]],
-    fL: [[0, -8, 0], [1, -8, 1]], fR: [[0, 8, 1], [1, 8, 0]], hL: [[0, 12, -17], [1, -2, -21]], hR: [[0, -2, -21], [1, 12, -17]], k: [[0, 1, -.6], [1, -.6, 1]] } },
-  // party: hands up and waving, jumping on the beat
-  party: { period: 2, bounce: 0, t: {
-    px: [[0, -2], [1, 2]], py: [[0, 45], [0.5, 53.5], [1, 45], [1.5, 53.5]], tilt: [[0, .04], [1, -.04]], head: [[0, .08], [1, -.08]],
-    fL: [[0, -8, 0]], fR: [[0, 8, 0]], hL: [[0, 6, 28], [1, 15, 23]], hR: [[0, 15, 23], [1, 6, 28]], k: [[0, .8, .8]] } },
-  // K-pop: sharp arm hits on every count, step out and back, hold each shape
-  kpop: { period: 8, bounce: 1.2, snap: ['hL', 'hR', 'fL', 'fR', 'px', 'tilt', 'head'], t: {
-    px: [[0, 0], [2, 4], [4, 0], [6, -4]], py: [[0, 47]], tilt: [[0, 0], [2, -.08], [4, 0], [6, .08]], head: [[0, 0], [2, .1], [3, -.1], [4, 0], [6, -.08]],
-    fL: [[0, -6, 0], [6, -13, 0]], fR: [[0, 6, 0], [2, 13, 0], [4, 6, 0]],
-    hL: [[0, -12, -5], [1, 23, 0], [2, 1, -24], [3, 4, 30], [4, 6, -22], [5, 3, -29], [6, -3, 9], [7, 10, -26]],
-    hR: [[0, -12, -5], [1, 23, 0], [2, 4, 30], [3, 1, -24], [4, 6, -22], [5, -10, 3], [6, -3, 9], [7, 10, -26]], k: [[0, .7, .7]] } },
-  // budots: the Pinoy party bounce — loose knees, arms rolling at the sides, head bobbing
-  budots: { period: 2, bounce: 2.2, nod: 2, t: {
-    px: [[0, -3], [1, 3]], py: [[0, 44]], tilt: [[0, .07], [1, -.07]], lean: [[0, .06], [1, -.06]], head: [[0, .12], [1, -.12]],
-    fL: [[0, -9, 0], [1, -9, 1]], fR: [[0, 9, 1], [1, 9, 0]], k: [[0, 1, .3], [1, .3, 1]],
-    hL: [[0, 14, -10], [0.5, 18, -2], [1, 10, 4], [1.5, 6, -6]], hR: [[0, 10, 4], [0.5, 6, -6], [1, 14, -10], [1.5, 18, -2]] } },
-  // flowing arms: one arm rises as the other falls, hips swaying, head following the hands
-  wave: { period: 4, bounce: .6, every: 2, nod: .4, t: {
-    px: [[0, -4], [2, 4]], py: [[0, 48.5]], tilt: [[0, .09], [2, -.09]], lean: [[0, -.03], [2, .03]], head: [[0, -.1], [2, .1]],
-    fL: [[0, -6, 0], [2, -6, 1.5]], fR: [[0, 6, 1.5], [2, 6, 0]], k: [[0, .4, .4]],
-    hL: [[0, 18, 12], [1, 20, 2], [2, 8, -18], [3, 12, 0]], hR: [[0, 8, -18], [1, 12, 0], [2, 18, 12], [3, 20, 2]] } },
-  // her turn under his arm
-  spin: { period: 1, bounce: 0, nod: 0, t: { py: [[0, 49.5]], fL: [[0, -3, 0]], fR: [[0, 3, 1]], hL: [[0, 6, 28]], hR: [[0, 20, 6]], k: [[0, .2, .2]] } }
-};
-// who they are: he is grounded and punchy, she is lighter, flowing and a little behind the beat
-const DANCER = {
-  boy:  { sh: 10.5, hip: 7.2, waist: 7.4, headR: 6.6, w: 24, z: .9,  hipAmp: .8,  headAmp: .8,  arm: 1,    bounce: 1.15, low: -1, stance: 1.1 },
-  girl: { sh: 8.4,  hip: 8.4, waist: 5.6, headR: 6.1, w: 15, z: .62, hipAmp: 1.35, headAmp: 1.25, arm: 1.08, bounce: .9,   low: 0,  stance: .85 }
-};
-function danceTrk(keys, b, per, snap){
-  if (keys.length === 1) return keys[0].slice(1);
-  const x = ((b % per) + per) % per;
-  let i = keys.length - 1; while (i > 0 && keys[i][0] > x) i--;
-  const a = keys[i], nb = keys[(i + 1) % keys.length], t1 = i + 1 < keys.length ? nb[0] : per + keys[0][0];
-  const u = Math.max(0, Math.min(1, (x - a[0]) / Math.max(1e-6, t1 - a[0])));
-  const e = snap ? 1 - Math.pow(1 - Math.min(1, u * 2.6), 3) : u * u * (3 - 2 * u);
-  return a.slice(1).map((v, j) => v + (nb[j + 1] - v) * e);
+// ---- Real dancers ----
+// Their movement is real motion capture of real dancers, from the CMU Graphics Lab Motion Capture Database
+// (mocap.cs.cmu.edu; the database was created with funding from NSF EIA-0196217): a salsa couple dancing together
+// (turns, cross-body leads, real partnering), Charleston, Lindy Hop, the Twist, Indian dance, lambada, modern dance
+// and more. Each recording's own counts were found, and here they are lined up with the song's beats, so every step
+// lands on this song's music at this song's speed. He and she each pick their own dances (different personalities),
+// and now and then they come together as a couple.
+const DJ = 24;                                   // joints per dancer (see the drawing below)
+const dz = { st: 0, data: null };
+function danceLoad(){
+  if (dz.st) return; dz.st = 1;
+  fetch('dance.bin').then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('no dance data'))).then(buf => {
+    const n = new DataView(buf).getUint32(0, true), hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n;
+    for (const c of hdr.clips) {
+      const F = c.f; let o = base + c.o; c.tr = []; c.dur = (F - 1) / hdr.fps;
+      for (let p = 0; p < (c.k === 'couple' ? 2 : 1); p++) {
+        const hx = new Int16Array(buf.slice(o, o + F * 2)); o += F * 2;
+        const hy = new Int16Array(buf.slice(o, o + F * 2)); o += F * 2;
+        const rx = new Int8Array(buf, o, (DJ - 1) * F); o += (DJ - 1) * F;
+        const ry = new Int8Array(buf, o, (DJ - 1) * F); o += (DJ - 1) * F;
+        const A = new Float32Array(F * DJ * 2);
+        for (let f = 0; f < F; f++) {
+          const X = hx[f] / 10, Y = hy[f] / 10, r = f * DJ * 2; A[r] = X; A[r + 1] = Y;
+          for (let j = 1; j < DJ; j++) { A[r + j * 2] = X + rx[(j - 1) * F + f] * 0.6; A[r + j * 2 + 1] = Y + ry[(j - 1) * F + f] * 0.6; }
+        }
+        c.tr.push(A);
+      }
+    }
+    dz.data = hdr; dz.st = 2;
+  }).catch(() => { dz.st = -1; });
 }
-function danceMove(name, b, mir, bAmp){
-  const M = DANCE[name] || DANCE.sway, o = {};
-  for (const k in DANCE_DEF) o[k] = danceTrk((M.t[k] || DANCE_DEF[k]), b, M.period, !!(M.snap && M.snap.indexOf(k) >= 0));
-  const ev = M.every || 1, f = ((b / ev) % 1 + 1) % 1, f1 = ((b % 1) + 1) % 1;
-  o.py = [o.py[0] - M.bounce * bAmp * Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * f), 1.5)];   // sit into the beat
-  o.nod = [(M.nod ?? 1) * Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * f1), 2)];
-  const alt = M.alt && Math.floor(b / M.period) % 2 === 1;
-  if (!!mir !== !!alt) {
-    for (const k of ['px', 'tilt', 'lean', 'head']) o[k] = [-o[k][0]];
-    const fl = o.fL; o.fL = [-o.fR[0], o.fR[1]]; o.fR = [-fl[0], fl[1]];
-    const hl = o.hL; o.hL = o.hR; o.hR = hl; o.k = [o.k[1], o.k[0]];
+function clipPose(c, part, tau, out){                         // smooth curve through the recorded frames
+  const A = c.tr[part], F = c.f, u = Math.max(0, Math.min(F - 1.001, tau * dz.data.fps)), i = Math.floor(u), s = u - i, W = DJ * 2;
+  const i0 = Math.max(0, i - 1) * W, i1 = i * W, i2 = Math.min(F - 1, i + 1) * W, i3 = Math.min(F - 1, i + 2) * W;
+  for (let k = 0; k < W; k++) {
+    const p0 = A[i0 + k], p1 = A[i1 + k], p2 = A[i2 + k], p3 = A[i3 + k];
+    out[k] = p1 + 0.5 * s * (p2 - p0 + s * (2 * p0 - 5 * p1 + 4 * p2 - p3 + s * (3 * (p1 - p2) + p3 - p0)));
   }
-  return o;
+  return out;
 }
-function danceMix(a, b, m){ const o = {}; for (const k in a) o[k] = a[k].map((v, j) => v + (b[k][j] - v) * m); return o; }
-function dSpring(st, key, target, w, z, dt){
-  let s = st[key]; if (!s || !isFinite(s.x)) s = st[key] = { x: target, v: 0 };
-  for (let i = 0; i < 2; i++) { const hh = dt / 2, a = w * w * (target - s.x) - 2 * z * w * s.v; s.v += a * hh; s.x += s.v * hh; }
-  return s.x;
+function clipTime(c, cb){                                      // a count of the recording -> its time in seconds
+  const B = c.b, n = B.length;
+  if (cb <= 0) return Math.max(0, B[0] + cb * c.t);
+  if (cb >= n - 1) return Math.min(c.dur, B[n - 1] + (cb - n + 1) * c.t);
+  const i = Math.floor(cb); return B[i] + (B[i + 1] - B[i]) * (cb - i);
 }
+const DPOOL = {
+  boy:  ['charleston_m', 'charleston', 'charleston_x', 'lindy', 'twist', 'dance111', 'moonwalk', 'macarena'],
+  girl: ['indian1', 'indian2', 'indian3', 'indian5', 'charleston_f', 'modern', 'lambada', 'dance113', 'whirl', 'twist']
+};
+function danceDecide(who, b, bl, lvl){
+  const D = dz.data, byN = n => D.clips.find(c => c.n === n), d = dn.dd[who], other = dn.dd[who === 'boy' ? 'girl' : 'boy'];
+  const speedK = c => { let best = null; for (const k of [0.5, 1, 2]) { const sp = k * c.t / bl, sc = Math.abs(Math.log(sp)); if (!best || sc < best.sc) best = { k, sp, sc }; } return best; };
+  const fits = c => lvl === 'calm' ? c.e <= 33 : lvl === 'big' ? c.e >= 28 : c.e >= 12 && c.e <= 62;
+  dn.n = (dn.n || 0) + 1;
+  const r = () => { let x = (dn.seed ^ Math.imul(dn.n++ + 7, 2654435761)) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
+  const b0 = Math.ceil(b + 0.25);
+  // together as a couple (salsa), more often when the song is big
+  const couples = D.clips.filter(c => c.k === 'couple' && lvl !== 'calm' && speedK(c).sp > 0.62 && speedK(c).sp < 1.6);
+  if (couples.length && !(d.cur && d.cur.c.k === 'couple') && r() < (lvl === 'big' ? 0.55 : 0.4)) {
+    const c = couples[Math.floor(r() * couples.length)], { k } = speedK(c), cb0 = 0;
+    for (const [w, part] of [['boy', 0], ['girl', 1]]) { const dd = dn.dd[w]; dd.prev = dd.cur; dd.fb = b; dd.cur = { c, part, b0, k, cb0, mir: false, x0: 0, sc: 1 }; }
+    return;
+  }
+  let pool = DPOOL[who].map(byN).filter(Boolean).filter(c => fits(c) && c !== (d.cur && d.cur.c) && c !== (other.cur && other.cur.c));
+  pool = pool.filter(c => { const s = speedK(c).sp; return s > 0.6 && s < 1.65; }).concat(pool.length ? [] : DPOOL[who].map(byN).filter(Boolean));
+  if (!pool.length) pool = DPOOL[who].map(byN).filter(Boolean);
+  const c = pool[Math.floor(r() * pool.length)], { k } = speedK(c);
+  const cb0 = Math.floor(r() * Math.max(1, c.b.length - 1 - 8 * k));       // start anywhere in it, on one of its counts
+  const sc = (who === 'girl' ? 0.94 : 1) / (DPOOL.girl.includes(c.n) && !DPOOL.boy.includes(c.n) ? 0.94 : 1);
+  d.prev = d.cur; d.fb = b;
+  d.cur = { c, part: 0, b0, k, cb0, mir: r() < 0.5, x0: who === 'boy' ? -27 : 27, sc };
+  // if they were dancing as a couple, the partner leaves the couple dance too
+  if (other.cur && other.cur.c.k === 'couple') danceDecide(who === 'boy' ? 'girl' : 'boy', b, bl, lvl);
+}
+function playPose(p, b, out){
+  const cb = p.cb0 + (b - p.b0) * p.k;
+  clipPose(p.c, p.part, clipTime(p.c, cb), out);
+  for (let j = 0; j < DJ; j++) { out[j * 2] = (p.mir ? -out[j * 2] : out[j * 2]) * p.sc + p.x0; out[j * 2 + 1] *= p.sc; }
+  return out;
+}
+const playEnd = (p, b) => (p.c.b.length - 1 - p.cb0) / p.k + p.b0 - b;      // song beats left in this dance
 function drawDancers(t){
   const cv = dn.cv || (dn.cv = $('#dancers')); if (!cv) return;
-  const want = cfg.dance !== false && cfg.motion !== false && !!current && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  dn.show += ((want && eng.playing ? 1 : 0) - dn.show) * 0.06;
-  if (dn.show < 0.01) { if (dn.w) { dn.g.clearRect(0, 0, dn.w, dn.h); dn.w = 0; cv.style.opacity = 0; } dn.sp = null; return; }
+  const want = cfg.dance !== false && cfg.motion !== false && !!current && !listening() && !matchMedia('(prefers-reduced-motion: reduce)').matches && cv.offsetParent !== null;
+  if (want) danceLoad();
+  dn.show += ((want && eng.playing && dz.st === 2 ? 1 : 0) - dn.show) * 0.06;
+  if (dn.show < 0.01) { if (dn.w) { dn.g.clearRect(0, 0, dn.w, dn.h); dn.w = 0; cv.style.opacity = 0; } dn.dd = null; return; }
+  if (dz.st !== 2) return;
   const now = performance.now(); if (now - dn.t < 28) return;
-  const dt = Math.min(0.05, Math.max(0.012, (now - (dn.t || now - 30)) / 1000)); dn.t = now;
+  const dt = Math.min(0.06, Math.max(0.012, (now - (dn.t || now - 30)) / 1000)); dn.t = now;
   const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
   const dpr = Math.min(2, devicePixelRatio || 1);
   if (w !== dn.w || h !== dn.h) { dn.w = w; dn.h = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); dn.g = cv.getContext('2d'); }
   const g = dn.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  cv.style.opacity = (0.6 * dn.show).toFixed(2);
+  cv.style.opacity = (0.7 * dn.show).toFixed(2);
   if (!dn.tint || now - (dn.tintAt || 0) > 800) {               // the song's lyric colour as plain numbers (works on every browser)
     dn.tintAt = now; const pr = dn.pr || (dn.pr = Object.assign(document.createElement('i'), { hidden: true }));
     if (!pr.isConnected) { pr.style.color = 'var(--lyc, #fff)'; $('#stage').appendChild(pr); }
     const c = getComputedStyle(pr).color, n = (c.match(/[\d.]+/g) || [255, 255, 255]).map(Number);
     const rgb = /color\(srgb/.test(c) ? n.slice(0, 3).map(v => Math.round(v * 255)) : n.slice(0, 3);
-    dn.tint = `rgb(${rgb.join(',')})`; dn.dark = `rgb(${rgb.map(v => Math.round(v * 0.6)).join(',')})`;
+    const mix = k => `rgb(${rgb.map(v => Math.round(v * k)).join(',')})`;
+    dn.tint = mix(1); dn.dark = mix(0.62); dn.tintB = mix(0.88); dn.darkB = mix(0.54);
   }
   const P = Math.PI, E = secE ? mood.e : 0.5;
   const nb = beats ? beats.length : 0;
-  const bl = nb > 8 ? Math.max(0.25, Math.min(1, (beats[nb - 1] - beats[0]) / (nb - 1))) : 0.5;   // one beat, in seconds
-  const [ph, bn] = beatPhase(t + 0.07);                // a touch ahead: the springs land the move right on the beat
-  const b = bn + ph;
-  // how big the song feels right now, with a little hysteresis so they don't flip between styles
+  const bl = nb > 8 ? Math.max(0.25, Math.min(1.2, (beats[nb - 1] - beats[0]) / (nb - 1))) : 0.5;
+  const [ph, bn] = beatPhase(t + 0.03); const b = bn + ph;
   const L = dn.lvl || 'mid';
   dn.lvl = L === 'calm' ? (E > 0.42 ? 'mid' : 'calm') : L === 'big' ? (E < 0.55 ? 'mid' : 'big') : (E < 0.3 ? 'calm' : E > 0.66 ? 'big' : 'mid');
-  const lvl = dn.lvl, amp = Math.min(1.15, 0.6 + 0.6 * E);
-  // each song gets its own routine; a new step every 16 counts (4 bars), chosen by the feel and the tempo
   const id = String(current.id || current.name || 'x');
-  if (dn.sid !== id) { dn.sid = id; let x = 2166136261; for (let k = 0; k < id.length; k++) x = Math.imul(x ^ id.charCodeAt(k), 16777619); dn.seed = x >>> 0; dn.mv = null; dn.sp = null; dn.twirl = 0; }
-  const rnd = n => { let x = (dn.seed ^ Math.imul(n + 1, 2654435761)) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
-  const phrase = Math.floor(b / 16), li = { calm: 0, mid: 1, big: 2 }[lvl];
-  const POOL = {
-    boy:  { mid: ['steptouch', 'groove', 'twist', 'budots', 'steptouch', 'groove'], big: ['party', 'groove', 'disco', 'kpop', 'budots'] },
-    girl: { mid: ['salsa', 'wave', 'steptouch', 'twist', 'salsa', 'wave'],         big: ['disco', 'kpop', 'party', 'wave', 'salsa'] }
-  };
-  const pick = (who, n) => {
-    let pool = POOL[who][lvl].slice();
-    if (bl < 0.42) pool = pool.concat(who === 'boy' ? ['groove', 'party'] : ['kpop', 'party']);          // fast songs
-    if (bl > 0.68) pool = pool.concat(who === 'boy' ? ['steptouch', 'twist', 'salsa'] : ['salsa', 'wave', 'twist']);   // relaxed tempo
-    return pool[Math.floor(rnd(n) * pool.length)];
-  };
-  let wantB, wantG, mirG = true;
-  if (lvl === 'calm') { wantB = wantG = 'sway'; }
-  else {
-    wantB = pick('boy', phrase * 31 + li * 7 + 1);
-    const together = rnd(phrase * 31 + li * 7 + 3) < 0.25;            // now and then they do the same routine, mirrored
-    wantG = together ? wantB : pick('girl', phrase * 31 + li * 7 + 2);
-    mirG = together || rnd(phrase * 31 + 5) < 0.5;
-  }
-  dn.mv = dn.mv || { boy: { cur: wantB, prev: wantB, mir: false, pmir: false, mix: 1 }, girl: { cur: wantG, prev: wantG, mir: mirG, pmir: mirG, mix: 1 } };
-  for (const [who, wv2, mr] of [['boy', wantB, false], ['girl', wantG, mirG]]) {
-    const m = dn.mv[who];
-    if (m.cur !== wv2 || m.mir !== mr) { m.prev = m.cur; m.pmir = m.mir; m.cur = wv2; m.mir = mr; m.mix = 0; }
-    m.mix = Math.min(1, m.mix + dt / Math.max(0.5, bl * 1.5));        // change step over a beat and a half
-  }
-  // the chorus: she turns under his arm (never more than once in 20 seconds)
-  if (surge > 0.9 && dn.lastSurge < 0.9 && lvl !== 'calm' && now - (dn.twAt || 0) > 20000) { dn.twirl = 1; dn.twAt = now; }
-  dn.lastSurge = surge; dn.twirl = Math.max(0, dn.twirl - dt / Math.max(1.2, bl * 3));
-  const hold = (dn.mv.boy.cur === 'sway' && dn.mv.girl.cur === 'sway') || dn.twirl > 0;
-  // ---- poses on springs ----
-  dn.sp = dn.sp || { boy: {}, girl: {} };
-  const S = h / 118, floorY = h - S * 6;
-  const bod = {};
+  if (dn.sid !== id) { dn.sid = id; let x = 2166136261; for (let k = 0; k < id.length; k++) x = Math.imul(x ^ id.charCodeAt(k), 16777619); dn.seed = x >>> 0; dn.n = 0; dn.dd = null; }
+  if (!dn.dd || Math.abs(b - (dn.lastB ?? b)) > 6) { dn.dd = { boy: {}, girl: {} }; danceDecide('boy', b - 1, bl, dn.lvl); danceDecide('girl', b - 1, bl, dn.lvl); for (const d of Object.values(dn.dd)) d.prev = null; }
+  dn.lastB = b;
+  for (const who of ['boy', 'girl']) { const d = dn.dd[who]; if (playEnd(d.cur, b) < 1.6) danceDecide(who, b, bl, dn.lvl); }
+  // ---- poses (with a smooth hand-over from one dance to the next) ----
+  const S = Math.min(h / 118, w / 176), floorY = h - S * 5, cx0 = w / 2;
+  const pose = {};
   for (const who of ['boy', 'girl']) {
-    const D = DANCER[who], m = dn.mv[who], sp = dn.sp[who], bb = b - (who === 'girl' ? 0.03 : 0);
-    let o = danceMove(m.cur, bb, m.mir, amp * D.bounce);
-    if (m.mix < 1) { const e = m.mix * m.mix * (3 - 2 * m.mix); o = danceMix(danceMove(m.prev, bb, m.pmir, amp * D.bounce), o, e); }
-    if (who === 'girl' && dn.twirl > 0) o = danceMix(o, danceMove('spin', bb, false, 0), Math.min(1, dn.twirl * 5, (1 - dn.twirl) * 5));
-    const ha = amp * D.hipAmp;
-    const s = (k, v, ww, zz) => dSpring(sp, k, v, ww, zz, dt);
-    const q = {
-      px: s('px', o.px[0] * ha, D.w, D.z), py: s('py', o.py[0] + D.low, D.w * 1.3, .9),
-      tilt: s('tilt', o.tilt[0] * ha, D.w, D.z), lean: s('lean', o.lean[0] * amp, D.w * .85, D.z),
-      head: s('head', o.head[0] * amp * D.headAmp + (who === 'boy' ? 0.05 : -0.05), D.w * .75, D.z), nod: s('nod', o.nod[0], 26, .9),
-      fL: [s('fLx', o.fL[0] * D.stance, 34, 1), s('fLy', o.fL[1], 34, 1)], fR: [s('fRx', o.fR[0] * D.stance, 34, 1), s('fRy', o.fR[1], 34, 1)],
-      k: [s('kL', o.k[0], 18, 1), s('kR', o.k[1], 18, 1)]
-    };
-    const vx = sp.px.v;                                                          // follow-through: hair and skirt swing behind
-    q.hair = s('hair', Math.max(-5, Math.min(5, -vx * 0.09 - q.head * 10)), 9, .42);
-    q.skirt = s('skirt', Math.max(-6, Math.min(6, -vx * 0.12 + q.tilt * 14)), 11, .5);
-    bod[who] = { q, o, D, sp };
+    const d = dn.dd[who], A = playPose(d.cur, b, d.a || (d.a = new Float32Array(DJ * 2)));
+    if (d.prev) {
+      const m0 = Math.min(1, (b - d.fb) / 1.6), m = m0 * m0 * (3 - 2 * m0);
+      if (m >= 1) d.prev = null;
+      else { const B2 = playPose(d.prev, b, d.bb || (d.bb = new Float32Array(DJ * 2))); for (let k = 0; k < DJ * 2; k++) A[k] = B2[k] + (A[k] - B2[k]) * m; }
+    }
+    // follow-through for her hair and skirt
+    const vx = d.lx == null ? 0 : (A[0] - d.lx) / dt; d.lx = A[0];
+    d.sw = d.sw || { x: 0, v: 0 }; const tg = Math.max(-7, Math.min(7, -vx * 0.08));
+    d.sw.v += (60 * (tg - d.sw.x) - 9 * d.sw.v) * dt; d.sw.x += d.sw.v * dt;
+    pose[who] = A;
   }
-  const gapU = hold ? (dn.twirl > 0 ? 13 : 16) : 22;
-  const gap = S * dSpring(dn.sp, 'gap', gapU, 6, 1, dt);
-  const bx = w / 2 - gap - S * 1, gx = w / 2 + gap + S * 1;
-  const meet = !hold ? null : dn.twirl > 0 ? [gx + (bod.girl.q.px - 1.5) * S, floorY - S * 104]     // right above her head, so it stays joined as she turns
-    : [(bx + gx) / 2 + (bod.boy.q.px + bod.girl.q.px) / 2 * S, floorY - S * 58];
-  // ---- drawing ----
-  const fillFor = () => { const gr = g.createLinearGradient(0, floorY - S * 100, 0, floorY); gr.addColorStop(0, dn.tint); gr.addColorStop(1, dn.dark); return gr; };
-  const ik = (A, T, l1, l2, sgn) => {
-    const dx = T[0] - A[0], dy = T[1] - A[1], d = Math.max(Math.abs(l1 - l2) + 0.05, Math.min(l1 + l2 - 0.05, Math.hypot(dx, dy)));
-    const base = Math.atan2(dy, dx), A1 = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
-    // sgn between -1 and 1: in between, the knee or elbow points toward us and the limb looks shorter (foreshortened)
-    const u = (Math.max(-1, Math.min(1, sgn)) + 1) / 2, Jn = [Math.cos(base - A1), Math.sin(base - A1)], Jp = [Math.cos(base + A1), Math.sin(base + A1)];
-    const J = [A[0] + (Jn[0] + (Jp[0] - Jn[0]) * u) * l1, A[1] + (Jn[1] + (Jp[1] - Jn[1]) * u) * l1];
-    return [J, [A[0] + Math.cos(base) * d, A[1] + Math.sin(base) * d]];
+  // keep both of them inside the corner: if a step carries one too far out, ease them back in
+  const lim = w / S / 2 - 19;
+  for (const who of ['boy', 'girl']) {
+    const A = pose[who], r = A[0], ar = Math.abs(r);
+    if (ar > lim) { const sh = Math.sign(r) * (lim + (ar - lim) * 0.25) - r; for (let j = 0; j < DJ; j++) A[j * 2] += sh; }
+  }
+  // ---- drawing: real body shapes around the real joints ----
+  // joints: 0 hips · 1-5 left hip, knee, ankle, toes, toe tip · 6-10 right leg · 11 waist · 12 chest · 13 neck · 14 head · 15 top of head
+  //         16-19 left shoulder, elbow, wrist, fingertips · 20-23 right arm
+  const BODY = {
+    boy:  { sh: 7.6, hip: 6.4, waist: 0.84, thigh: [6.2, 4.3], shin: [4.3, 2.5], uarm: [3.7, 2.8], farm: [2.8, 2], hand: 1.9, neck: 3.7, head: [5.7, 6.7] },
+    girl: { sh: 6.2, hip: 7.2, waist: 0.7,  thigh: [5.8, 3.9], shin: [3.9, 2.2], uarm: [3.0, 2.3], farm: [2.3, 1.6], hand: 1.6, neck: 3.0, head: [5.3, 6.3] }
   };
-  const drawOne = (who, cx) => {
-    const { q, D, sp } = bod[who];
-    const X = u => cx + u * S, Y = v => floorY - v * S;
-    const pt = p => [X(p[0]), Y(p[1])];
-    const seg = (a, c, r1, r2) => {                                              // a tapered limb with round joints
-      const A = pt(a), C = pt(c), dx = C[0] - A[0], dy = C[1] - A[1], L2 = Math.hypot(dx, dy) || 1, nx = -dy / L2, ny = dx / L2;
-      g.beginPath(); g.moveTo(A[0] + nx * r1 * S, A[1] + ny * r1 * S); g.lineTo(C[0] + nx * r2 * S, C[1] + ny * r2 * S);
-      g.lineTo(C[0] - nx * r2 * S, C[1] - ny * r2 * S); g.lineTo(A[0] - nx * r1 * S, A[1] - ny * r1 * S); g.closePath(); g.fill();
-      g.beginPath(); g.arc(A[0], A[1], r1 * S, 0, 2 * P); g.arc(C[0], C[1], r2 * S, 0, 2 * P); g.fill();
+  const drawOne = who => {
+    const Q = pose[who], B = BODY[who], d = dn.dd[who];
+    const J = i => [Q[i * 2], Q[i * 2 + 1]], X = u => cx0 + u * S, Y = v => floorY - v * S, pt = p => [X(p[0]), Y(p[1])];
+    const add = (a, v, k) => [a[0] + v[0] * k, a[1] + v[1] * k], lerp = (a, c, k) => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k];
+    const unit = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+    const seg = (a, c, r1, r2) => {
+      const A2 = pt(a), C = pt(c), dx = C[0] - A2[0], dy = C[1] - A2[1], L2 = Math.hypot(dx, dy) || 1, nx = -dy / L2, ny = dx / L2;
+      g.beginPath(); g.moveTo(A2[0] + nx * r1 * S, A2[1] + ny * r1 * S); g.lineTo(C[0] + nx * r2 * S, C[1] + ny * r2 * S);
+      g.lineTo(C[0] - nx * r2 * S, C[1] - ny * r2 * S); g.lineTo(A2[0] - nx * r1 * S, A2[1] - ny * r1 * S); g.closePath(); g.fill();
+      g.beginPath(); g.arc(A2[0], A2[1], r1 * S, 0, 2 * P); g.arc(C[0], C[1], r2 * S, 0, 2 * P); g.fill();
     };
-    const add = (a, v, k) => [a[0] + v[0] * k, a[1] + v[1] * k];
-    const t0 = q.tilt, a = t0 * 0.45 + q.lean;                                     // pelvis tilt and spine lean
-    const pr = [Math.cos(t0), -Math.sin(t0)], up = [Math.sin(a), Math.cos(a)], rt = [Math.cos(a), -Math.sin(a)];
-    const Pv = [q.px, q.py], hj = D.hip * 0.62;
-    const hipL = add(Pv, pr, -hj), hipR = add(Pv, pr, hj);
-    const N = add(Pv, up, 29);
-    const sa = a - t0 * 0.9, rs = [Math.cos(sa), -Math.sin(sa)];                 // shoulders counter the hips
-    const shL = add(add(N, rs, -D.sh), up, -2.2), shR = add(add(N, rs, D.sh), up, -2.2);
-    g.fillStyle = fillFor();
-    // floor shadow grounds them (it shrinks when they jump)
-    const air = Math.max(0, q.py - 50.5);
-    g.save(); g.globalAlpha = 0.35 / (1 + air * 0.25); g.fillStyle = dn.dark;
-    g.beginPath(); g.ellipse(X(q.px * 0.6), floorY + S * 1.2, S * (15 - air), S * 2.2, 0, 0, 2 * P); g.fill(); g.restore();
-    // legs: feet stay planted where the step puts them; knees bend on their own
-    for (const [hp, f, kk, sd] of [[hipL, q.fL, q.k[0], -1], [hipR, q.fR, q.k[1], 1]]) {
-      const F = [f[0], 3 + Math.max(0, f[1]) + air];
-      const [K, A] = ik(hp, F, 24, 24.5, sd * Math.max(-1, Math.min(1, kk)));
-      seg(hp, K, who === 'boy' ? 6 : 5.6, 4); seg(K, A, 4, 2.3);
-      g.beginPath(); g.ellipse(X(A[0] + sd * 2.2), Y(A[1] - 1.6), S * 4.2, S * 2.1, 0, 0, 2 * P); g.fill();   // foot
+    const hipC = J(0), neck = J(13), ax = unit([neck[0] - hipC[0], neck[1] - hipC[1]]), nrm = [ax[1], -ax[0]];
+    const level = (pa, pb, minHW, pad) => {             // a body width that stays solid even when they turn side-on
+      let dv = [pb[0] - pa[0], pb[1] - pa[1]]; if (dv[0] * nrm[0] + dv[1] * nrm[1] < 0) dv = [-dv[0], -dv[1]];
+      const c = lerp(pa, pb, 0.5), u = Math.hypot(dv[0], dv[1]) / 2, k = Math.min(1, u / minHW), du = unit(dv);
+      const dir = unit([du[0] * k + nrm[0] * (1 - k), du[1] * k + nrm[1] * (1 - k)]), hw = Math.max(u + pad, minHW);
+      return [add(c, dir, -hw), add(c, dir, hw), dir];
+    };
+    const [sL, sR, sd] = level(J(16), J(20), B.sh, 2.4), [hL, hR, hd] = level(J(1), J(6), B.hip, 3.4);
+    const wC = lerp(lerp(hL, hR, 0.5), lerp(sL, sR, 0.5), 0.42), wd = unit(lerp(hd, sd, 0.5));
+    const wHW = (Math.hypot(sR[0] - sL[0], sR[1] - sL[1]) + Math.hypot(hR[0] - hL[0], hR[1] - hL[1])) / 4 * B.waist;
+    const wL = add(wC, wd, -wHW), wR = add(wC, wd, wHW);
+    const gr = g.createLinearGradient(0, floorY - S * 105, 0, floorY);
+    gr.addColorStop(0, who === 'girl' ? dn.tint : dn.tintB); gr.addColorStop(1, who === 'girl' ? dn.dark : dn.darkB);
+    // floor shadow
+    const lowFoot = Math.min(Q[5 * 2 + 1], Q[10 * 2 + 1], Q[3 * 2 + 1], Q[8 * 2 + 1]);
+    g.save(); g.globalAlpha = 0.3 / (1 + Math.max(0, lowFoot - 2) * 0.15); g.fillStyle = dn.darkB;
+    g.beginPath(); g.ellipse(X(hipC[0]), floorY + S * 1.2, S * 14, S * 2, 0, 0, 2 * P); g.fill(); g.restore();
+    g.fillStyle = gr;
+    // legs and feet
+    for (const o of [1, 6]) {
+      seg(J(o), J(o + 1), B.thigh[0], B.thigh[1]); seg(J(o + 1), J(o + 2), B.shin[0], B.shin[1]);
+      seg(J(o + 2), J(o + 3), 2.3, 1.9); seg(J(o + 3), J(o + 4), 1.9, 1.2);
     }
     // body
-    const W = add(Pv, up, 11), wL = add(W, rt, -D.waist), wR = add(W, rt, D.waist);
-    const hoL = add(add(Pv, pr, -D.hip), up, -1.5), hoR = add(add(Pv, pr, D.hip), up, -1.5);
-    const sLo = add(shL, rs, -1.4), sRo = add(shR, rs, 1.4), nL = add(N, rs, -2.2), nR = add(N, rs, 2.2);
-    const crotch = add(Pv, up, -4.5);
+    const nL = add(neck, sd, -2.6), nR = add(neck, sd, 2.6), up = [-sd[1], sd[0]].map(v => v);
+    const upv = (up[1] < 0) ? [-up[0], -up[1]] : up;
     g.beginPath();
-    g.moveTo(...pt(nL)); g.quadraticCurveTo(...pt(add(shL, up, 1.6)), ...pt(sLo));
-    g.quadraticCurveTo(...pt(add(add(shL, up, -9), rs, 0.6)), ...pt(wL));
-    g.quadraticCurveTo(...pt(add(hoL, up, 4)), ...pt(hoL));
-    g.lineTo(...pt(crotch)); g.lineTo(...pt(hoR));
-    g.quadraticCurveTo(...pt(add(hoR, up, 4)), ...pt(wR));
-    g.quadraticCurveTo(...pt(add(add(shR, up, -9), rs, -0.6)), ...pt(sRo));
-    g.quadraticCurveTo(...pt(add(shR, up, 1.6)), ...pt(nR)); g.closePath(); g.fill();
-    if (who === 'girl') {                                                         // a skirt that swings behind her hips
-      const top = add(Pv, up, 7), bot = add(add(Pv, up, -15), [1, 0], q.skirt), fl = 12.5 + (dn.twirl > 0 ? 4 * Math.sin(dn.twirl * P) : 0) + Math.abs(q.skirt) * 0.3;
-      g.beginPath(); g.moveTo(...pt(add(top, rt, -D.waist - 0.4))); g.lineTo(...pt(add(top, rt, D.waist + 0.4)));
-      g.quadraticCurveTo(...pt(add(add(bot, [1, 0], fl * 0.6), up, 8)), ...pt(add(bot, [1, 0], fl)));
-      g.quadraticCurveTo(...pt(add(bot, up, 1.6)), ...pt(add(bot, [1, 0], -fl)));
-      g.quadraticCurveTo(...pt(add(add(bot, [1, 0], -fl * 0.6), up, 8)), ...pt(add(top, rt, -D.waist - 0.4))); g.fill();
+    g.moveTo(...pt(nL)); g.quadraticCurveTo(...pt(add(sL, upv, 2.2)), ...pt(add(sL, upv, -1.5)));
+    g.quadraticCurveTo(...pt(add(lerp(sL, wL, 0.55), wd, -0.8)), ...pt(wL));
+    g.quadraticCurveTo(...pt(lerp(wL, hL, 0.6)), ...pt(hL));
+    g.quadraticCurveTo(...pt(add(hipC, ax, -6)), ...pt(hR));
+    g.quadraticCurveTo(...pt(lerp(wR, hR, 0.6)), ...pt(wR));
+    g.quadraticCurveTo(...pt(add(lerp(sR, wR, 0.55), wd, 0.8)), ...pt(add(sR, upv, -1.5)));
+    g.quadraticCurveTo(...pt(add(sR, upv, 2.2)), ...pt(nR)); g.closePath(); g.fill();
+    if (who === 'girl') {                                  // a skirt that swings a moment behind her hips
+      const kM = lerp(J(2), J(7), 0.5), hem = add(lerp(hipC, kM, 0.82), [1, 0], d.sw.x * 0.6);
+      const kn = Math.abs(Q[2 * 2] - Q[7 * 2]) / 2, fl = Math.max(9.5, kn + 5.5) + Math.abs(d.sw.x) * 0.5;
+      const tL = add(wC, wd, -wHW - 0.6), tR = add(wC, wd, wHW + 0.6), eL = add(hem, [1, 0], -fl), eR = add(hem, [1, 0], fl);
+      g.beginPath(); g.moveTo(...pt(tL));
+      g.quadraticCurveTo(...pt(add(lerp(tL, eL, 0.5), [1, 0], -2.5)), ...pt(eL));
+      g.quadraticCurveTo(...pt(add(hem, [0, 1], -1.8)), ...pt(eR));
+      g.quadraticCurveTo(...pt(add(lerp(tR, eR, 0.5), [1, 0], 2.5)), ...pt(tR)); g.closePath(); g.fill();
     }
+    // arms and hands
+    for (const o of [16, 20]) { seg(J(o), J(o + 1), B.uarm[0], B.uarm[1]); seg(J(o + 1), J(o + 2), B.farm[0], B.farm[1]); seg(J(o + 2), J(o + 3), B.hand, B.hand * 0.6); }
     // neck and head
-    const ha2 = a + q.head, uh = [Math.sin(ha2), Math.cos(ha2)], rh = [Math.cos(ha2), -Math.sin(ha2)];
-    const Hc = add(add(N, uh, 3.4 + D.headR), [0, 1], -q.nod * 0.9);
-    seg(N, add(N, uh, 3.4), who === 'boy' ? 3.4 : 2.7, who === 'boy' ? 3 : 2.4);
-    if (who === 'girl') {                                                         // long hair, swinging a beat behind
-      const top = add(Hc, uh, D.headR + 0.9), ends = add(add(Hc, uh, -D.headR - 7), [1, 0], q.hair);
+    const hb = J(14), ht = J(15), ha = unit([ht[0] - hb[0], ht[1] - hb[1]]), hc = add(hb, ha, B.head[1] * 0.5);
+    seg(neck, hb, B.neck, B.neck * 0.92);
+    const rot = Math.atan2(ha[0], ha[1]);
+    if (who === 'girl') {                                   // long hair, swinging behind her
+      const top = add(hc, ha, B.head[1] + 0.8), hn = [ha[1], -ha[0]], end = add(add(hc, ha, -B.head[1] - 7.5), [1, 0], d.sw.x * 0.9);
       g.beginPath(); g.moveTo(...pt(top));
-      g.quadraticCurveTo(...pt(add(add(Hc, rh, -D.headR - 2.6), uh, 1)), ...pt(add(add(ends, rh, -D.headR - 1.2), [1, 0], q.hair * 0.4)));
-      g.quadraticCurveTo(...pt(add(ends, uh, -1)), ...pt(add(add(ends, rh, D.headR + 1.2), [1, 0], q.hair * 0.4)));
-      g.quadraticCurveTo(...pt(add(add(Hc, rh, D.headR + 2.6), uh, 1)), ...pt(top)); g.fill();
+      g.quadraticCurveTo(...pt(add(add(hc, hn, -B.head[0] - 2.6), ha, 1.5)), ...pt(add(end, hn, -B.head[0] - 0.8)));
+      g.quadraticCurveTo(...pt(add(end, ha, -1.2)), ...pt(add(end, hn, B.head[0] + 0.8)));
+      g.quadraticCurveTo(...pt(add(add(hc, hn, B.head[0] + 2.6), ha, 1.5)), ...pt(top)); g.fill();
     }
-    g.beginPath(); g.ellipse(...pt(Hc), S * D.headR * 0.9, S * D.headR * 1.1, ha2, 0, 2 * P); g.fill();
-    if (who === 'boy') { g.beginPath(); g.ellipse(...pt(add(Hc, uh, 1.6)), S * (D.headR * 0.95), S * D.headR * 0.85, ha2, 0, 2 * P); g.fill(); }
-    // arms: hands go where the step says (or to her hand), elbows find their own way
-    for (const [sh, hk, out] of [[shL, 'hL', -1], [shR, 'hR', 1]]) {
-      const inner = (who === 'boy' && out === 1) || (who === 'girl' && out === -1);
-      let tx, ty;
-      if (meet && inner) { tx = ((meet[0] - cx) / S - sh[0]) * out; ty = (floorY - meet[1]) / S - sh[1]; }
-      else { const o = bod[who].o[hk]; tx = o[0] * D.arm; ty = o[1]; }
-      const hx = dSpring(sp, hk + 'x', tx, D.w * 0.9, D.z, dt), hy = dSpring(sp, hk + 'y', ty, D.w * 0.9, D.z, dt);
-      const T = [sh[0] + hx * out, sh[1] + hy];
-      const bend = hy > 0 ? 0.9 : 0.35 + 0.55 * Math.max(0, Math.min(1, (hy + 20) / 20));   // low hands: elbows point back, not out
-      const c1 = ik(sh, T, 15.5, 15, bend), c2 = ik(sh, T, 15.5, 15, -bend);
-      const sc = c => 0.6 * out * (c[0][0] - sh[0]) + 1.4 * (sh[1] - c[0][1]);         // elbows out and down, like a person
-      const key = 'e' + hk, prev = sp[key] || 1, better = sc(c1) > sc(c2) ? 1 : -1;
-      const pick2 = (better !== prev && Math.abs(sc(c1) - sc(c2)) > 1.5) ? better : prev; sp[key] = pick2;
-      const [El, Hd] = pick2 === 1 ? c1 : c2;
-      seg(sh, El, who === 'boy' ? 3.6 : 3, who === 'boy' ? 2.7 : 2.3); seg(El, Hd, who === 'boy' ? 2.7 : 2.3, 1.8);
-      g.beginPath(); g.arc(...pt(Hd), S * 2.4, 0, 2 * P); g.fill();
-    }
+    g.beginPath(); g.ellipse(...pt(hc), S * B.head[0], S * B.head[1], rot, 0, 2 * P); g.fill();
   };
-  drawOne('boy', bx);
-  g.save();
-  if (dn.twirl > 0) { const sc = Math.cos((1 - dn.twirl) * 2 * P); g.translate(gx, 0); g.scale((sc < 0 ? -1 : 1) * (0.3 + 0.7 * Math.abs(sc)), 1); g.translate(-gx, 0); }
-  drawOne('girl', gx);
-  g.restore();
+  // whoever is nearer the middle is drawn last, so the couple reads cleanly when they cross
+  const order = Math.abs(pose.boy[0]) < Math.abs(pose.girl[0]) ? ['girl', 'boy'] : ['boy', 'girl'];
+  for (const who of order) drawOne(who);
 }
 function skyDraw(){
   if (cfg.motion === false) { if (sky.w) { sky.g.clearRect(0, 0, sky.w, sky.h); sky.w = 0; } return; }
