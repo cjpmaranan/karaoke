@@ -1873,6 +1873,9 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 .ln.singer.on .w.lit{background:linear-gradient(90deg,#9fe3ff calc(var(--p,0%) - 6%),#ffffff75 calc(var(--p,0%) + 6%));-webkit-background-clip:text;background-clip:text}
 .ln.on .w.done,.ln.cho.on .w.done{color:var(--lyc)}
 .ln.next{color:#ffffff52}
+/* the colour edge sits on the sung point, never ahead of it */
+.ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 3%),#ffffff75 calc(var(--p,0%) + 1.5%));-webkit-background-clip:text;background-clip:text}
+.ln.singer.on .w.lit{background:linear-gradient(90deg,#9fe3ff calc(var(--p,0%) - 3%),#ffffff75 calc(var(--p,0%) + 1.5%));-webkit-background-clip:text;background-clip:text}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2275,7 +2278,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0843';
+const APP_VERSION = 'v26.12.15-0917';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3952,7 +3955,7 @@ function wordFill(tm, r, t){
   const c = x => { const p = (x + lyrOffset) / EF - tm.k0 + 1, k = Math.max(0, Math.min(tm.cum.length - 2, Math.floor(p))); return tm.cum[k] + (tm.cum[k + 1] - tm.cum[k]) * Math.max(0, Math.min(1, p - k)); };
   const a = c(r.s), b = c(r.e);
   if (b - a < 3) return lin;
-  return Math.max(0, Math.min(1, 0.85 * (c(t) - a) / (b - a) + 0.15 * lin));
+  return Math.max(0, Math.min(1, (c(t) - a) / (b - a)));            // moves only while the singer is actually singing: nothing fills ahead during a breath
 }
 // Finds how far the lyrics are from the singer and fixes it (only if you haven't set the timing yourself).
 function autoSync(){
