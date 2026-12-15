@@ -1886,6 +1886,12 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 #beatGlow{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;
   background:radial-gradient(90% 55% at 50% 78%,color-mix(in srgb,var(--tint,#7a6cff) 75%,#fff) 0%,color-mix(in srgb,var(--tint,#7a6cff) 40%,transparent) 38%,transparent 72%)}
 #stage.tv #beatGlow{background:radial-gradient(80% 60% at 50% 70%,color-mix(in srgb,var(--tint,#7a6cff) 75%,#fff) 0%,color-mix(in srgb,var(--tint,#7a6cff) 40%,transparent) 40%,transparent 75%)}
+/* every lyric line the same size; a long line wraps into tight rows that clearly belong together, with more air
+   between one line and the next */
+.ln .lt{font-size:100%}
+.ln{line-height:1.12;padding:16px 0}
+/* backing vocals: same size as the rest, only softer, so every line looks even */
+.ln .w[data-bv]{font-size:100%;opacity:.7;font-weight:inherit}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2289,7 +2295,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1127';
+const APP_VERSION = 'v26.12.15-1132';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4391,6 +4397,7 @@ function drawLyrics(){
 // A lyric line never runs onto a third row: long lines get a slightly smaller size (down to 78%), so every line
 // reads in one or two balanced rows and the eye never has to hunt for the next word.
 function fitLines(){
+  return;                                              // every line keeps the same size (a long line wraps, grouped tightly)
   const box = $('#lyr'); if (!box || box.classList.contains('plain') || !box.clientWidth) return;
   for (const el of box.children) {
     const lt = el.querySelector && el.querySelector('.lt'); if (!lt || !lt.textContent.trim()) continue;
