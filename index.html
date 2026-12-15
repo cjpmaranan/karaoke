@@ -1893,6 +1893,12 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 /* backing vocals: same size as the rest, only softer, so every line looks even */
 .ln .w[data-bv]{font-size:100%;opacity:.7;font-weight:inherit}
 .ln.on .w.done{text-shadow:0 0 calc(8px + var(--vox,0) * 22px + var(--kick,0) * 14px) color-mix(in srgb,var(--lyglow,#ffffff40) calc(35% + var(--vox,0) * 50% + var(--kick,0) * 15%),transparent)}
+/* the spotlight behind the line being sung (a wide, soft oval of light; never over the words' colour) */
+#spot{position:absolute;left:50%;top:40%;width:140%;height:240px;transform:translate(-50%,-50%);pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--tint,#7a6cff) 65%,#fff) 0%,color-mix(in srgb,var(--tint,#7a6cff) 30%,transparent) 45%,transparent 100%);transition:opacity .25s linear,top .7s cubic-bezier(.22,1,.36,1)}
+#stage.tv #spot{height:42%;width:120%}
+#stage:not(.listen) #spot,#stage.listen.lsnlyr #spot{display:block}
+#stage.listen:not(.lsnlyr) #spot{display:none}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1967,7 +1973,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <!-- Karaoke stage -->
 <div class="sheet" id="stage">
-  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i></div>
+  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i><i id="spot"></i></div>
   <div class="stop">
     <button class="ctl hb" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="modesw" id="modeSw" role="group" aria-label="Mode">
@@ -2296,7 +2302,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1201';
+const APP_VERSION = 'v26.12.15-1212';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4503,6 +4509,8 @@ function updateLyrics(t){
       const y = box.clientHeight * ($('#stage').classList.contains('tv') ? 0.46 : 0.38) - (el.offsetTop + el.offsetHeight / 2);
       box.classList.toggle('jump', force && !glide);
       box.style.setProperty('--y', y.toFixed(1) + 'px');
+      { const sp = UI.spot || (UI.spot = $('#spot')), st = $('#stage').getBoundingClientRect(), br = box.getBoundingClientRect();
+        if (sp) sp.style.top = (br.top - st.top + box.clientHeight * ($('#stage').classList.contains('tv') ? 0.46 : 0.38)).toFixed(0) + 'px'; }
       updateLyrics.tgt = tgt;
     }
   }
@@ -4659,7 +4667,9 @@ function skyDraw(){
   }
   if (!eng.playing) { pulse *= 0.85; sparkle *= 0.8; }
   const g = sky.g, k = now / 1000, lift = 0.75 + Math.min(0.6, glow) * 0.5 + pulse * 0.3 + sparkle * 0.6;   // stars sparkle on the snare and hi-hat
-  g.clearRect(0, 0, w, h); g.fillStyle = '#fff';
+  g.clearRect(0, 0, w, h);
+  { const calm = cfg.beat !== false && eng.playing ? Math.max(0, 1 - mood.e * 1.6) : 0;          // like lighters in a crowd during a ballad
+    g.fillStyle = `rgb(255,${Math.round(255 - calm * 40)},${Math.round(255 - calm * 105)})`; }
   // stars are drawn in 5 brightness groups, one shape per group (far less work than one by one)
   const B = sky.b || (sky.b = [[], [], [], [], []]); for (const q of B) q.length = 0;
   for (const s of sky.s) {
@@ -4827,6 +4837,9 @@ function musicGlow(t){
   const bg = UI.beatGlow || (UI.beatGlow = $('#beatGlow')), bo = moving ? Math.min(0.9, pulse * (0.45 + sec * 0.4) + surge * 0.5) : 0;
   if (bg && Math.abs(bo - (musicGlow.bo || 0)) > 0.015) { musicGlow.bo = bo; bg.style.opacity = bo.toFixed(3); }
   musicGlow.speed = moving ? 0.7 + sec * 1.4 + pulse * 1.5 + surge * 2 : 1;        // stars drift faster in the big parts
+  // the spotlight on the line being sung: soft in quiet verses, full in the big moments, warm when the singer pours it out
+  const so = moving ? Math.min(0.6, 0.12 + mood.e * 0.35 + (voxS || 0) * 0.2 + surge * 0.25) : 0;
+  if (Math.abs(so - (musicGlow.so || 0)) > 0.02) { musicGlow.so = so; const sp = UI.spot || (UI.spot = $('#spot')); if (sp) sp.style.opacity = so.toFixed(2); }
   // the lyrics answer the drum too: the words already sung give a soft extra glow on each hit (they never move)
   const kv = moving ? Math.round(Math.min(1, pulse * 0.8 + surge * 0.5) * 20) / 20 : 0;
   if (kv !== musicGlow.kv) { musicGlow.kv = kv; (UI.lyr || (UI.lyr = $('#lyr'))).style.setProperty('--kick', kv); }
