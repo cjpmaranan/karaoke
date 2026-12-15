@@ -1911,6 +1911,23 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 /* the dancing couple: a small corner behind everything, never over the lyrics */
 
 
+/* Readability: a soft, wide shade behind the words (deeper on bright covers), centred on the line being sung.
+   It sits above the colours and light effects and below the lyrics, so the effects still glow around the words. */
+#stage > #lyrShade{position:absolute;z-index:1;inset:0;pointer-events:none;--sh:color-mix(in srgb,var(--tint,#3a2a6a) 18%,#04050e);
+  background:radial-gradient(ellipse 100% 36% at 50% var(--lyy,40%),color-mix(in srgb,var(--sh) calc(var(--shade,.3) * 100%),transparent) 0%,color-mix(in srgb,var(--sh) calc(var(--shade,.3) * 84%),transparent) 50%,color-mix(in srgb,var(--sh) calc(var(--shade,.3) * 34%),transparent) 80%,transparent 100%)}
+#stage.tv > #lyrShade{background:radial-gradient(ellipse 85% 48% at 50% var(--lyy,46%),color-mix(in srgb,var(--sh) calc(var(--shade,.3) * 100%),transparent) 0%,color-mix(in srgb,var(--sh) calc(var(--shade,.3) * 84%),transparent) 52%,color-mix(in srgb,var(--sh) calc(var(--shade,.3) * 34%),transparent) 82%,transparent 100%)}
+#stage.listen:not(.lsnlyr) > #lyrShade{display:none}
+/* lyric text levels, tuned by measured contrast: the line being sung reads clearly before it is sung; the next line
+   is easy to read ahead; lines already sung step back */
+.ln.on{color:#ffffff94}
+.ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 3%),#ffffff94 calc(var(--p,0%) + 1.5%));-webkit-background-clip:text;background-clip:text}
+.ln.singer.on .w.lit{background:linear-gradient(90deg,#9fe3ff calc(var(--p,0%) - 3%),#ffffff94 calc(var(--p,0%) + 1.5%));-webkit-background-clip:text;background-clip:text}
+.ln.next{color:#ffffff7a}
+.ln.past{color:#ffffff3a}
+.ln{letter-spacing:-.012em;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+.ln.on{text-shadow:0 1px 2px #0004,0 2px 14px #0004}
+.ln.next{text-shadow:0 2px 12px #0003}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1984,7 +2001,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <!-- Karaoke stage -->
 <div class="sheet" id="stage">
-  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i><i id="spot"></i></div>
+  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i><i id="spot"></i></div><i id="lyrShade" aria-hidden="true"></i>
   <div class="stop">
     <button class="ctl hb" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="modesw" id="modeSw" role="group" aria-label="Mode">
@@ -2313,7 +2330,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1512';
+const APP_VERSION = 'v26.12.15-1538';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3849,7 +3866,7 @@ function buildBeats(){
   const es = Array.from(e).sort((a, c) => a - c), l0 = es[Math.floor(es.length * 0.1)], h0 = es[Math.floor(es.length * 0.95)] || 1;
   secE = e.map(v => Math.max(0, Math.min(1, (v - l0) / Math.max(1e-6, h0 - l0))));
 }
-let pulse = 0, sparkle = 0, surge = 0, lastPart = 0;
+let pulse = 0, sparkle = 0, surge = 0, lastPart = 0, palK = 1;
 function hitAt(T, S, t, decay){
   if (!T) return 0;
   let lo = 0, hi = T.length; while (lo < hi) { const m = (lo + hi) >> 1; if (T[m] <= t) lo = m + 1; else hi = m; }
@@ -4605,7 +4622,7 @@ function updateLyrics(t){
       box.classList.toggle('jump', force && !glide);
       box.style.setProperty('--y', y.toFixed(1) + 'px');
       { const sp = UI.spot || (UI.spot = $('#spot')), st = $('#stage').getBoundingClientRect(), br = box.getBoundingClientRect();
-        if (sp) sp.style.top = (br.top - st.top + box.clientHeight * ($('#stage').classList.contains('tv') ? 0.46 : 0.38)).toFixed(0) + 'px'; }
+        const yy = (br.top - st.top + box.clientHeight * ($('#stage').classList.contains('tv') ? 0.46 : 0.38)).toFixed(0) + 'px'; if (sp) sp.style.top = yy; $('#stage').style.setProperty('--lyy', yy); }
       updateLyrics.tgt = tgt;
     }
   }
@@ -4746,6 +4763,22 @@ function applyPalette(pal, seed){
   pal = pal || [`hsl(${h} 70% 46%)`, `hsl(${(h + 40) % 360} 65% 40%)`, `hsl(${(h + 200) % 360} 60% 38%)`, `hsl(${(h + 300) % 360} 55% 34%)`];
   pal.forEach((c, k) => { st.style.setProperty('--c' + (k + 1), c); document.documentElement.style.setProperty('--g' + (k + 1), c); });   // the whole app shares the song's sky
   st.style.setProperty('--tint', pal[0]); st.classList.add('tinted'); wv.last = -1;
+  // keep the lyrics readable on every cover: the brighter the song's colours, the deeper the soft shade behind the
+  // words, and the sung colour takes less of a bright tint (so it never blends into a bright background)
+  const lum = pal.map(hslLum), Lw = lum[0] * 0.4 + lum[1] * 0.3 + lum[2] * 0.15 + lum[3] * 0.15;
+  palK = Math.max(0.45, Math.min(0.85, 1.15 - Lw * 1.6));                 // bright covers: the drum flash and spotlight stay gentler behind the words
+  st.style.setProperty('--shade', Math.max(0.36, Math.min(0.8, 0.36 + (Lw - 0.1) * 2.1)).toFixed(2));
+  st.style.setProperty('--lyc', `color-mix(in srgb, var(--tint) ${lum[0] > 0.3 ? 20 : lum[0] > 0.18 ? 26 : lum[0] > 0.1 ? 28 : 22}%, #fff)`);
+}
+// how bright a colour looks (0 black .. 1 white), for "hsl(h s% l%)" or "rgb(r, g, b)"
+function hslLum(c){
+  let r, g, b; const n = (String(c).match(/[\d.]+/g) || []).map(Number);
+  if (/^hsl/.test(c)) { const h = n[0] / 360, s = n[1] / 100, l = n[2] / 100, q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    [r, g, b] = [f(h + 1 / 3), f(h), f(h - 1 / 3)]; }
+  else [r, g, b] = n.slice(0, 3).map(v => v / 255);
+  const L = v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  return 0.2126 * L(r || 0) + 0.7152 * L(g || 0) + 0.0722 * L(b || 0);
 }
 // slow, twinkling stars over the colours
 const sky = { cv: null, g: null, s: [], w: 0, h: 0, t: 0 };
@@ -4938,11 +4971,11 @@ function musicGlow(t){
   UI.aura = UI.aura || $('#aura');
   if (Math.abs(a - (musicGlow.a || 0)) > 0.01) { musicGlow.a = a; UI.aura.style.opacity = a.toFixed(3); }
   // a soft burst of the song's colour on every drum hit (clearly felt, never over the words)
-  const bg = UI.beatGlow || (UI.beatGlow = $('#beatGlow')), bo = moving ? Math.min(0.9, pulse * (0.45 + sec * 0.4) + surge * 0.5) : 0;
+  const bg = UI.beatGlow || (UI.beatGlow = $('#beatGlow')), bo = moving ? Math.min(0.9, pulse * (0.45 + sec * 0.4) + surge * 0.5) * palK : 0;
   if (bg && Math.abs(bo - (musicGlow.bo || 0)) > 0.015) { musicGlow.bo = bo; bg.style.opacity = bo.toFixed(3); }
   musicGlow.speed = moving ? 0.7 + sec * 1.4 + pulse * 1.5 + surge * 2 : 1;        // stars drift faster in the big parts
   // the spotlight on the line being sung: soft in quiet verses, full in the big moments, warm when the singer pours it out
-  const so = moving ? Math.min(0.45, 0.1 + mood.e * 0.28 + (voxS || 0) * 0.2 + surge * 0.25) : 0;
+  const so = moving ? Math.min(0.45, 0.1 + mood.e * 0.28 + (voxS || 0) * 0.2 + surge * 0.25) * palK : 0;
   if (Math.abs(so - (musicGlow.so || 0)) > 0.02) { musicGlow.so = so; const sp = UI.spot || (UI.spot = $('#spot')); if (sp) sp.style.opacity = so.toFixed(2); }
   // the lyrics answer the drum too: the words already sung give a soft extra glow on each hit (they never move)
   const kv = moving ? Math.round(Math.min(1, pulse * 0.8 + surge * 0.5) * 20) / 20 : 0;
@@ -5683,7 +5716,7 @@ setTimeout(maybeUpdate, 1500);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 loadLibrary();
 if (!cfg.token) openSignin(); else sync(true);
-window._k = { eng, play, nat, xf, songIn: () => songIn, get take(){ return take; }, cap, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, upcoming: () => upcoming(), get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
+window._k = { applyPalette: p => applyPalette(p), palLw: () => (1.15 - palK) / 1.6, palK: () => palK, eng, play, nat, xf, songIn: () => songIn, get take(){ return take; }, cap, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, upcoming: () => upcoming(), get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
 
 // phones: a glass top bar with the page name appears once you scroll
 { let tick = false; const on = () => { tick = false; document.documentElement.classList.toggle('scrolled', scrollY > 36); };
