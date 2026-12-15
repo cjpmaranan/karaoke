@@ -1899,6 +1899,12 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 #stage.tv #spot{height:42%;width:120%}
 #stage:not(.listen) #spot,#stage.listen.lsnlyr #spot{display:block}
 #stage.listen:not(.lsnlyr) #spot{display:none}
+/* readability first: the lights never wash out the words. A soft dark edge keeps every line crisp on any
+   background, and the spotlight sits wide and low-key behind the line rather than bright under it */
+.ln{text-shadow:none}
+.ln.on,.ln.next{text-shadow:0 1px 8px #0004}
+.ln.on .w.lit{text-shadow:none!important}
+#spot{background:radial-gradient(closest-side,color-mix(in srgb,var(--tint,#7a6cff) 70%,#fff) 0%,color-mix(in srgb,var(--tint,#7a6cff) 25%,transparent) 50%,transparent 100%)}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2302,7 +2308,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1212';
+const APP_VERSION = 'v26.12.15-1225';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4672,15 +4678,24 @@ function skyDraw(){
     g.fillStyle = `rgb(255,${Math.round(255 - calm * 40)},${Math.round(255 - calm * 105)})`; }
   // stars are drawn in 5 brightness groups, one shape per group (far less work than one by one)
   const B = sky.b || (sky.b = [[], [], [], [], []]); for (const q of B) q.length = 0;
-  for (const s of sky.s) {
-    const sp = musicGlow.speed || 1; s.y -= s.v * dt * sp; s.x += s.dx * dt * sp; if (s.y < -4) { s.y = h + 4; s.x = Math.random() * w; }
-    const a = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.ph + k * s.tw))) * lift;
+  // the stars perform with the song: fewer and smaller in quiet parts, more and bigger in the big parts,
+  // a burst outward when the chorus comes in, and they slowly fade away as the song ends
+  const live = cfg.beat !== false && eng.playing && secE, me = live ? mood.e : 0.6, cx = w / 2, cy = h * 0.42;
+  const show = live ? 0.4 + me * 0.6 : 1, size = live ? 0.85 + me * 0.45 + pulse * 0.25 : 1;
+  const tl = current && eng.dur ? eng.dur - songTime() : 99, fade = live && tl < 12 ? Math.max(0.15, tl / 12) : 1;
+  const N = sky.s.length;
+  sky.s.forEach((s, idx) => {
+    const sp = musicGlow.speed || 1; s.y -= s.v * dt * sp; s.x += s.dx * dt * sp;
+    if (live && surge > 0.05) { const dx = s.x - cx, dy = s.y - cy, d = Math.hypot(dx, dy) || 1; s.x += dx / d * surge * 60 * dt; s.y += dy / d * surge * 60 * dt; }
+    if (s.y < -4) { s.y = h + 4; s.x = Math.random() * w; } if (s.x < -6) s.x = w + 4; else if (s.x > w + 6) s.x = -4; if (s.y > h + 6) s.y = -4;
+    if (idx / N > show) return;
+    const a = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.ph + k * s.tw))) * lift * fade;
     B[Math.min(4, Math.floor(Math.min(1, a) * 5))].push(s);
-  }
+  });
   for (let q = 0; q < 5; q++) {
     if (!B[q].length) continue;
     g.globalAlpha = (q + 0.5) / 5; g.beginPath();
-    for (const s of B[q]) { g.moveTo(s.x + s.r, s.y); g.arc(s.x, s.y, s.r, 0, 6.283); }
+    for (const s of B[q]) { const r = s.r * size; g.moveTo(s.x + r, s.y); g.arc(s.x, s.y, r, 0, 6.283); }
     g.fill();
   }
   g.globalAlpha = 1;
@@ -4838,7 +4853,7 @@ function musicGlow(t){
   if (bg && Math.abs(bo - (musicGlow.bo || 0)) > 0.015) { musicGlow.bo = bo; bg.style.opacity = bo.toFixed(3); }
   musicGlow.speed = moving ? 0.7 + sec * 1.4 + pulse * 1.5 + surge * 2 : 1;        // stars drift faster in the big parts
   // the spotlight on the line being sung: soft in quiet verses, full in the big moments, warm when the singer pours it out
-  const so = moving ? Math.min(0.6, 0.12 + mood.e * 0.35 + (voxS || 0) * 0.2 + surge * 0.25) : 0;
+  const so = moving ? Math.min(0.45, 0.1 + mood.e * 0.28 + (voxS || 0) * 0.2 + surge * 0.25) : 0;
   if (Math.abs(so - (musicGlow.so || 0)) > 0.02) { musicGlow.so = so; const sp = UI.spot || (UI.spot = $('#spot')); if (sp) sp.style.opacity = so.toFixed(2); }
   // the lyrics answer the drum too: the words already sung give a soft extra glow on each hit (they never move)
   const kv = moving ? Math.round(Math.min(1, pulse * 0.8 + surge * 0.5) * 20) / 20 : 0;
