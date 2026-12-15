@@ -1,6 +1,6 @@
 // My Karaoke — service worker: keeps the app itself available offline, and always opens the newest version when online.
-const CACHE = 'karaoke-v26.12.15-2232';
-const SHELL = ['./', './index.html', './manifest.json', './icon-180.png', './icon-192.png', './icon-512.png', './logo-256.png', './favicon-64.png', './soundtouch.js', './lame.min.js', './fonts/bricolage.woff2'];
+const CACHE = 'karaoke-v26.12.15-2244';
+const SHELL = ['./', './index.html', './manifest.json', './icon-180-9f31f33f.png', './icon-192-9f31f33f.png', './icon-512-9f31f33f.png', './logo-256-9f31f33f.png', './favicon-64-9f31f33f.png', './soundtouch.js', './lame.min.js', './fonts/bricolage.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))));
