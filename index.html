@@ -1963,6 +1963,55 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 #stage.tv .ilbar{height:clamp(6px,.6vw,9px)}
 #stage.tv.rot .ilpanel{width:calc(var(--lw) * 78)}
 
+/* ================= Karaoke and Player: two worlds ================= */
+html[data-world=karaoke]{--acc:var(--wipe,#ffc93c)}
+html[data-world=player]{--acc:#7fd6ff}
+.worldsw{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px;margin:4px 0 18px;border-radius:22px;background:#ffffff0d;box-shadow:inset 0 0 0 1px #ffffff12}
+.worldsw button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:17px;color:#ffffffb3;text-align:left;transition:background .25s,color .25s,box-shadow .25s}
+.worldsw .wi{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;flex:none;background:#ffffff12;transition:background .25s,color .25s}
+.worldsw .wi .i{width:20px;height:20px}
+.worldsw .wt{display:flex;flex-direction:column;min-width:0}
+.worldsw b{font-family:"Bricolage",var(--disp);font-size:17px;font-weight:800;letter-spacing:-.01em;color:inherit}
+.worldsw small{font-size:12px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.worldsw button.on{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 26%,#1a1f45),#141a3a);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent),0 12px 26px -16px #000}
+.worldsw button.on .wi{background:var(--acc);color:#1a1200}
+html[data-world=player] .worldsw button.on .wi{color:#06223a}
+/* the songbook: a videoke remote */
+.songbook{position:relative;padding:16px;border-radius:26px;background:linear-gradient(160deg,#2a2150,#141938 70%);box-shadow:inset 0 0 0 1px #ffffff14,0 24px 50px -30px #000;overflow:hidden}
+.songbook::before{content:"";position:absolute;inset:-40% -20% auto auto;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 30%,transparent),transparent);pointer-events:none}
+.sbhead{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sbhead .kick{font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.02em}
+.sbhead h2{margin:2px 0 0;font-family:"Bricolage",var(--disp);font-size:21px;font-weight:800;letter-spacing:-.01em}
+.sbrow{position:relative;display:grid;grid-template-columns:1fr;gap:12px}
+.sbdisp{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.sbdisp i{height:50px;border-radius:13px;display:grid;place-items:center;font-style:normal;font-family:"Bricolage",var(--disp);font-size:28px;font-weight:800;color:#fff;
+  background:#05081a99;box-shadow:inset 0 0 0 1px #ffffff17;font-variant-numeric:tabular-nums;transition:box-shadow .2s,background .2s}
+.sbdisp i.f{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--acc) 70%,transparent);background:#05081acc}
+.sbpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.sbpad button{height:48px;border-radius:14px;font-family:"Bricolage",var(--disp);font-size:21px;font-weight:700;color:#fff;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff10;transition:background .15s,transform .1s}
+.sbpad button:active{transform:scale(.96);background:#ffffff26}
+.sbpad button .i{width:21px;height:21px}
+.sbpad [data-k=ok]{background:var(--acc);color:#1a1200}
+.sbpad [data-k=del] .i{transform:rotate(0)}
+.sbres{position:relative;margin-top:12px;display:flex;flex-direction:column;gap:6px;min-height:22px}
+.sbhint{margin:0;font-size:13.5px;color:#ffffff99}
+.sbm{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:14px;background:#ffffff0a}
+.sbm.exact{background:color-mix(in srgb,var(--acc) 16%,#ffffff0a);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent)}
+.sbm .t{flex:1;min-width:0}.sbm .name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbm .sub{font-size:12.5px;color:#ffffff99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:700px){.sbrow{grid-template-columns:1.1fr 1fr;align-items:center}.sbdisp i{height:64px;font-size:34px}.sbpad button{height:52px}}
+.quick.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.qa .qi{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.pill.wide{width:100%;justify-content:center;margin-top:12px}
+.row .sub .code{font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc)}
+.row .sub .notready{color:#ffffff66}
+/* Player: mixes made for you */
+.card.mix .cov{position:relative}
+.card.mix .mixname{position:absolute;z-index:2;left:8%;right:8%;bottom:8%;font-family:"Bricolage",var(--disp);font-weight:800;font-size:clamp(15px,13cqw,26px);line-height:1;color:#fff;text-shadow:0 2px 12px #000c}
+.card.mix .cov::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,transparent 40%,#000a);border-radius:inherit}
+.stagecard.player .sck{color:var(--acc)}
+.sbpad button{display:grid;place-items:center}
+.sbhead .pill{display:inline-flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -1979,6 +2028,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
     <symbol id="i-fwd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></g><text x="11.6" y="15.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" font-family="-apple-system,Segoe UI,sans-serif">10</text></symbol>
     <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></g></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></g></symbol>
+    <symbol id="i-bksp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></g></symbol>
     <symbol id="i-saved" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8m-3.6-3.6L12 15.5l3.6-3.6"/></g></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9.5l6 6 6-6"/></symbol>
     <symbol id="i-lyrics" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M19 9v8.2"/><circle cx="17.2" cy="17.6" r="1.9" fill="currentColor" stroke="none"/></g></symbol>
@@ -2042,7 +2092,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
     <button class="ctl hb" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="modesw" id="modeSw" role="group" aria-label="Mode">
       <button data-m="sing" class="on" aria-pressed="true">Karaoke</button>
-      <button data-m="listen" aria-pressed="false">Listen</button>
+      <button data-m="listen" aria-pressed="false">Player</button>
       <i class="knob" aria-hidden="true"></i>
     </div>
     <div class="stopr">
@@ -2216,8 +2266,6 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
   <h3 class="sh">Playing songs</h3>
   <div class="setgroup">
-    <div class="setrow"><span class="sico c1" aria-hidden="true"><svg class="i"><use href="#i-play"/></svg></span><span><b>When I tap a song</b><small>Open it in Karaoke or Listen</small></span>
-      <div class="seg mini" id="setTap"><button data-v="sing">Karaoke</button><button data-v="listen">Listen</button></div></div>
     <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-full"/></svg></span><span><b>Keep the screen on</b><small>While a song is open</small></span><input type="checkbox" id="setWake"></label>
     <label class="setrow tog"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Moving background</b><small>Cover colours and slow stars</small></span><input type="checkbox" id="setMotion"></label>
     <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Move with the music</b><small>The light follows the beat and the big moments</small></span><input type="checkbox" id="setBeat"></label>
@@ -2366,7 +2414,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1610';
+const APP_VERSION = 'v26.12.15-1625';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2390,7 +2438,7 @@ const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { 
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQXoOptShqQj4KE8XxAJ7D_CLlMRiD56Cskue-ejmHfK1rNjWGKkg/exec';
 const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: ({ 5: 10, 20: 25, 40: 50, 80: 75 })[LS.get('keep', 10)] || LS.get('keep', 10), monitor: LS.get('monitor', false),
               lane: LS.get('lane', true), outDelay: LS.get('outDelay', 0), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1),
-              style: LS.get('style', 'natural'), tapMode: LS.get('tapMode', 'sing'), motion: LS.get('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches),
+              style: LS.get('style', 'natural'), tapMode: LS.get('tapMode', 'sing'), world: LS.get('world', ''), autoplay: LS.get('autoplay', true), motion: LS.get('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches),
               dots: LS.get('dots', true), beat: LS.get('beat', true), tvLand: LS.get('tvLand', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
@@ -2401,7 +2449,7 @@ let reserve = [];
 let autoNext = [];                 // Listen only: the rest of the playlist, so the music keeps playing by itself
 const listening = () => play.mode === 'listen';
 const upcoming = () => listening() ? reserve.concat(autoNext) : reserve;
-function takeNext(){ return reserve.length ? reserve.shift() : (listening() && autoNext.length ? autoNext.shift() : null); }
+function takeNext(){ const n = reserve.length ? reserve.shift() : (listening() && autoNext.length ? autoNext.shift() : null); if (n && listening()) setTimeout(() => { topUpRadio(); updateUpNext(); }, 0); return n; }
 let current = null;
 const online = () => navigator.onLine;
 const saveMeta = () => LS.set('cacheMeta', cacheMeta);
@@ -2770,8 +2818,8 @@ function render(){
   { const k = viewKey(); if (k !== lastRendered) { lastRendered = k; v.classList.remove('pagein'); void v.offsetWidth; v.classList.add('pagein'); } }
   $('#hello').textContent = '';
   // the small title shown in the top bar once the page is scrolled (phones)
-  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
-  $('#hdTitle').textContent = { home: 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline' }[nav.view] || (pl ? pl.name : '');
+  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline','songbook'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
+  $('#hdTitle').textContent = { home: 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline', songbook: 'Songbook' }[nav.view] || (pl ? pl.name : '');
   v.classList.remove('fade'); void v.offsetWidth; v.classList.add('fade');
   if (!library || !library.playlists) {
     v.innerHTML = `<div class="empty"><div class="emptyart">${cover('My Karaoke', 'xl')}</div>
@@ -2787,6 +2835,7 @@ function render(){
   else if (nav.view === 'recent') renderList(v, 'Recently played', recentSongs(), 'recent');
   else if (nav.view === 'all') renderList(v, 'All songs', allSongs(), 'all');
   else if (nav.view === 'offline') renderList(v, 'Available offline', offlineSongs(), 'offline');
+  else if (nav.view === 'songbook') renderList(v, 'Songbook', allSongs().filter(hasAI), 'songbook');
   else {
     const p = library.playlists.find(x => x.id === nav.id);
     if (!p) { nav = { tab: 'home', view: 'home' }; return render(); }
@@ -2815,55 +2864,252 @@ const plCard = p => `<button class="card" data-pl="${esc(p.id)}">${mosaic(p.song
 function softBg(el, id){ if (!el || !id) return; imgUrl(id).then(u => u && softImage(u)).then(v => { if (v) { el.style.backgroundImage = `url("${v}")`; el.classList.add('show'); } }); }
 const plOf = s => library.playlists.find(p => p.songs.some(x => x.id === s.id));
 // a tapped song opens in the mode chosen in Settings (Karaoke by default)
-function openSong(s, list){ if (cfg.tapMode === 'listen') { const p = plOf(s); listenFrom(list || (p ? p.songs : allSongs()), s); } else singNow(s); }
-function renderHome(v){
-  const rec = recentSongs(), all = allSongs(), fv = favSongs();
-  const feat = rec[0] || all.find(hasAI) || all[0];
-  const u = LS.get('user', '');
-  let h = `<h1 class="pagetitle">${esc(greet().split(',')[0])}</h1>` + (u ? `<p class="pagesub">Ready to sing, ${esc(u)}?</p>` : '');
-  if (feat) {
-    h += `<section class="stagecard" style="--h1:${hue(titleOf(feat))}"><div class="scbg" aria-hidden="true"></div>
-      <div class="sck">${rec[0] ? 'Back on stage' : 'Tonight’s first song'}</div>
-      <div class="scrow">${songCover(feat, 'lg')}<div class="t"><div class="sctitle">${esc(titleOf(feat))}</div><div class="sub">${esc(artistOf(feat) || feat.pl || '')}</div></div></div>
-      <div class="hacts"><button class="pill" data-hs data-sid="${esc(feat.id)}"${hasAI(feat) ? '' : ' disabled'}>${icon('mic')}Sing</button><button class="pill alt" data-hl data-sid="${esc(feat.id)}">${icon('phones')}Listen</button></div></section>`;
+function openSong(s, list){
+  if (worldOf() === 'karaoke') return karaokePick(s);
+  // Player: in a playlist the playlist plays on from that song; anywhere else the song plays and songs picked for you follow
+  if (list && ['pl', 'favs', 'all', 'offline', 'recent'].includes(nav.view)) { play.radio = false; return listenFrom(list, s); }
+  startRadio(s);
+}
+// ================= two ways to use the app: Karaoke and Player =================
+// Karaoke works like a videoke: a songbook with song numbers, a keypad, reserved songs that play one after another.
+// Player works like a music app: tap a song and it plays, and when your list runs out it keeps going with songs
+// picked for you (from what you play, finish, skip and love — all learned on this phone).
+const worldOf = () => cfg.world || (cfg.tapMode === 'listen' ? 'player' : 'karaoke');
+function setWorld(w, fromStage){
+  if (w === worldOf() && !fromStage) return;
+  cfg.world = w; LS.set('world', w); cfg.tapMode = w === 'player' ? 'listen' : 'sing'; LS.set('tapMode', cfg.tapMode);
+  document.documentElement.dataset.world = w;
+  if (!fromStage && current) {                                    // one switch for the whole app: the song playing now follows it, from the same spot
+    if (w === 'karaoke' && !hasAI(current)) toast("This song's clean music isn't ready yet, so it keeps playing in Player");
+    else setMode(w === 'player' ? 'listen' : 'sing');
+    if (w === 'player') { play.radio = !play.list.length || play.radio; topUpRadio(); updateUpNext(); }
   }
-  h += `<div class="quick">
-    <button class="qa" data-qa="sing"><span class="qi">${icon('mic')}</span><b>Sing all</b><small>Karaoke, shuffled</small></button>
-    <button class="qa" data-qa="listen"><span class="qi">${icon('phones')}</span><b>Listen all</b><small>Original songs, shuffled</small></button>
-    <button class="qa" data-qa="favs"><span class="qi fav">${icon('heartf')}</span><b>Favorites</b><small>${fv.length ? plural(fv.length, 'song') : 'None yet'}</small></button></div>`;
-  if (reserve.length) {
-    h += `<div class="sechead"><h2 class="sec">Up next</h2><button class="link" data-clr>Clear</button></div><div class="queue">` + reserve.slice(0, 5).map((s, i) =>
-      `<div class="qrow"><span class="n">${i + 1}</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></div>
-       <button class="ghost" data-rm="${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`).join('') + (reserve.length > 5 ? `<div class="qmore">+${reserve.length - 5} more</div>` : '') + `</div>`;
+  if (nav.view === 'home') render();
+}
+document.documentElement.dataset.world = worldOf();
+
+// ---------- what you play: the app learns your taste from it ----------
+const tasteLog = { stats: LS.get('stats', {}), pairs: LS.get('pairs', {}), cur: null, session: [] };
+function histSave(){ clearTimeout(histSave.t); histSave.t = setTimeout(() => { LS.set('stats', tasteLog.stats); LS.set('pairs', tasteLog.pairs); }, 800); }
+function histEnd(pos, dur){                                          // the song that was playing has ended, or you moved on
+  const c = tasteLog.cur; if (!c) return; tasteLog.cur = null;
+  const f = dur > 0 ? Math.min(1, pos / dur) : 0, st = tasteLog.stats[c.id] || (tasteLog.stats[c.id] = { p: 0, c: 0, k: 0, s: 0, l: 0 });
+  st.p++; st.l = Date.now(); if (c.mode === 'sing') st.k++;
+  if (f >= 0.8) st.c++; else if (pos < 30 && f < 0.5) st.s++;      // finished it, or skipped it in the first half minute
+  const prev = tasteLog.session[tasteLog.session.length - 1];
+  if (prev && prev.f >= 0.5 && f >= 0.5) {                          // two songs enjoyed one after the other: they go together
+    const k = prev.id + '>' + c.id; tasteLog.pairs[k] = (tasteLog.pairs[k] || 0) + 1;
+    const ks = Object.keys(tasteLog.pairs); if (ks.length > 3000) ks.sort((a, b) => tasteLog.pairs[a] - tasteLog.pairs[b]).slice(0, 500).forEach(x => delete tasteLog.pairs[x]);
   }
-  if (rec.length > 1) {
-    h += `<div class="sechead"><h2 class="sec">Recently played</h2><button class="link" data-go="recent">See all</button></div>
-      <div class="shelf">` + rec.slice(0, 12).map((s, i) =>
-        `<button class="shelfitem" data-r="${i}" data-sid="${esc(s.id)}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></button>`).join('') + `</div>`;
+  tasteLog.session.push({ id: c.id, f }); if (tasteLog.session.length > 80) tasteLog.session.shift();
+  if (f < 0.5 && c.mode === 'listen' && play.radio) tasteLog.dislike = (tasteLog.dislike || []).concat(c.id).slice(-12);   // a skip steers the station away
+  histSave();
+}
+function histStart(s){ tasteLog.cur = { id: s.id, mode: play.mode }; if (play.mode === 'listen') LS.set('lastListen', s.id); else LS.set('lastSing', s.id); }
+
+// ---------- what each song is like ----------
+const TL = new Set('ang ng sa ko mo ka na ikaw ako pag ibig pag-ibig mahal kita puso tadhana buhay bakit hindi wala walang lang kung para tayo natin kay ni mga ay pa rin din naman sana yung ito iyong mundo gabi araw langit hanggang muli dito ba kailan paano saan tuloy pa rin akin iyo sayo sa\'yo pangarap kanta awit ulan bituin habang'.split(' '));
+const featCache = new Map();
+function featOf(s){
+  let f = featCache.get(s.id); if (f) return f;
+  const words = (titleOf(s) || '').toLowerCase().replace(/[^\p{L}' -]/gu, ' ').split(/\s+/).filter(Boolean);
+  const y = +((s.info && s.info.year) || 0);
+  f = { art: new Set(String(artistOf(s) || '').toLowerCase().split(/\s*,\s*|\s+(?:&|feat\.?|ft\.?|x)\s+/i).map(x => x.trim()).filter(Boolean)),
+        pl: s.pl || '', lang: words.some(w => TL.has(w)) ? 'tl' : 'en', y: y > 1900 ? y : 0 };
+  featCache.set(s.id, f); return f;
+}
+function simOf(a, b){
+  const A = featOf(a), B = featOf(b); let x = 0;
+  for (const n of A.art) if (B.art.has(n)) { x += 3; break; }
+  if (A.pl && A.pl === B.pl) x += 1.4;
+  x += A.lang === B.lang ? 1 : -0.6;
+  if (A.y && B.y) { const d = Math.abs(A.y - B.y); x += d <= 3 ? 0.8 : d <= 8 ? 0.4 : 0; }
+  const p = (tasteLog.pairs[a.id + '>' + b.id] || 0) + 0.5 * (tasteLog.pairs[b.id + '>' + a.id] || 0);
+  return x + 1.2 * Math.log1p(p);
+}
+function prefOf(s){
+  const st = tasteLog.stats[s.id];
+  let x = favs.has(s.id) ? 1.2 : 0;
+  if (!st) return x + 0.35;                                          // never played: a little room for discovery
+  x += 0.7 * Math.log1p(st.c) + 0.3 * Math.log1p(st.p) - 0.8 * Math.min(3, st.s);
+  if (Date.now() - st.l < 3 * 3600e3) x -= 1.5;                      // played in the last few hours: give it a rest
+  return x;
+}
+// Songs picked for you, Spotify-style: like the songs you're playing (same artist, same playlist, same language and
+// era, songs you usually play together), weighted by how much you like each one, never a repeat, and varied.
+function recommend(seeds, n, opt){
+  opt = opt || {};
+  const pool = allSongs().filter(playable).filter(s => !opt.karaoke || hasAI(s));
+  const seedSongs = seeds.map(id => songsById[id]).filter(Boolean); if (!seedSongs.length && !pool.length) return [];
+  const avoid = new Set([...(opt.exclude || []), ...seeds, ...tasteLog.session.slice(-30).map(x => x.id), current && current.id].filter(Boolean));
+  const dis = (tasteLog.dislike || []).map(id => songsById[id]).filter(Boolean);
+  const out = [], base = new Map();
+  for (const c of pool) {
+    if (avoid.has(c.id)) continue;
+    let sc = prefOf(c);
+    seedSongs.forEach((s, i) => { sc += simOf(s, c) * (i === seedSongs.length - 1 ? 1 : 0.55); });
+    for (const d of dis) sc -= 0.6 * simOf(d, c);
+    if (opt.fresh && tasteLog.stats[c.id]) sc -= 2.5;                    // Discover: songs you haven't played yet
+    base.set(c.id, sc);
   }
-  const offl = offlineSongs(), offCard = `<button class="card" data-go="offline">${mosaic(offl, 'Available offline', 'md', `<span class="favbadge offbadge">${icon('saved')}</span>`)}<div class="name">Available offline</div><div class="sub">${offl.length ? plural(offl.length, 'song') : 'None yet'}</div></button>`;
-  h += `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="shelf wide">` + (online() ? '' : offCard) + `
-    <button class="card" data-go="all">${mosaic(all, 'All songs', 'md')}<div class="name">All songs</div><div class="sub">${plural(all.length, 'song')}</div></button>` +
-    (fv.length ? `<button class="card" data-go="favs">${mosaic(fv, 'Favorites', 'md', `<span class="favbadge">${icon('heartf')}</span>`)}<div class="name">Favorites</div><div class="sub">${plural(fv.length, 'song')}</div></button>` : '') +
-    library.playlists.map(plCard).join('') + (online() ? offCard : '') + `</div>`;
-  if (all.length) h += `<div class="sechead"><h2 class="sec">Songs</h2><button class="link" data-go="all">See all ${all.length}</button></div><div class="rows" id="homeRows"></div>`;
-  v.innerHTML = h;
-  softBg(v.querySelector('.scbg'), feat && feat.cover);
-  if (all.length) mountRows($('#homeRows'), all.slice(0, 8), true);
-  v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { reserve.splice(+b.dataset.rm, 1); updateUpNext(); });
-  const clr = v.querySelector('[data-clr]'); if (clr) clr.onclick = () => { reserve = []; updateUpNext(); };
+  const artRun = [];
+  while (out.length < n && base.size) {
+    const cand = [...base.entries()].map(([id, sc]) => {
+      const s = songsById[id]; let x = sc;
+      const last = out[out.length - 1]; if (last) x += 0.35 * simOf(last, s);          // flows from the song before it
+      const a = [...featOf(s).art][0]; if (a && artRun.slice(-2).filter(z => z === a).length >= 1) x -= 2.2;   // not the same artist again and again
+      return [id, x];
+    }).sort((p, q) => q[1] - p[1]).slice(0, 10);
+    const w = cand.map(([, x]) => Math.exp((x - cand[0][1]) / 0.7)), tot = w.reduce((a, b) => a + b, 0);
+    let r = Math.random() * tot, k = 0; while (k < w.length - 1 && (r -= w[k]) > 0) k++;
+    const id = cand[k][0], s = songsById[id]; out.push(live(s)); base.delete(id); artRun.push([...featOf(s).art][0] || '');
+  }
+  return out;
+}
+// Player keeps going after your list ends: more songs like the last ones you played
+function topUpRadio(){
+  if (!listening() || play.repeat || !current || cfg.autoplay === false) return;
+  if (autoNext.length >= 5) return;
+  const seeds = tasteLog.session.slice(-4).filter(x => x.f >= 0.5).map(x => x.id).concat(current.id).slice(-3);
+  const more = recommend(seeds, 15, { exclude: autoNext.map(s => s.id).concat(reserve.map(s => s.id)) });
+  if (more.length) { autoNext = autoNext.concat(more); if (!play.from || play.radio) play.from = 'songs picked for you'; }
+}
+function startRadio(s){
+  if (!playable(s)) return toast('This song is not saved for offline use');
+  tasteLog.dislike = [];
+  play.list = []; play.shuffle = false; play.radio = true; play.from = 'songs picked for you';
+  setMode('listen', true); openStage(); loadSong(live(s));
+  autoNext = recommend([s.id], 20, { exclude: reserve.map(x => x.id) }); updateUpNext();
+}
+
+// ---------- mixes made for you (Player home) ----------
+const mixes = { at: 0, list: [] };
+function madeForYou(){
+  if (mixes.list.length && Date.now() - mixes.at < 20 * 60e3) return mixes.list;
+  const st = Object.entries(tasteLog.stats).sort((a, b) => (b[1].c * 2 + b[1].p - b[1].s) - (a[1].c * 2 + a[1].p - a[1].s)).map(([id]) => id).filter(id => songsById[id]);
+  const top = st.slice(0, 6), out = [];
+  const add = (name, sub, list) => { if (list.length >= 4) out.push({ name, sub, list }); };
+  add('Your Mix', top.length ? 'Your favorite sounds, and more like them' : 'A little of everything to start', top.length ? top.slice(0, 3).map(id => live(songsById[id])).concat(recommend(top, 22)) : shuffled(allSongs().filter(playable)).slice(0, 25));
+  add('Discover', "Songs you haven't played yet", recommend(top.slice(0, 4), 20, { fresh: true }));
+  const arts = {}; for (const id of top.concat(st.slice(6, 30))) { const a = artistOf(songsById[id]); if (a) arts[a] = (arts[a] || 0) + 1; }
+  for (const a of Object.keys(arts).slice(0, 3)) {
+    const mine = allSongs().filter(s => artistOf(s) === a && playable(s)).map(live);
+    add(a + ' Mix', 'With songs like theirs', mine.slice(0, 6).concat(recommend(mine.slice(0, 2).map(s => s.id), 16, { exclude: mine.map(s => s.id) })));
+  }
+  const langs = { tl: 'OPM Mix', en: 'English Hits Mix' };
+  for (const [k, name] of Object.entries(langs)) { const l = shuffled(allSongs().filter(s => playable(s) && featOf(s).lang === k)).slice(0, 25).map(live); if (l.length >= 8) add(name, k === 'tl' ? 'Original Pilipino music' : 'Sing-along hits in English', l); }
+  mixes.at = Date.now(); mixes.list = out; return out;
+}
+function playMix(m, shuf){ tasteLog.dislike = []; play.radio = false; listenFrom(m.list, null, !!shuf); play.from = m.name; updateUpNext(); }
+
+// ---------- Home: the two worlds ----------
+function worldSwitch(){
+  const w = worldOf(), u = LS.get('user', '');
+  return `<h1 class="pagetitle">${esc(greet().split(',')[0])}</h1>${u ? `<p class="pagesub">${w === 'karaoke' ? 'Ready to sing' : 'What are we listening to'}, ${esc(u)}?</p>` : ''}<div class="worldsw" role="tablist" aria-label="Choose how to use the app">
+    <button role="tab" aria-selected="${w === 'karaoke'}" class="${w === 'karaoke' ? 'on' : ''}" data-world="karaoke"><span class="wi">${icon('mic')}</span><span class="wt"><b>Karaoke</b><small>Sing with lyrics</small></span></button>
+    <button role="tab" aria-selected="${w === 'player'}" class="${w === 'player' ? 'on' : ''}" data-world="player"><span class="wi">${icon('phones')}</span><span class="wt"><b>Player</b><small>Listen like a music app</small></span></button></div>`;
+}
+function renderHome(v){ return worldOf() === 'player' ? renderPlayerHome(v) : renderKaraokeHome(v); }
+function bindHomeCommon(v){
+  v.querySelectorAll('[data-world]').forEach(b => b.onclick = () => smooth(() => setWorld(b.dataset.world), 'page'));
   v.querySelectorAll('[data-go]').forEach(el => el.onclick = () => { if (el.dataset.go === 'favs') return setTab('favs'); scrollMem[viewKey()] = scrollY; nav = { tab: 'home', view: el.dataset.go }; render(); scrollTo(0, 0); });
   v.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => { scrollMem[viewKey()] = scrollY; nav = { tab: 'home', view: 'pl', id: el.dataset.pl }; render(); scrollTo(0, 0); });
-  const hs = v.querySelector('[data-hs]'); if (hs) hs.onclick = () => singNow(feat);
-  const hl = v.querySelector('[data-hl]'); if (hl) hl.onclick = () => { const p = plOf(feat); listenFrom(p ? p.songs : all, feat); };
-  v.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => {
-    const k = b.dataset.qa;
-    if (k === 'favs') return setTab('favs');
-    if (!all.length) return;
-    if (k === 'sing') { const l = shuffled(all); singList(l); play.shuffle = true; applyModeUi(); }
-    else listenFrom(all, null, true);
+  v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { reserve.splice(+b.dataset.rm, 1); updateUpNext(); render(); });
+  const clr = v.querySelector('[data-clr]'); if (clr) clr.onclick = () => { reserve = []; updateUpNext(); render(); };
+}
+function plShelf(all, karaoke){
+  const fv = favSongs(), offl = offlineSongs();
+  const cnt = l => karaoke ? `${aiCount(l)} of ${plural(l.length, 'song')} ready` : plural(l.length, 'song');
+  const offCard = `<button class="card" data-go="offline">${mosaic(offl, 'Available offline', 'md', `<span class="favbadge offbadge">${icon('saved')}</span>`)}<div class="name">Available offline</div><div class="sub">${offl.length ? plural(offl.length, 'song') : 'None yet'}</div></button>`;
+  return `<div class="sechead"><h2 class="sec">Playlists</h2></div><div class="shelf wide">` + (online() ? '' : offCard) +
+    `<button class="card" data-go="all">${mosaic(all, 'All songs', 'md')}<div class="name">All songs</div><div class="sub">${cnt(all)}</div></button>` +
+    (fv.length ? `<button class="card" data-go="favs">${mosaic(fv, 'Favorites', 'md', `<span class="favbadge">${icon('heartf')}</span>`)}<div class="name">Favorites</div><div class="sub">${cnt(fv)}</div></button>` : '') +
+    library.playlists.map(p => `<button class="card" data-pl="${esc(p.id)}">${mosaic(p.songs, p.name, 'md')}<div class="name">${esc(p.name)}</div><div class="sub">${p.songs.length ? cnt(p.songs.map(live)) : 'Empty'}</div></button>`).join('') + (online() ? offCard : '') + `</div>`;
+}
+// Karaoke: the songbook (song numbers and a keypad like a videoke remote), your reserved songs, and songs ready to sing
+const kb = { v: '' };
+function renderKaraokeHome(v){
+  const all = allSongs(), ready2 = all.filter(hasAI), sung = Object.entries(tasteLog.stats).filter(([id, s]) => s.k && songsById[id] && hasAI(songsById[id])).sort((a, b) => b[1].k - a[1].k || b[1].l - a[1].l).map(([id]) => live(songsById[id]));
+  let h = worldSwitch();
+  h += `<section class="songbook"><div class="sbhead"><div><span class="kick">Songbook</span><h2>Enter a song number</h2></div><button class="pill alt sm" data-go="songbook">${icon('lyrics')}Browse</button></div>
+    <div class="sbrow"><div class="sbdisp" aria-live="polite">${[0, 1, 2, 3, 4].map(k => `<i class="${kb.v[k] ? 'f' : ''}">${kb.v[k] || ''}</i>`).join('')}</div>
+      <div class="sbpad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => `<button data-k="${k}" aria-label="${k === 'del' ? 'Delete' : k === 'ok' ? 'Sing' : k}">${k === 'del' ? icon('bksp') : k === 'ok' ? icon('mic') : k}</button>`).join('')}</div></div>
+    <div class="sbres" id="sbRes"></div></section>`;
+  if (reserve.length) {
+    h += `<div class="sechead"><h2 class="sec">Reserved <span class="cnt2">${reserve.length}</span></h2><button class="link" data-clr>Clear</button></div><div class="queue">` + reserve.slice(0, 6).map((s, i) =>
+      `<div class="qrow"><span class="n">${i + 1}</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}</div></div>
+       <button class="ghost" data-rm="${i}" aria-label="Remove ${esc(titleOf(s))}">${icon('x')}</button></div>`).join('') + (reserve.length > 6 ? `<div class="qmore">+${reserve.length - 6} more</div>` : '') + `</div>` +
+      (current && play.mode === 'sing' ? '' : `<button class="pill wide" id="startRes">${icon('mic')}Start singing</button>`);
+  }
+  h += `<div class="quick two">
+    <button class="qa" data-qa="sing"><span class="qi">${icon('mic')}</span><b>Sing all</b><small>${plural(ready2.length, 'song')} ready</small></button>
+    <button class="qa" data-qa="shuf"><span class="qi">${icon('shuffle')}</span><b>Surprise me</b><small>Random karaoke</small></button></div>`;
+  if (sung.length) h += `<div class="sechead"><h2 class="sec">Your top songs</h2></div><div class="shelf">` + sung.slice(0, 12).map((s, i) =>
+    `<button class="shelfitem" data-k2="${i}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}</div></button>`).join('') + `</div>`;
+  h += plShelf(all, true);
+  if (ready2.length) h += `<div class="sechead"><h2 class="sec">Ready to sing</h2><button class="link" data-go="songbook">See all ${ready2.length}</button></div><div class="rows" id="homeRows"></div>`;
+  v.innerHTML = h; bindHomeCommon(v);
+  if (ready2.length) mountRows($('#homeRows'), ready2.slice(0, 8).map(live), true);
+  v.querySelectorAll('[data-k2]').forEach(el => el.onclick = () => openSong(sung[+el.dataset.k2], sung));
+  const sr = $('#startRes'); if (sr) sr.onclick = () => { const s = reserve.shift(); updateUpNext(); singNow(s); };
+  v.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => { if (!ready2.length) return toast('No song has clean music yet'); if (b.dataset.qa === 'sing') singList(ready2); else { singList(shuffled(ready2)); play.shuffle = true; applyModeUi(); } });
+  // the keypad
+  const draw = () => {
+    v.querySelectorAll('.sbdisp i').forEach((el, k) => { el.textContent = kb.v[k] || ''; el.classList.toggle('f', !!kb.v[k]); });
+    const box = $('#sbRes'); if (!box) return;
+    if (!kb.v) { box.innerHTML = `<p class="sbhint">Every song has a number. Type it, or tap Browse to look it up.</p>`; return; }
+    const m = all.filter(s => songCode(s).startsWith(kb.v)).sort((a, b) => hasAI(b) - hasAI(a)).slice(0, 3);
+    box.innerHTML = m.length ? m.map((s, i) => `<div class="sbm${songCode(s) === kb.v ? ' exact' : ''}">${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}${hasAI(s) ? '' : ' · not ready for karaoke yet'}</div></div>
+      ${hasAI(s) ? `<button class="pill sm" data-sing="${i}">${current && play.mode === 'sing' ? 'Reserve' : 'Sing'}</button>` : ''}</div>`).join('') : `<p class="sbhint">No song with number ${kb.v}…</p>`;
+    hydrate(box);
+    box.querySelectorAll('[data-sing]').forEach(b => b.onclick = () => { const s = m[+b.dataset.sing]; kb.v = ''; karaokePick(s); draw(); });
+  };
+  v.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    if (k === 'del') kb.v = kb.v.slice(0, -1);
+    else if (k === 'ok') { const s = all.find(x => songCode(x) === kb.v) || all.find(x => songCode(x).startsWith(kb.v) && hasAI(x)); if (s && kb.v) { kb.v = ''; karaokePick(s); } else toast(kb.v ? 'No song with that number' : 'Type a song number first'); }
+    else if (kb.v.length < 5) kb.v += k;
+    draw();
   });
-  v.querySelectorAll('[data-r]').forEach(el => el.onclick = () => openSong(rec[+el.dataset.r], rec));
+  draw();
+}
+// choosing a song in Karaoke: sing it now, or (like a videoke) reserve it while someone is singing
+function karaokePick(s){
+  if (!playable(s)) return toast('This song is not saved for offline use');
+  if (!hasAI(s)) { toast("Clean music isn't ready yet, so this one plays as the original"); return startRadio(s); }
+  if (current && play.mode === 'sing' && eng.playing) {
+    if (reserve.some(x => x.id === s.id)) return toast('Already reserved');
+    reserve.push(live(s)); updateUpNext(); toast(`Reserved No. ${songCode(s)} · ${ordinal(reserve.length)} in line`);
+    if (nav.view === 'home') render(); return;
+  }
+  singNow(s);
+}
+const ordinal = n => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
+// Player: continue listening, mixes made for you, what you played, and your playlists
+function renderPlayerHome(v){
+  const all = allSongs(), lastId = LS.get('lastListen', ''), feat = songsById[lastId] ? live(songsById[lastId]) : null;
+  const rec = Object.entries(tasteLog.stats).sort((a, b) => b[1].l - a[1].l).map(([id]) => songsById[id]).filter(Boolean).map(live).slice(0, 14);
+  const mx = madeForYou();
+  let h = worldSwitch();
+  if (feat) h += `<section class="stagecard player" style="--h1:${hue(titleOf(feat))}"><div class="scbg" aria-hidden="true"></div>
+      <div class="sck">Continue listening</div>
+      <div class="scrow">${songCover(feat, 'lg')}<div class="t"><div class="sctitle">${esc(titleOf(feat))}</div><div class="sub">${esc(artistOf(feat) || feat.pl || '')}</div></div></div>
+      <div class="hacts"><button class="pill" data-pp>${icon('play')}Play</button><button class="pill alt" data-ps>${icon('shuffle')}Shuffle all</button></div></section>`;
+  else h += `<div class="quick two"><button class="qa" data-ps><span class="qi">${icon('shuffle')}</span><b>Shuffle all</b><small>${plural(all.length, 'song')}</small></button>
+      <button class="qa" data-go="favs"><span class="qi fav">${icon('heartf')}</span><b>Favorites</b><small>${plural(favSongs().length, 'song')}</small></button></div>`;
+  if (mx.length) h += `<div class="sechead"><h2 class="sec">Made for you</h2></div><div class="shelf wide mixes">` + mx.map((m, i) =>
+    `<button class="card mix" data-mix="${i}">${mosaic(m.list, m.name, 'md')}<div class="name">${esc(m.name)}</div><div class="sub">${esc(m.sub)}</div></button>`).join('') + `</div>`;
+  if (rec.length) h += `<div class="sechead"><h2 class="sec">Recently played</h2><button class="link" data-go="recent">See all</button></div><div class="shelf">` + rec.map((s, i) =>
+    `<button class="shelfitem" data-r="${i}">${songCover(s, 'md')}<div class="name">${esc(titleOf(s))}</div><div class="sub">${esc(artistOf(s) || s.pl || '')}</div></button>`).join('') + `</div>`;
+  h += plShelf(all, false);
+  if (all.length) h += `<div class="sechead"><h2 class="sec">Songs</h2><button class="link" data-go="all">See all ${all.length}</button></div><div class="rows" id="homeRows"></div>`;
+  v.innerHTML = h; bindHomeCommon(v);
+  softBg(v.querySelector('.scbg'), feat && feat.cover);
+  if (all.length) mountRows($('#homeRows'), all.slice(0, 8), true);
+  const pp = v.querySelector('[data-pp]'); if (pp) pp.onclick = () => startRadio(feat);
+  v.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { if (all.length) { play.radio = false; listenFrom(all, null, true); } });
+  v.querySelectorAll('[data-mix]').forEach(el => el.onclick = () => playMix(mx[+el.dataset.mix]));
+  v.querySelectorAll('[data-r]').forEach(el => el.onclick = () => startRadio(rec[+el.dataset.r]));
 }
 
 // Search: the box stays put while you type (only the results below change), so the keyboard never jumps
@@ -2916,8 +3162,9 @@ function renderList(v, title, list, kind, pl){
             : kind === 'offline' ? mosaic(list, title, 'xl', `<span class="favbadge offbadge">${icon('saved')}</span>`)
             : mosaic(pl ? pl.songs : list, title, 'xl');
   const isOff = kind === 'offline';
-  const kick = isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' || isOff ? 'On this device' : 'Playlist';
-  const sub = isOff ? (list.length ? plural(list.length, 'song') + ' · play without internet' : '') : kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : plural(list.length, 'song');
+  const isBook = kind === 'songbook';
+  const kick = isBook ? 'Karaoke' : isAll ? 'Songbook' : isFav ? 'Your favorites' : kind === 'recent' || isOff ? 'On this device' : 'Playlist';
+  const sub = isBook ? plural(list.length, 'song') + ' ready to sing · every song has its number' : isOff ? (list.length ? plural(list.length, 'song') + ' · play without internet' : '') : kind === 'recent' ? 'Saved on this device, so they work without internet' : !list.length ? '' : plural(list.length, 'song');
   const back = kind === 'favs' ? '' : `<button class="back" id="back">${icon('down')}${nav.tab === 'search' ? 'Search' : 'Home'}</button>`;
   const bgId = (list.find(s => s.cover) || {}).cover, big = list.length > 12;
   if (isFav && !list.length) {           // nothing saved yet: a plain page like Recordings, no big empty header
@@ -2959,7 +3206,7 @@ function songRows(list, showPl, off){
   off = off || 0;
   return list.map((s, i) => `<div class="row${current && current.id === s.id ? ' cur' : ''}${playable(s) ? '' : ' dim'}"><span class="swp l" aria-hidden="true">${icon('next')}Play next</span><span class="swp r" aria-hidden="true">Up next${icon('queue')}</span>
     <button class="main" data-i="${i + off}" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<div class="t"><div class="name"><span class="nt">${esc(titleOf(s))}</span>${ready(s) ? '<i class="okdot" aria-hidden="true"></i>' : ''}${isCached(s) ? `<i class="offtag" title="Saved on this phone: plays without internet" aria-label="Available offline">${icon('saved')}</i>` : ''}</div>
-      <div class="sub">${[artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span>` : '', showPl && s.pl ? esc(s.pl) : ''].filter(Boolean).join(' · ')}</div></div>
+      <div class="sub">${[worldOf() === 'karaoke' ? (hasAI(s) ? `<span class="code">No. ${songCode(s)}</span>` : '<span class="notready">Not ready for karaoke</span>') : '', artistOf(s) ? `<span class="artist">${esc(artistOf(s))}</span>` : '', showPl && s.pl ? esc(s.pl) : ''].filter(Boolean).join(' · ')}</div></div>
       ${favs.has(s.id) ? icon('heartf', 'fav') : ''}</button>
     <button class="add" data-q="${i + off}" title="Add to Up next" aria-label="Add ${esc(titleOf(s))} to Up next">${icon('plus')}</button></div>`).join('');
 }
@@ -3424,7 +3671,9 @@ let loadTok = 0;
 const useOrig = s => false;      // Listen plays the original next to the AI tracks (see loadOrig), so nothing reloads
 async function loadSong(song, opt){
   opt = opt || {};
+  if (current && song !== current && tasteLog.cur) histEnd(songTime(), eng.dur);     // remember how much of the last song you heard
   if (song && !hasAI(song) && play.mode !== 'listen' && !rec.active) setMode('listen', true);   // still being made: plays as the original
+  if (song && (song !== current || !tasteLog.cur)) histStart(song);
   pendingAt = 0;
   ensureCtx();
   const tok = ++loadTok;
@@ -4908,7 +5157,7 @@ function showSongInfo(s){
   applyPalette(null, titleOf(s));
   if (s.cover) imgUrl(s.cover).then(u => u && coverPalette(u)).then(pal => { if (pal && current === s) applyPalette(pal); });
   $('#mini').classList.add('show'); document.documentElement.classList.add('hasmini');
-  $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = (artistOf(s) || s.pl || '') + (play.mode === 'listen' ? ' · Listening' : '');
+  $('#miniTitle').textContent = titleOf(s); $('#miniSub').textContent = (artistOf(s) || s.pl || '') + (play.mode === 'listen' ? ' · Player' : ' · Karaoke');
   $('#miniArt').innerHTML = songCover(s, 'xs'); hydrate($('#miniArt'));
   $('#stArt').innerHTML = songCover(s, 'xs'); hydrate($('#stArt'));
   $('#npArt').innerHTML = songCover(s, 'np'); hydrate($('#npArt'));
@@ -5177,7 +5426,7 @@ $('#repBtn').onclick = () => setRepeat((play.repeat + 1) % 3);
 $('#queueBtn').onclick = () => queuePanel(!$('#stage').classList.contains('qopen'));
 $('#upNext').onclick = () => queuePanel(true);
 $('#queueClose').onclick = () => queuePanel(false);
-document.querySelectorAll('#modeSw button').forEach(b => b.onclick = () => { if (b.dataset.m !== play.mode) smooth(() => setMode(b.dataset.m), 'mode'); });
+document.querySelectorAll('#modeSw button').forEach(b => b.onclick = () => { if (b.dataset.m !== play.mode) smooth(() => { setMode(b.dataset.m); setWorld(b.dataset.m === 'listen' ? 'player' : 'karaoke', true); if (b.dataset.m === 'listen' && !autoNext.length) { play.radio = true; topUpRadio(); updateUpNext(); } }, 'mode'); });
 document.querySelectorAll('#mixSeg button').forEach(b => b.onclick = () => setMix(b.dataset.mix));
 $('#sndReset').onclick = () => { if (!st) return; setSongPref('key', 0); setSongPref('tempo', 1); eng.key = 0; eng.tempo = 1; st.pitchSemitones = 0; st.tempo = 1; restartAtNow(); natSync(); updatePads(); toast('Back to the original key and tempo'); };
 $('#fullBtn').onclick = () => { moreMenu(false); goFull(!fsEl()); };
@@ -5545,7 +5794,7 @@ function applyModeUi(){
   $('#repBtn use').setAttribute('href', play.repeat === 2 ? '#i-repeat1' : '#i-repeat');
   $('#repBtn').setAttribute('aria-label', 'Repeat: ' + ['off', 'all songs', 'this song'][play.repeat]);
   $('#nextBtn').setAttribute('aria-label', L ? 'Next song' : 'Next reserved song');
-  if (current) $('#miniSub').textContent = (artistOf(current) || current.pl || '') + (L ? ' · Listening' : '');
+  if (current) $('#miniSub').textContent = (artistOf(current) || current.pl || '') + (L ? ' · Player' : ' · Karaoke');
   $('#moreBtn').hidden = true;                              // TV mode and Full screen are their own buttons now
   updWait();
   wv.last = -1; updateLane(); mqAll(); knob();
@@ -5582,13 +5831,16 @@ function listenEnd(wrap){
   if (play.repeat === 2 && !wrap) { seekTo(0); eng.playing = true; updatePlay(); natSync(); return; }
   const n = takeNext();
   if (n) { updateUpNext(); loadSong(n); return; }
-  if (play.repeat === 1 && play.list.length) { const l = play.shuffle ? shuffled(play.list) : play.list.slice(); autoNext = l.slice(1); updateUpNext(); loadSong(l[0]); }
+  if (play.repeat === 1 && play.list.length) { const l = play.shuffle ? shuffled(play.list) : play.list.slice(); autoNext = l.slice(1); updateUpNext(); loadSong(l[0]); return; }
+  // the playlist is over: like a music app, it keeps going with songs picked for you
+  if (listening() && !play.repeat && cfg.autoplay !== false) { play.radio = true; topUpRadio(); const m = autoNext.shift(); if (m) { updateUpNext(); loadSong(m); } }
 }
 // start listening from one song, then carry on with the rest of the list
 // the playlist a song belongs to (the one you opened it from, if it is in there)
 function listName(s){ const p = s && plOf(s); return p ? p.name : 'All songs'; }
 // Listen keeps going: after this song comes the rest of its playlist, then the songs before it
 function fillAuto(reorder){
+  if (play.radio && !reorder) { topUpRadio(); return; }
   const inList = play.list.some(x => x.id === current.id);
   if (!inList && autoNext.length) {             // a song you added is playing: the playlist carries on after it
     if (!reorder) return;
@@ -5607,7 +5859,7 @@ function listenFrom(list, s, shuf){
   if (!ok.length) return toast('None of these songs are saved for offline use');
   let order = shuf ? shuffled(ok) : ok;
   if (s) { const k = order.findIndex(x => x.id === s.id); if (k > 0) order = order.slice(k).concat(order.slice(0, k)); }
-  play.list = ok.slice(); play.shuffle = !!shuf; play.from = listName(order[0]);
+  play.list = ok.slice(); play.shuffle = !!shuf; play.from = listName(order[0]); play.radio = false;
   autoNext = order.slice(1);
   setMode('listen', true); updateUpNext(); openStage(); loadSong(order[0]);
 }
@@ -6022,7 +6274,7 @@ addEventListener('unhandledrejection', e => { console.warn('promise error caught
     if (!s || Date.now() - s.at > 12 * 3600e3) return;
     if (!Object.keys(songsById).length) { if (++tries < 40) setTimeout(restore, 250); return; }      // wait for the song list
     if (s.nav && s.nav.view) {
-      const okView = ['home', 'search', 'favs', 'recs', 'recent', 'all', 'offline'].includes(s.nav.view) || (library.playlists || []).some(p => p.id === s.nav.id);
+      const okView = ['home', 'search', 'favs', 'recs', 'recent', 'all', 'offline', 'songbook'].includes(s.nav.view) || (library.playlists || []).some(p => p.id === s.nav.id);
       if (okView) { nav = s.nav; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === nav.tab)); render(); setTimeout(() => scrollTo(0, s.y || 0), 60); }
     }
     const song = s.id && songsById[s.id];
