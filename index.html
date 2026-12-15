@@ -2275,7 +2275,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0827';
+const APP_VERSION = 'v26.12.15-0843';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3796,10 +3796,16 @@ function repairLines(){
     const s = l.wt[0].s, e = l.wt[l.wt.length - 1].e, j = nextText(i), lim = (j >= 0 ? (L[j].wt ? L[j].wt[0].s : L[j].t) : eng.dur || e + 15) - 0.15;
     let k = K(e), kl = K(lim), last = e, quiet = 0;
     for (; k <= kl; k++) { if (on(k)) { quiet = 0; last = T(k + 1); } else if ((quiet += EF) > 0.7) break; }
-    const extra = last - e;
-    if (extra > 1.5 && extra > 0.5 * (e - s)) {
-      l.sing = Math.min(lim, last); l.t = Math.min(l.t, s - 0.05); stretched++;
-      for (let b = i + 1; b < (j >= 0 ? j : L.length); b++) if (!L[b].text && L[b].t < l.sing + 0.1) L[b].t = Math.min(l.sing + 0.1, j >= 0 ? L[j].t - 0.05 : l.sing + 0.1);   // the pause starts after the singing
+    const extra = last - e, endAt = Math.min(lim, last);
+    if (extra > 1.2) {
+      // Two different cases:
+      //  - the whole line was packed into its first moments ("Dito ka na lang habang-buhay" in 2 s of 10): spread all words over the singing
+      //  - the words are well placed and only the last one is held long ("...mapasaakin habang-buhaaay"): keep every word where
+      //    it is and let only the last word fill until the singer stops (its syllables follow the voice)
+      if (e - s < 0.35 * (last - s)) { l.sing = endAt; l.t = Math.min(l.t, s - 0.05); }
+      else l.holdTo = endAt;
+      stretched++;
+      for (let b = i + 1; b < (j >= 0 ? j : L.length); b++) if (!L[b].text && L[b].t < endAt + 0.1) L[b].t = Math.min(endAt + 0.1, j >= 0 ? L[j].t - 0.05 : endAt + 0.1);   // the pause starts after the singing
       delete l.tm; delete l.end;
     }
   }
@@ -3866,10 +3872,11 @@ function lineTiming0(i){
         let last = w[q].e, quiet = 0;
         for (let k = Math.ceil(F(w[q].e)), kl = Math.floor(F(lim)); k <= kl; k++) {
           if (venv[k] >= vthr) { quiet = 0; last = (k + 1) * EF - off; }
-          else if ((quiet += EF) > 0.18) break;              // a real stop (short wobbles in a held note are bridged)
+          else if ((quiet += EF) > 0.3) break;               // a real stop (wobbles and vibrato in a held note are bridged)
         }
         w[q].e = Math.max(w[q].e, Math.min(lim, last));
       }
+      if (l.holdTo && w.length) w[w.length - 1].e = Math.max(w[w.length - 1].e, l.holdTo);   // the long last note
     }
     const s = w[0].s, e = w[w.length - 1].e;
     let cum = null, k0 = 0;
