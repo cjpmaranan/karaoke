@@ -2201,7 +2201,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
   <h3 class="sh">Songs on this device</h3>
   <div class="setgroup">
     <div class="setrow"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-down"/></svg></span><span><b>Keep for offline use</b><small id="storageInfo"></small></span>
-      <select class="inp sel" id="cfgKeep"><option value="0">Off</option><option value="5">Last 5</option><option value="10">Last 10</option><option value="20">Last 20</option><option value="40">Last 40</option><option value="80">Last 80</option><option value="100000">Every song I play</option></select></div>
+      <select class="inp sel" id="cfgKeep"><option value="0">Off</option><option value="10">Last 10</option><option value="25">Last 25</option><option value="50">Last 50</option><option value="75">Last 75</option><option value="100">Last 100</option><option value="100000">Every song I play</option></select></div>
     <div class="setrow"><span class="sico c1" aria-hidden="true"><svg class="i"><use href="#i-sync"/></svg></span><span><b>Song list</b><small id="libInfo"></small></span><button class="pill alt sm" id="syncNow">Sync now</button></div>
     <div class="setrow"><span class="sico c5" aria-hidden="true"><svg class="i"><use href="#i-x"/></svg></span><span><b>Free up space</b><small>Removes saved songs from this device only</small></span><button class="pill alt sm danger" id="clearCache">Clear</button></div>
   </div>
@@ -2330,7 +2330,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1550';
+const APP_VERSION = 'v26.12.15-1553';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2352,7 +2352,7 @@ const shuffled = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { 
 
 // ================= state =================
 const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQXoOptShqQj4KE8XxAJ7D_CLlMRiD56Cskue-ejmHfK1rNjWGKkg/exec';
-const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
+const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: ({ 5: 10, 20: 25, 40: 50, 80: 75 })[LS.get('keep', 10)] || LS.get('keep', 10), monitor: LS.get('monitor', false),
               lane: LS.get('lane', true), outDelay: LS.get('outDelay', 0), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1),
               style: LS.get('style', 'natural'), tapMode: LS.get('tapMode', 'sing'), motion: LS.get('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches),
               dots: LS.get('dots', true), beat: LS.get('beat', true), tvLand: LS.get('tvLand', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
