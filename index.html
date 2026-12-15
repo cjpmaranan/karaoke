@@ -1905,6 +1905,9 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 .ln.on,.ln.next{text-shadow:0 1px 8px #0004}
 .ln.on .w.lit{text-shadow:none!important}
 #spot{background:radial-gradient(closest-side,color-mix(in srgb,var(--tint,#7a6cff) 70%,#fff) 0%,color-mix(in srgb,var(--tint,#7a6cff) 25%,transparent) 50%,transparent 100%)}
+/* TV mode: during the intro the big card already shows the cover and title, so the small corner title steps aside (no doubles, no overlap) */
+#stage.tv.ilintro #tvTop{opacity:0;transform:translateY(-8px);transition:opacity .35s ease,transform .35s ease}
+#stage.tv:not(.ilintro) #tvTop{transition:opacity .5s ease .2s,transform .5s ease .2s}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2308,7 +2311,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1225';
+const APP_VERSION = 'v26.12.15-1229';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
