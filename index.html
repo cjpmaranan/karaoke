@@ -2313,7 +2313,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1400';
+const APP_VERSION = 'v26.12.15-1512';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3306,6 +3306,13 @@ function fadeInSong(){
   } else g.setValueAtTime(1, now);
 }
 // where the music really ends: a quiet ending is not waited out
+// when the singer sings their last note (the last lyric line is done) — the next song never starts before this
+function singerEnd(){
+  let e = 0;
+  if (venv) { let k = venv.length - 1; while (k > 0 && venv[k] < vthr) k--; e = (k + 1) * EF - lyrOffset + 0.3; }
+  if (lyr && lyr.synced) for (const l of lyr.lines) if (l.text) e = Math.max(e, (l.sing || l.end || (l.wt && l.wt.length ? l.wt[l.wt.length - 1].e : l.t + 2)) + 0.3);
+  return Math.min(eng.dur, e);
+}
 function musicEnd(){
   if (!menv || !menv.length) return eng.dur;
   const thr = mnorm * 0.04; let k = menv.length - 1;
@@ -3317,7 +3324,8 @@ setInterval(() => {
   try {
     if (!cfg.xfade || !ctx || !current || !nat.on || !eng.playing || play.mode !== 'listen' || play.repeat === 2 || rec.active || xf.fired === current.id) return;
     if (eng.dur < 30 || (!upcoming().length && !(play.repeat === 1 && play.list.length))) return;   // very short clips just end
-    if (xf.songId !== current.id) { xf.songId = current.id; xf.endAt = musicEnd(); }
+    if (xf.songId !== current.id) { xf.songId = current.id; xf.endAt = musicEnd(); xf.vEnd = singerEnd(); }
+    if (natPos() < xf.vEnd) return;                                   // never while the last line is still being sung (its lyrics stay on screen)
     const left = xf.endAt - natPos();
     if (left > XF_SECS || left < 0.8) return;
     xf.fired = current.id;
@@ -3774,6 +3782,20 @@ function updateLane(){
 const EF = 0.02;              // 20 ms frames
 let venv = null, vthr = 0, vons = null;
 let menv = null, mnorm = 1;
+// The singer's loudness, 20 ms at a time, with the deep sounds taken out first (below about 160 Hz), so drum and bass
+// that bleed into the vocal track don't look like sung syllables.
+function voiceEnergy(X){
+  const sr = eng.sr, hop = Math.round(EF * sr), n = Math.floor(X.length / hop), e = new Float32Array(n);
+  const w0 = 2 * Math.PI * 160 / sr, al = Math.sin(w0) / (2 * 0.707), cs = Math.cos(w0), a0 = 1 + al;
+  const b0 = (1 + cs) / 2 / a0, b1 = -(1 + cs) / a0, b2 = b0, a1 = -2 * cs / a0, a2 = (1 - al) / a0;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let k = 0; k < n; k++) {
+    let s2 = 0; const o = k * hop;
+    for (let i = 0; i < hop; i++) { const x = X[o + i] * S, y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; s2 += y * y; }
+    e[k] = Math.sqrt(s2 / hop);
+  }
+  return e;
+}
 function energy(X){
   const hop = Math.round(EF * eng.sr), n = Math.floor(X.length / hop), e = new Float32Array(n);
   for (let k = 0; k < n; k++) { let s = 0, c = 0; const o = k * hop; for (let i = 0; i < hop; i += 4) { const v = X[o + i] * S; s += v * v; c++; } e[k] = Math.sqrt(s / c); }
@@ -3841,12 +3863,15 @@ function buildEnvelope(){
   lastLine = -2;
   if (eng.a) { menv = energy(eng.a.L); const so = Array.from(menv).sort((a, b) => a - b); mnorm = so[Math.floor(so.length * 0.95)] || 1; try { buildBeats(); } catch (e) { beats = null; } }
   const B = eng.b; if (!B) return;
-  const e = energy(B.L), n = e.length;
+  const e = voiceEnergy(B.L), n = e.length;
   const sorted = Array.from(e).sort((a, b) => a - b), q = p => sorted[Math.floor(p * (sorted.length - 1))] || 0;
   vthr = q(0.2) + (q(0.95) - q(0.2)) * 0.15; vpeak = q(0.97) || 1;
   const le = e.map(v => Math.log(v + 1e-4)), on = new Float32Array(n);
   for (let k = 3; k < n - 3; k++) on[k] = Math.max(0, (le[k + 1] + le[k + 2]) - (le[k - 2] + le[k - 1])) * (e[k + 2] > vthr ? 1 : 0.2);
-  venv = e; vons = on;
+  // the room's echo after a note isn't singing: a frame only counts as sung while it's near the singer's recent level
+  const ve = new Float32Array(n), fall = Math.exp(-EF / 0.35); let pk = 0;
+  for (let k = 0; k < n; k++) { pk = Math.max(e[k], pk * fall); ve[k] = e[k] >= vthr && e[k] < pk * 0.22 ? vthr * 0.99 : e[k]; }
+  venv = ve; vons = on;
   const so = Array.from(on).filter(v => v > 0).sort((a, b) => a - b); onMax = so[Math.floor(so.length * 0.98)] || 1;
   envId = current && current.id; repairLines();
 }
@@ -3878,7 +3903,7 @@ function repairLines(){
     if (!run) continue;
     const ns = T(run[0]), ne = Math.max(ns + 0.3, T(run[1])), sc = (ne - ns) / Math.max(0.05, e - s);
     l.wt = l.wt.map(w => ({ s: ns + (w.s - s) * sc, e: ns + (w.e - s) * sc }));
-    l.t = Math.max(0, ns - 0.05); delete l.tm; delete l.end; moved++;
+    l.t = Math.max(0, ns - 0.05); l.moved = 1; delete l.tm; delete l.end; moved++;
   }
   // Long, slow singing ("Ditooo ka na laaang habang-buhaaay"): the timing file packs the words into the first
   // seconds and marks a pause while the singer is still singing. Find where the singing of each line really ends
@@ -3931,14 +3956,27 @@ function addSyllables(tm, i){
     // the singer's attacks inside this word
     const pk = [];
     if (vons) for (let k = Math.ceil(F(r.s + 0.08)), kb = Math.floor(F(r.e - 0.05)); k <= kb; k++) {
-      const v = vons[k] || 0; if (v >= onMax * 0.06 && v >= (vons[k - 1] || 0) && v >= (vons[k + 1] || 0)) pk.push(k * EF - off - 0.02);
+      const v = vons[k] || 0; if (v >= onMax * 0.06 && v >= (vons[k - 1] || 0) && v >= (vons[k + 1] || 0)) pk.push(k * EF - off);
     }
-    const knots = [[r.s, 0]]; let prev = r.s; const win = Math.min(0.35, D / sy.length * 0.8);
-    for (const f of fr) {
-      const ex = voicedAt(r.s, r.e, f); let best = ex, bd = win;
-      for (const t of pk) { const d = Math.abs(t - ex); const gap = Math.min(0.06, D / sy.length * 0.4); if (d < bd && t > prev + gap) { bd = d; best = t; } }
-      best = Math.max(prev + Math.min(0.06, D / sy.length * 0.4), Math.min(r.e - 0.02, best)); knots.push([best, f]); prev = best;
+    // where each syllable should start: spread by the voice for a normally sung word; for a long word the singer is
+    // holding a note, so the first syllables go at a normal pace and the held vowel gets the rest
+    let vc = 0; if (venv) for (let k = Math.ceil(F(r.s)), kb = Math.floor(F(r.e)); k < kb; k++) if (venv[k] >= vthr) vc++;
+    const n = sy.length, per = D / n, Dv = venv ? vc * EF : D, held = Dv / n > 0.45;     // held: judged by how long the voice actually sounds
+    const ex = fr.map((f, j) => held ? Math.min(r.e - 0.25, r.s + (j + 1) * Math.min(0.32, Dv * 0.5 / (n - 1))) : voicedAt(r.s, r.e, f));
+    const win = Math.max(0.08, Math.min(0.22, (held ? 0.3 : per) * 0.6));
+    const str = t => Math.min(1, (vons ? vons[Math.round(F(t))] || 0 : 0) / onMax);
+    const knots = [[r.s, 0]]; let prev = r.s;
+    // a normally sung word where the singer clearly attacks every syllable: those attacks ARE the syllables
+    if (vons && pk.length >= fr.length) {
+      const sv = pk.map(t => ({ t, v: vons[Math.round(F(t))] || 0 })), mx = Math.max(...sv.map(x => x.v));
+      const strong = sv.filter(x => x.v >= mx * 0.25);
+      if (strong.length === fr.length) { strong.forEach((x, j) => knots.push([x.t, fr[j]])); knots.push([r.e, 1]); r.k = knots; return; }
     }
+    fr.forEach((f, j) => {
+      let best = ex[j], bs = 0.12;                                   // the singer's attack near the spot, if there is a clear one
+      for (const t of pk) { const d = Math.abs(t - ex[j]); if (d >= win || t <= prev + 0.05) continue; const sc = str(t) * (1 - d / win); if (sc > bs) { bs = sc; best = t; } }
+      best = Math.max(prev + Math.min(0.06, per * 0.4), Math.min(r.e - 0.02, best)); knots.push([best, f]); prev = best;
+    });
     knots.push([r.e, 1]); r.k = knots;
   });
 }
@@ -3971,6 +4009,7 @@ function lineTiming0(i){
         w[q].e = Math.max(w[q].e, Math.min(lim, last));
       }
       if (l.holdTo && w.length) w[w.length - 1].e = Math.max(w[w.length - 1].e, l.holdTo);   // the long last note
+      if (vons) snapWords(w, l.moved ? 0.45 : 0.15);
     }
     const s = w[0].s, e = w[w.length - 1].e;
     let cum = null, k0 = 0;
@@ -4014,13 +4053,13 @@ function lineTiming0(i){
   }
   // match words to attacks in order (each attack used once; a word with no attack keeps its estimated spot)
   const exp = ws.map((w, q) => q === 0 ? s : atFrac(w.a)), win = Math.max(0.3, (e - s) / Math.max(1, N) * 0.7), PEN = win;
-  const pt = peaks.map(k => k * EF - off - 0.02), P = pt.length, M = N - 1;
+  const pt = peaks.map(k => k * EF - off - 0.02), P = pt.length, M = N - 1, gb = peaks.map(k => 3 * Math.min(0.25, quietBefore(k)));
   const cost = Array.from({ length: M + 1 }, () => new Float64Array(P + 1).fill(Infinity)), pick = Array.from({ length: M + 1 }, () => new Int16Array(P + 1).fill(-2));
   if (M < 0) { l.tm = { s, e, w: [], cum, k0 }; return l.tm; }
   for (let p = 0; p <= P; p++) cost[M][p] = 0;
   for (let q = M - 1; q >= 0; q--) for (let p = P; p >= 0; p--) {
     let best = PEN + cost[q + 1][p], bp = -1;
-    for (let r = p; r < P; r++) { const d = Math.abs(pt[r] - exp[q + 1]); if (d < win && pt[r] > s + 0.1) { const c = d + cost[q + 1][r + 1]; if (c < best) { best = c; bp = r; } } }
+    for (let r = p; r < P; r++) { const d = Math.abs(pt[r] - exp[q + 1]); if (d < win && pt[r] > s + 0.1) { const c = d - gb[r] + cost[q + 1][r + 1]; if (c < best) { best = c; bp = r; } } }
     cost[q][p] = best; pick[q][p] = bp;
   }
   const words = [{ s }]; let p = 0, prev = s;
@@ -4032,6 +4071,48 @@ function lineTiming0(i){
   for (let q = 0; q < N; q++) words[q].e = Math.max(words[q].s + 0.08, q + 1 < N ? words[q + 1].s : e);
   l.tm = { s, e, w: words, cum, k0 };
   return l.tm;
+}
+// How long the singer was quiet just before frame k (a real word start usually comes after a little silence).
+function quietBefore(k){ let n = 0; while (n < 15 && (venv[k - 1 - n] || 0) < vthr) n++; return n * EF; }
+// Word starts land on the singer's real attack: a timing file a few tenths early or late is corrected, a word
+// already on its attack stays put. Only clear attacks count, and words never change order.
+function snapWords(w, reach){
+  const off = lyrOffset, F = t => (t + off) / EF;
+  // how strongly a word could start at time t: a clear attack, better still right after a little silence
+  const A = t => { let m = 0; for (let k = Math.round(F(t)) - 2, kb = k + 4; k <= kb; k++) { const v = vons[k] || 0; if (v >= onMax * 0.15) m = Math.max(m, Math.min(1, v / onMax) + 2 * Math.min(0.25, quietBefore(k))); } return m; };
+  // 1) the whole line early or late: one shift that puts every word on an attack at once (a syllable inside a word can't fool it)
+  if (w.length >= 2 && reach < 0.3) {
+    const sc = d => w.reduce((a, x) => a + A(x.s + d), 0) - 0.4 * Math.abs(d);
+    const s0 = sc(0); let bd = 0, bs = s0;
+    for (let d = -0.4; d <= 0.401; d += 0.02) { const v = sc(d); if (v > bs) { bs = v; bd = d; } }
+    if (Math.abs(bd) >= 0.06 && bs > s0 * 1.15 + 0.1 && A(w[0].s + bd) >= A(w[0].s)) for (const x of w) { x.s += bd; x.e += bd; }   // the line's first word must land better too
+  }
+  // 2) each word onto its own attack, within a small reach; all words of the line are matched together, in order,
+  //    each attack used once (so in a fast line a word can't steal its neighbour's attack)
+  const N = w.length, lo = w[0].s - reach, hi = w[N - 1].s + reach, pt = [], pb = [];
+  for (let k = Math.ceil(F(lo)), kb = Math.floor(F(hi)); k <= kb; k++) {
+    const v = vons[k] || 0; if (v < onMax * 0.15 || v < (vons[k - 1] || 0) || v < (vons[k + 1] || 0)) continue;
+    pt.push(k * EF - off); pb.push(1.5 * Math.min(0.25, quietBefore(k)));
+  }
+  const P = pt.length; if (!P) return;
+  const KEEP = reach * 0.5, cost = [], pick = [];                    // cost[q][p]: words q.. using attacks from p on
+  for (let q = N; q >= 0; q--) { cost[q] = new Float64Array(P + 1); pick[q] = new Int16Array(P + 1).fill(-1); }
+  for (let q = N - 1; q >= 0; q--) for (let p = P; p >= 0; p--) {
+    let best = KEEP + cost[q + 1][p], bp = -1;
+    for (let r = p; r < P; r++) {
+      const d = Math.abs(pt[r] - w[q].s); if (d > reach) { if (pt[r] > w[q].s) break; continue; }
+      const c = 0.6 * Math.max(0, d - 0.03) - pb[r] + cost[q + 1][r + 1]; if (c < best) { best = c; bp = r; }
+    }
+    cost[q][p] = best; pick[q][p] = bp;
+  }
+  let p = 0;
+  for (let q = 0; q < N; q++) {
+    const r = pick[q][p]; if (r < 0) continue; p = r + 1;
+    const t = pt[r], s0 = w[q].s; if (Math.abs(t - s0) < 0.04) continue;
+    if (q > 0 && Math.abs(w[q - 1].e - s0) < 0.02) w[q - 1].e = t;
+    w[q].s = t; w[q].e = Math.max(w[q].e, t + 0.08);
+  }
+  for (let q = 1; q < N; q++) if (w[q].s < w[q - 1].s + 0.06) w[q].s = w[q - 1].s + 0.06;   // never out of order
 }
 // how much of one word is sung at time t (follows the voice, pauses on held breaths)
 function wordFill(tm, r, t){
@@ -4046,7 +4127,8 @@ function wordFill(tm, r, t){
   const c = x => { const p = (x + lyrOffset) / EF - tm.k0 + 1, k = Math.max(0, Math.min(tm.cum.length - 2, Math.floor(p))); return tm.cum[k] + (tm.cum[k + 1] - tm.cum[k]) * Math.max(0, Math.min(1, p - k)); };
   const a = c(r.s), b = c(r.e);
   if (b - a < 3) return lin;
-  return Math.max(0, Math.min(1, (c(t) - a) / (b - a)));            // moves only while the singer is actually singing: nothing fills ahead during a breath
+  const v = c(t); if (b - v <= 1.5) return 1;
+  return Math.max(0, Math.min(1, (v - a) / (b - a)));            // moves only while the singer is actually singing: nothing fills ahead during a breath
 }
 // Finds how far the lyrics are from the singer and fixes it (only if you haven't set the timing yourself).
 function autoSync(){
@@ -4376,6 +4458,8 @@ function parseLRC(text){
     const L = out.filter(l => l.t != null).sort((a, b) => a.t - b.t);
     for (let i = 0; i + 1 < L.length; i++) {                 // a line ends before the next one starts
       const w = L[i].wt, nx = L[i + 1].t; if (!w || !w.length || w[w.length - 1].e <= nx) continue;
+      // usually only the last word's tail runs past the next line: just end it there, every word stays exactly where the file put it
+      if (w[w.length - 1].s < nx - 0.15) { w[w.length - 1].e = Math.max(w[w.length - 1].s + 0.1, Math.min(w[w.length - 1].e, nx)); continue; }
       const a = w[0].s, b = Math.max(a + 0.2 * w.length, w[w.length - 1].e), room = Math.max(0.15 * w.length, nx - 0.05 - a), f = room / (b - a);
       if (f < 1) for (const x of w) { x.s = a + (x.s - a) * f; x.e = a + (x.e - a) * f; }
       w[w.length - 1].e = Math.min(w[w.length - 1].e, Math.max(w[w.length - 1].s + 0.05, nx));
@@ -4425,7 +4509,7 @@ function drawLyrics(){
     // word weights for the fill (longer words take longer to sing)
     lyr.lines.forEach((l, i) => {
       const el = box.children[i]; if (!el) return;
-      const ws = [...el.querySelectorAll('.w')], wt = ws.map(w => w.textContent.length + 1), tot = wt.reduce((a, b) => a + b, 0) || 1;
+      const ws = [...el.querySelectorAll('.w')], wt = ws.map(w => syllables(w.textContent).length + 0.3), tot = wt.reduce((a, b) => a + b, 0) || 1;   // singing time goes by syllables, not letters
       let acc = 0; l.ws = ws.map((w, k) => { const a = acc / tot; acc += wt[k]; return { el: w, a, b: acc / tot, st: -1 }; });
     });
     box.scrollTop = 0;
