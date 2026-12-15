@@ -1880,6 +1880,8 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 /* sung words glow with the singer's loudness (strong note = warmer glow, soft note = gentle) */
 .ln.on .w.done{text-shadow:0 0 calc(8px + var(--vox,0) * 22px) color-mix(in srgb,var(--lyglow,#ffffff40) calc(35% + var(--vox,0) * 65%),transparent)}
 @media (prefers-reduced-motion:reduce){.ln.on .w.done{text-shadow:0 0 16px var(--lyglow,#ffffff40)}}
+#aura .glowcv{transform-origin:50% 50%;will-change:transform}
+#aura{transition:opacity .08s linear}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2137,6 +2139,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
       <div class="seg mini" id="setTap"><button data-v="sing">Karaoke</button><button data-v="listen">Listen</button></div></div>
     <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-full"/></svg></span><span><b>Keep the screen on</b><small>While a song is open</small></span><input type="checkbox" id="setWake"></label>
     <label class="setrow tog"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Moving background</b><small>Cover colours and slow stars</small></span><input type="checkbox" id="setMotion"></label>
+    <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Move with the music</b><small>The light follows the beat and the big moments</small></span><input type="checkbox" id="setBeat"></label>
     <label class="setrow tog"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-phones"/></svg></span><span><b>Smooth transitions</b><small>In Listen, each song blends into the next</small></span><input type="checkbox" id="setXf"></label>
   </div>
 
@@ -2282,7 +2285,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0954';
+const APP_VERSION = 'v26.12.15-1007';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2307,7 +2310,7 @@ const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQX
 const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
               lane: LS.get('lane', true), outDelay: LS.get('outDelay', 0), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1),
               style: LS.get('style', 'natural'), tapMode: LS.get('tapMode', 'sing'), motion: LS.get('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches),
-              dots: LS.get('dots', true), tvLand: LS.get('tvLand', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
+              dots: LS.get('dots', true), beat: LS.get('beat', true), tvLand: LS.get('tvLand', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
 let favs = new Set(LS.get('favs', []));
@@ -3748,11 +3751,43 @@ function energy(X){
   for (let k = 0; k < n; k++) { let s = 0, c = 0; const o = k * hop; for (let i = 0; i < hop; i += 4) { const v = X[o + i] * S; s += v * v; c++; } e[k] = Math.sqrt(s / c); }
   return e;
 }
+// The music's own shape, read once per song from the clean music: the beats (drum hits) and the energy of each part
+// (quiet verse ... big chorus). The background moves with them; the lyrics never do.
+let beats = null, bstr = null, secE = null;
+function buildBeats(){
+  beats = bstr = secE = null; if (!menv || menv.length < 200) return;
+  const n = menv.length, le = new Float32Array(n); for (let k = 0; k < n; k++) le[k] = Math.log(menv[k] + 1e-5);
+  const fl = new Float32Array(n); for (let k = 2; k < n; k++) fl[k] = Math.max(0, le[k] - Math.max(le[k - 1], le[k - 2]));
+  // a hit = a sudden rise clearly above what is around it
+  const W = 25, bt = [], bs = []; let sum = 0, sq = 0;
+  for (let k = 0; k < Math.min(n, 2 * W); k++) { sum += fl[k]; sq += fl[k] * fl[k]; }
+  for (let k = W; k < n - W; k++) {
+    const m = sum / (2 * W), sd = Math.sqrt(Math.max(0, sq / (2 * W) - m * m)), v = fl[k];
+    if (v > m + 1.6 * sd && v > 0.05 && v >= fl[k - 1] && v >= fl[k + 1] && (!bt.length || k * EF - bt[bt.length - 1] > 0.17)) { bt.push(k * EF); bs.push(v); }
+    sum += fl[k + W] - fl[k - W]; sq += fl[k + W] * fl[k + W] - fl[k - W] * fl[k - W];
+  }
+  if (bt.length < 8) return;
+  const so = bs.slice().sort((a, c) => a - c), top = so[Math.floor(so.length * 0.9)] || 1;
+  beats = Float32Array.from(bt); bstr = Float32Array.from(bs.map(v => Math.min(1, v / top)));
+  // the energy of each part of the song, over about 3 seconds, from 0 (quietest) to 1 (biggest)
+  const R = 75, e = new Float32Array(n); let acc = 0;
+  for (let k = 0; k < n; k++) { acc += menv[k] - (k >= 2 * R ? menv[k - 2 * R] : 0); e[Math.max(0, k - R)] = acc / Math.min(k + 1, 2 * R); }
+  const es = Array.from(e).sort((a, c) => a - c), lo = es[Math.floor(es.length * 0.1)], hi = es[Math.floor(es.length * 0.95)] || 1;
+  secE = e.map(v => Math.max(0, Math.min(1, (v - lo) / Math.max(1e-6, hi - lo))));
+}
+let pulse = 0, bIdx = 0;
+function beatPulse(t){
+  if (!beats || cfg.beat === false || cfg.motion === false) return 0;
+  if (bIdx >= beats.length || beats[bIdx] > t + 0.05 || (bIdx > 0 && beats[bIdx - 1] > t)) { let lo = 0, hi = beats.length; while (lo < hi) { const m = (lo + hi) >> 1; if (beats[m] <= t) lo = m + 1; else hi = m; } bIdx = lo; }
+  while (bIdx < beats.length && beats[bIdx] <= t) bIdx++;
+  const j = bIdx - 1; if (j < 0) return 0;
+  const d = t - beats[j]; return d > 0.6 ? 0 : bstr[j] * Math.exp(-d / 0.16);
+}
 function buildEnvelope(){
   venv = null; vons = null; menv = null;
   if (lyr && lyr.lines) lyr.lines.forEach(l => { delete l.tm; delete l.end; });   // word timings are worked out again with the singer's track
   lastLine = -2;
-  if (eng.a) { menv = energy(eng.a.L); const so = Array.from(menv).sort((a, b) => a - b); mnorm = so[Math.floor(so.length * 0.95)] || 1; }
+  if (eng.a) { menv = energy(eng.a.L); const so = Array.from(menv).sort((a, b) => a - b); mnorm = so[Math.floor(so.length * 0.95)] || 1; try { buildBeats(); } catch (e) { beats = null; } }
   const B = eng.b; if (!B) return;
   const e = energy(B.L), n = e.length;
   const sorted = Array.from(e).sort((a, b) => a - b), q = p => sorted[Math.floor(p * (sorted.length - 1))] || 0;
@@ -4586,7 +4621,8 @@ function skyDraw(){
     const n = Math.round(Math.min(240, w * h / 4200));
     sky.s = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.5 + Math.random() * 1.5, v: 7 + Math.random() * 16, dx: (Math.random() - 0.5) * 4, ph: Math.random() * 6.3, tw: 0.6 + Math.random() * 1.8 }));
   }
-  const g = sky.g, k = now / 1000, lift = 0.75 + Math.min(0.6, glow) * 0.5;
+  if (!eng.playing) pulse *= 0.85;
+  const g = sky.g, k = now / 1000, lift = 0.75 + Math.min(0.6, glow) * 0.5 + pulse * 0.45;   // stars sparkle on the beat
   g.clearRect(0, 0, w, h); g.fillStyle = '#fff';
   // stars are drawn in 5 brightness groups, one shape per group (far less work than one by one)
   const B = sky.b || (sky.b = [[], [], [], [], []]); for (const q of B) q.length = 0;
@@ -4737,8 +4773,16 @@ function musicGlow(t){
   if (!menv) return;
   const k = Math.floor(t / EF), e = Math.min(1.2, (menv[k] || 0) / mnorm);
   glow += (e - glow) * (e > glow ? 0.35 : 0.08);
-  const a = Math.min(1, 0.62 + glow * 0.32 + (mic.stream ? lvl * 0.2 : 0));         // the colours breathe with the music (and your voice)
-  if (Math.abs(a - (musicGlow.a || 0)) > 0.01) { musicGlow.a = a; UI.aura = UI.aura || $('#aura'); UI.aura.style.opacity = a.toFixed(3); }
+  const moving = cfg.beat !== false && cfg.motion !== false && secE;
+  const sec = moving ? secE[Math.min(secE.length - 1, k)] : 0.5, p = moving ? beatPulse(t) : 0;
+  pulse += (p - pulse) * (p > pulse ? 0.6 : 0.25);
+  // calm verse = dimmer, big chorus = fuller; every drum hit gives the light a soft push
+  const a = moving ? Math.min(1, 0.45 + sec * 0.35 + glow * 0.12 + pulse * 0.16 + (mic.stream ? lvl * 0.15 : 0))
+                   : Math.min(1, 0.62 + glow * 0.32 + (mic.stream ? lvl * 0.2 : 0));
+  UI.aura = UI.aura || $('#aura');
+  if (Math.abs(a - (musicGlow.a || 0)) > 0.01) { musicGlow.a = a; UI.aura.style.opacity = a.toFixed(3); }
+  const sc = moving ? (1 + pulse * 0.035 + sec * 0.03).toFixed(3) : '1';
+  if (sc !== musicGlow.sc) { musicGlow.sc = sc; const gc = UI.auraCv || (UI.auraCv = UI.aura.querySelector('.glowcv')); if (gc) gc.style.transform = sc === '1' ? '' : `scale(${sc})`; }
 }
 // Whistle guard: a whistle is one sharp tone that keeps ringing. If "Hear my voice" is causing it, turn that off right away.
 const howl = { t: 0, bin: -1, n: 0, spec: null };
@@ -5124,12 +5168,12 @@ function styleButtons(){
 function setUi(){
   document.querySelectorAll('#setTap button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.tapMode));
   document.querySelectorAll('#setRecQ button').forEach(b => b.classList.toggle('on', +b.dataset.v === +cfg.recQ));
-  $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setMotion').checked = cfg.motion; $('#setXf').checked = cfg.xfade;
+  $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setMotion').checked = cfg.motion; $('#setXf').checked = cfg.xfade; $('#setBeat').checked = cfg.beat;
   document.documentElement.classList.toggle('still', !cfg.motion);
 }
 document.querySelectorAll('#setTap button').forEach(b => b.onclick = () => { cfg.tapMode = b.dataset.v; LS.set('tapMode', cfg.tapMode); setUi(); });
 document.querySelectorAll('#setRecQ button').forEach(b => b.onclick = () => { cfg.recQ = +b.dataset.v; LS.set('recQ', cfg.recQ); setUi(); });
-for (const [id, k] of [['setWake', 'wake'], ['setDots', 'dots'], ['setMotion', 'motion'], ['setXf', 'xfade']])
+for (const [id, k] of [['setWake', 'wake'], ['setDots', 'dots'], ['setMotion', 'motion'], ['setXf', 'xfade'], ['setBeat', 'beat']])
   $('#' + id).onchange = () => { cfg[k] = $('#' + id).checked; LS.set(k, cfg[k]); setUi(); if (k === 'wake' && $('#stage').classList.contains('show')) keepAwake(cfg.wake); };
 $('#setBtn').onclick = () => cfg.token ? openSettings() : openSignin();
 $('#setClose').onclick = () => $('#settings').classList.remove('show');
