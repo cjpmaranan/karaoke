@@ -1876,6 +1876,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 /* the colour edge sits on the sung point, never ahead of it */
 .ln.on .w.lit,.ln.cho.on .w.lit{background:linear-gradient(90deg,var(--lyc) calc(var(--p,0%) - 3%),#ffffff75 calc(var(--p,0%) + 1.5%));-webkit-background-clip:text;background-clip:text}
 .ln.singer.on .w.lit{background:linear-gradient(90deg,#9fe3ff calc(var(--p,0%) - 3%),#ffffff75 calc(var(--p,0%) + 1.5%));-webkit-background-clip:text;background-clip:text}
+html.reloading body{opacity:0;transition:opacity .2s ease}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2278,7 +2279,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0945';
+const APP_VERSION = 'v26.12.15-0950';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5434,23 +5435,31 @@ let mqT; addEventListener('resize', () => { clearTimeout(mqT); mqT = setTimeout(
 $('#appVer').textContent = APP_VERSION; setLs(cfg.ls); styleButtons(); setUi();
 eng.guide = LS.get('guide', 0); $('#echo').value = LS.get('echo', 15);
 updatePads(); applyMicSettings(); updateUpNext(); applyModeUi(); netState();
-// always run the newest version: check for an update when the app opens or comes back, and switch to it (never during a song)
+// Always run the newest version, with at most ONE quiet reload when a new version is out.
+// The page itself always comes fresh from the internet, so the background update of the offline copy never
+// needs a reload of its own; the only reload happens when the page you are looking at is older than the one
+// online, never during a song, and never twice for the same version (so no reload loops).
+let updBusy = false;
+async function maybeUpdate(){
+  if (updBusy || !online()) return; updBusy = true;
+  try {
+    const r = await fetch('./index.html?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const m = /APP_VERSION\s*=\s*'([^']+)'/.exec(await r.text()); if (!m || m[1] === APP_VERSION) return;
+    const last = LS.get('reloadedFor', null);
+    if (last && last.v === m[1] && Date.now() - last.at < 10 * 60e3) return;     // already reloaded for this version: never loop
+    if (eng.playing || rec.active) return;                                         // never during a song; it updates next time
+    LS.set('reloadedFor', { v: m[1], at: Date.now() });
+    document.documentElement.classList.add('reloading');                           // a soft fade, then the new version
+    setTimeout(() => location.reload(), 220);
+  } catch (e) {} finally { updBusy = false; }
+}
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
-  let switched = false; const hadOld = !!navigator.serviceWorker.controller;      // first install: nothing to switch from
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (switched || !hadOld) return; switched = true; if (!eng.playing && !rec.active) location.reload(); });
 }
-// a second safety net: if the page on the internet is newer than this one, load it (once, and only when nothing is playing)
-(async () => {
-  try {
-    if (!online() || sessionStorage.getItem('verChecked')) return; sessionStorage.setItem('verChecked', '1');
-    const r = await fetch('./index.html?v=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
-    const m = /APP_VERSION\s*=\s*'([^']+)'/.exec(await r.text());
-    if (m && m[1] !== APP_VERSION && !eng.playing && !rec.active) location.reload();
-  } catch (e) {}
-})();
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') maybeUpdate(); });
+setTimeout(maybeUpdate, 1500);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 loadLibrary();
 if (!cfg.token) openSignin(); else sync(true);
