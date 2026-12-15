@@ -2275,7 +2275,7 @@ html[data-vt=mode]::view-transition-old(root),html[data-vt=mode]::view-transitio
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-0807';
+const APP_VERSION = 'v26.12.15-0827';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3825,7 +3825,7 @@ function addSyllables(tm, i){
   };
   tm.w.forEach((r, q) => {
     const txt = l.ws[q] && l.ws[q].el ? l.ws[q].el.textContent : ''; delete r.k;
-    const sy = syllables(txt), D = r.e - r.s; if (sy.length < 2 || D < 0.45) return;
+    const sy = syllables(txt), D = r.e - r.s; if (sy.length < 2 || D < 0.2) return;            // quick words too: "Ma-si-si-si" in 0.4 s
     const tot = sy.reduce((a, b) => a + b.length, 0) || 1; let acc = 0;
     const fr = sy.slice(0, -1).map(p => (acc += p.length) / tot);
     // the singer's attacks inside this word
@@ -3833,11 +3833,11 @@ function addSyllables(tm, i){
     if (vons) for (let k = Math.ceil(F(r.s + 0.08)), kb = Math.floor(F(r.e - 0.05)); k <= kb; k++) {
       const v = vons[k] || 0; if (v >= onMax * 0.06 && v >= (vons[k - 1] || 0) && v >= (vons[k + 1] || 0)) pk.push(k * EF - off - 0.02);
     }
-    const knots = [[r.s, 0]]; let prev = r.s; const win = Math.min(0.35, D / sy.length);
+    const knots = [[r.s, 0]]; let prev = r.s; const win = Math.min(0.35, D / sy.length * 0.8);
     for (const f of fr) {
       const ex = voicedAt(r.s, r.e, f); let best = ex, bd = win;
-      for (const t of pk) { const d = Math.abs(t - ex); if (d < bd && t > prev + 0.06) { bd = d; best = t; } }
-      best = Math.max(prev + 0.06, Math.min(r.e - 0.04, best)); knots.push([best, f]); prev = best;
+      for (const t of pk) { const d = Math.abs(t - ex); const gap = Math.min(0.06, D / sy.length * 0.4); if (d < bd && t > prev + gap) { bd = d; best = t; } }
+      best = Math.max(prev + Math.min(0.06, D / sy.length * 0.4), Math.min(r.e - 0.02, best)); knots.push([best, f]); prev = best;
     }
     knots.push([r.e, 1]); r.k = knots;
   });
