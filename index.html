@@ -1908,6 +1908,11 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 /* TV mode: during the intro the big card already shows the cover and title, so the small corner title steps aside (no doubles, no overlap) */
 #stage.tv.ilintro #tvTop{opacity:0;transform:translateY(-8px);transition:opacity .35s ease,transform .35s ease}
 #stage.tv:not(.ilintro) #tvTop{transition:opacity .5s ease .2s,transform .5s ease .2s}
+/* the dancing couple: a small corner behind everything, never over the lyrics */
+#dancers{position:absolute;right:3%;bottom:calc(env(safe-area-inset-bottom) + 33%);width:118px;height:96px;opacity:0;pointer-events:none}
+#stage.tv #dancers{bottom:calc(env(safe-area-inset-bottom) + 14px);right:2%;width:170px;height:138px}
+#stage.tv.rot #dancers{width:150px;height:122px}
+@media (min-width:900px){#dancers{width:160px;height:130px;bottom:24%}}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -1982,7 +1987,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <!-- Karaoke stage -->
 <div class="sheet" id="stage">
-  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i><i id="spot"></i></div>
+  <div id="aura" aria-hidden="true"><i class="ab a1"></i><i class="ab a2"></i><i class="ab a3"></i><i class="ab a4"></i><canvas id="stars"></canvas><i id="beatGlow"></i><i id="spot"></i><canvas id="dancers"></canvas></div>
   <div class="stop">
     <button class="ctl hb" id="stClose" title="Minimize" aria-label="Minimize"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div class="modesw" id="modeSw" role="group" aria-label="Mode">
@@ -2166,6 +2171,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
     <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-full"/></svg></span><span><b>Keep the screen on</b><small>While a song is open</small></span><input type="checkbox" id="setWake"></label>
     <label class="setrow tog"><span class="sico c3" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Moving background</b><small>Cover colours and slow stars</small></span><input type="checkbox" id="setMotion"></label>
     <label class="setrow tog"><span class="sico c2" aria-hidden="true"><svg class="i"><use href="#i-wave"/></svg></span><span><b>Move with the music</b><small>The light follows the beat and the big moments</small></span><input type="checkbox" id="setBeat"></label>
+    <label class="setrow tog"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-heart"/></svg></span><span><b>Dancing couple</b><small>Two little dancers move to the feel of the song</small></span><input type="checkbox" id="setDance"></label>
     <label class="setrow tog"><span class="sico c4" aria-hidden="true"><svg class="i"><use href="#i-phones"/></svg></span><span><b>Smooth transitions</b><small>In Listen, each song blends into the next</small></span><input type="checkbox" id="setXf"></label>
   </div>
 
@@ -2311,7 +2317,7 @@ html.reloading body{opacity:0;transition:opacity .2s ease}
 
 <script type="module">
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1229';
+const APP_VERSION = 'v26.12.15-1239';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2336,7 +2342,7 @@ const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbz3JlJv3sSJ5A2poOQX
 const cfg = { url: LS.get('url', '') || DEFAULT_URL, token: LS.get('token', ''), keep: LS.get('keep', 10), monitor: LS.get('monitor', false),
               lane: LS.get('lane', true), outDelay: LS.get('outDelay', 0), duet: false, fx: LS.get('micFx', 'clean'), ls: LS.get('lsize', 1),
               style: LS.get('style', 'natural'), tapMode: LS.get('tapMode', 'sing'), motion: LS.get('motion', !matchMedia('(prefers-reduced-motion: reduce)').matches),
-              dots: LS.get('dots', true), beat: LS.get('beat', true), tvLand: LS.get('tvLand', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
+              dots: LS.get('dots', true), dance: LS.get('dance', true), beat: LS.get('beat', true), tvLand: LS.get('tvLand', true), xfade: LS.get('xfade', true), score: LS.get('score', true), wake: LS.get('wake', true), recQ: LS.get('recQ', 320) };
 let library = LS.get('library', null);
 let cacheMeta = LS.get('cacheMeta', {});   // songId -> {files:[fileIds], size, lastPlayed, name}
 let favs = new Set(LS.get('favs', []));
@@ -4663,6 +4669,86 @@ function applyPalette(pal, seed){
 }
 // slow, twinkling stars over the colours
 const sky = { cv: null, g: null, s: [], w: 0, h: 0, t: 0 };
+// ===== The dancing couple =====
+// Two little stick dancers, a girl and a boy, in the corner behind everything. They dance to the song itself:
+// their steps land on the real beats, a calm or sad song makes them sway slowly holding hands, a big happy song
+// makes them bounce, wave their arms and let go, and when the chorus comes in she twirls.
+const dn = { t: 0, cv: null, g: null, w: 0, h: 0, ph: 0, beatN: 0, twirl: 0, hand: 1, lastSurge: 0, show: 0 };
+function beatPhase(t){                                   // where we are between two beats (0..1), and which beat it is
+  if (!beats || beats.length < 4) { const p = t * 2; return [p % 1, Math.floor(p)]; }
+  let lo = 0, hi = beats.length; while (lo < hi) { const m = (lo + hi) >> 1; if (beats[m] <= t) lo = m + 1; else hi = m; }
+  const j = lo - 1;
+  if (j < 0) return [0, 0];
+  let gap = j + 1 < beats.length ? beats[j + 1] - beats[j] : 0.5;
+  if (gap > 1.2 || gap < 0.2) gap = 0.5;
+  return [Math.min(1, (t - beats[j]) / gap), j];
+}
+function drawDancers(t){
+  const cv = dn.cv || (dn.cv = $('#dancers')); if (!cv) return;
+  const want = cfg.dance !== false && cfg.motion !== false && !!current && (eng.playing || dn.show > 0.01) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  dn.show += ((want && eng.playing ? 1 : 0) - dn.show) * 0.06;
+  if (dn.show < 0.01) { if (dn.w) { dn.g.clearRect(0, 0, dn.w, dn.h); dn.w = 0; cv.style.opacity = 0; } return; }
+  const now = performance.now(); if (now - dn.t < 33) return; dn.t = now;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  if (w !== dn.w || h !== dn.h) { dn.w = w; dn.h = h; cv.width = w * dpr; cv.height = h * dpr; dn.g = cv.getContext('2d'); }
+  const g = dn.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  cv.style.opacity = (0.55 * dn.show).toFixed(2);
+  const E = secE ? mood.e : 0.5, [ph, bn] = beatPhase(t), P = Math.PI;
+  if (surge > 0.9 && dn.lastSurge < 0.9) dn.twirl = 1; dn.lastSurge = surge; dn.twirl = Math.max(0, dn.twirl - 0.025);
+  // calm = slow sway holding hands; mid = groove; big = bouncing, arms up, apart
+  const calm = Math.max(0, 1 - E * 2.2), big = Math.max(0, (E - 0.55) / 0.45);
+  dn.hand += ((calm > 0.3 ? 1 : 0) - dn.hand) * 0.05;
+  const bounce = Math.sin(ph * P) * (2 + E * 9) * (1 - calm * 0.7) + pulse * 3;
+  const sway = Math.sin((bn + ph) * P / 2) * (4 + calm * 6);
+  const S = h / 92;                                     // the figures scale with the corner
+  if (!dn.tint || now - (dn.tintAt || 0) > 800) { dn.tintAt = now; dn.tint = getComputedStyle($('#stage')).getPropertyValue('--lyc').trim() || '#fff'; }
+  const tint = dn.tint;
+  const fig = (cx, face, girl, off) => {
+    const step = Math.sin((bn + ph + off) * P) * (3 + E * 5);
+    const hipX = cx + sway * 0.6, hipY = h - S * (34 + bounce * 0.6);
+    const lean = sway * 0.15 * face + big * Math.sin((bn + ph) * P) * 2;
+    const shX = hipX + lean * S, shY = hipY - S * 22;
+    const hdX = shX + face * S * 0.6, hdY = shY - S * 8.5;
+    g.lineWidth = S * 2.6;
+    const line = (pts) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
+    // legs: knees bend with the beat, feet step side to side
+    const kb = 4 + bounce * 0.5;
+    line([hipX, hipY, hipX - S * (4 - step * 0.3), hipY + S * (15 - kb * 0.2), hipX - S * (5 + step * 0.4), h - S * 3]);
+    line([hipX, hipY, hipX + S * (4 + step * 0.3), hipY + S * (15 - kb * 0.2), hipX + S * (5 - step * 0.4), h - S * 3]);
+    line([hipX, hipY, shX, shY]);                                     // body
+    // arms: down and swaying when calm, swinging to the beat in the middle, up and waving when big
+    const swing = Math.sin((bn + ph + off) * P), mid = Math.max(0, 1 - calm - big);
+    const arm = (side) => {
+      const inner = side === face;
+      if (inner && dn.hand > 0.5) return null;                         // this hand holds the partner's (drawn below)
+      // angles from straight down, outward positive: calm = loose by the side, groove = swinging, big = up and waving
+      const a1 = calm * (0.25 + swing * 0.12) + mid * (0.45 + swing * side * 0.55) + big * (2.5 + swing * 0.45);
+      const a2 = a1 + calm * 0.15 + mid * (0.6 + swing * 0.3) + big * (0.35 - swing * 0.5);
+      const elx = shX + side * Math.sin(a1) * S * 10, ely = shY + Math.cos(a1) * S * 10;
+      const hx = elx + side * Math.sin(a2) * S * 9, hy = ely + Math.cos(a2) * S * 9;
+      line([shX, shY, elx, ely, hx, hy]); return [hx, hy];
+    };
+    const hands = [arm(-1), arm(1)];
+    if (dn.hand > 0.5) { const hx = w / 2, hy = shY + S * 10; line([shX, shY, (shX + hx) / 2, shY + S * 8, hx, hy]); }   // their hands meet in the middle
+    g.beginPath(); g.arc(hdX, hdY, S * 5.2, 0, 2 * P); g.fill();                 // head
+    if (girl) {
+      g.beginPath(); g.moveTo(hipX - S * 7, hipY + S * 7); g.lineTo(hipX + S * 7, hipY + S * 7); g.lineTo(shX, shY + S * 9); g.closePath(); g.fill();   // dress
+      const tx = hdX - face * S * 4.5, ty = hdY - S * 1;                                                       // ponytail, swinging
+      line([tx, ty, tx - face * S * (4 + Math.abs(swing) * 2), ty + S * (5 - big * 3 * swing)]);
+    }
+    return hands;
+  };
+  g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = tint; g.fillStyle = tint;
+  g.shadowColor = tint; g.shadowBlur = 6 + pulse * 8;
+  const gap = S * (18 + big * 10 - dn.hand * 6);
+  // the boy on the left facing right; the girl on the right facing left (she twirls on the chorus)
+  fig(w / 2 - gap, 1, false, 0);
+  g.save();
+  if (dn.twirl > 0) { const cx = w / 2 + gap, sc = Math.cos((1 - dn.twirl) * 2 * P); g.translate(cx, 0); g.scale(sc || 0.01, 1); g.translate(-cx, 0); }
+  fig(w / 2 + gap, -1, true, 0.5);
+  g.restore();
+}
 function skyDraw(){
   if (cfg.motion === false) { if (sky.w) { sky.g.clearRect(0, 0, sky.w, sky.h); sky.w = 0; } return; }
   const now = performance.now(); if (now - sky.t < 33) return;              // 30 frames a second is plenty for stars
@@ -4925,7 +5011,7 @@ function tickBody(){
     if (!onStage && tickN % 6 === 0) UI.mini.style.setProperty('--mp', eng.dur ? (t / eng.dur * 100).toFixed(2) + '%' : '0%');
     const sing = play.mode === 'sing';
     if ((sing && (onStage || cfg.duet)) || (!sing && onStage && cfg.lsnLyr)) updateLyrics(t);
-    if (onStage) { if (sing) { drawLane(); micLevel(); } if (eng.playing) musicGlow(t); if (sing) drawWave(seeking ? +UI.seek.value : t); skyDraw(); }
+    if (onStage) { if (sing) { drawLane(); micLevel(); } if (eng.playing) musicGlow(t); if (sing) drawWave(seeking ? +UI.seek.value : t); skyDraw(); drawDancers(t); }
   }
 }
 requestAnimationFrame(tick);
@@ -5248,12 +5334,12 @@ function styleButtons(){
 function setUi(){
   document.querySelectorAll('#setTap button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.tapMode));
   document.querySelectorAll('#setRecQ button').forEach(b => b.classList.toggle('on', +b.dataset.v === +cfg.recQ));
-  $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setMotion').checked = cfg.motion; $('#setXf').checked = cfg.xfade; $('#setBeat').checked = cfg.beat;
+  $('#setWake').checked = cfg.wake; $('#setDots').checked = cfg.dots; $('#setMotion').checked = cfg.motion; $('#setXf').checked = cfg.xfade; $('#setBeat').checked = cfg.beat; $('#setDance').checked = cfg.dance;
   document.documentElement.classList.toggle('still', !cfg.motion);
 }
 document.querySelectorAll('#setTap button').forEach(b => b.onclick = () => { cfg.tapMode = b.dataset.v; LS.set('tapMode', cfg.tapMode); setUi(); });
 document.querySelectorAll('#setRecQ button').forEach(b => b.onclick = () => { cfg.recQ = +b.dataset.v; LS.set('recQ', cfg.recQ); setUi(); });
-for (const [id, k] of [['setWake', 'wake'], ['setDots', 'dots'], ['setMotion', 'motion'], ['setXf', 'xfade'], ['setBeat', 'beat']])
+for (const [id, k] of [['setWake', 'wake'], ['setDots', 'dots'], ['setMotion', 'motion'], ['setXf', 'xfade'], ['setBeat', 'beat'], ['setDance', 'dance']])
   $('#' + id).onchange = () => { cfg[k] = $('#' + id).checked; LS.set(k, cfg[k]); setUi(); if (k === 'wake' && $('#stage').classList.contains('show')) keepAwake(cfg.wake); };
 $('#setBtn').onclick = () => cfg.token ? openSettings() : openSignin();
 $('#setClose').onclick = () => $('#settings').classList.remove('show');
