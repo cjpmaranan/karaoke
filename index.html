@@ -2234,6 +2234,32 @@ html.zoomed #stage:not(.tv) .ln{font-size:calc(42px * var(--ls,1) * var(--z))}
 #rmPop small{font-size:14px;color:#ffffffb3}
 html.zoomed #rmPop{zoom:var(--z)}
 @media (min-width:1100px){#rmPop{padding:12px 22px 12px 12px}#rmPop b{font-size:21px}#rmPop small{font-size:14px}}
+/* remote: four tabs (three on a tablet, where Reserved sits beside), the Sound tab, the disconnected screen */
+.rmseg{grid-template-columns:repeat(4,1fr)}
+.rmseg button{font-size:13.5px;padding:0 4px}
+.rmbody[data-tab=snd] .rmsnd{display:block}
+.rmsnd{padding:4px 2px}
+.rmsg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-radius:18px;background:#ffffff0b;box-shadow:inset 0 0 0 1px #ffffff12;margin-bottom:10px}
+.rmsg.col{flex-direction:column;align-items:stretch}
+.rmsl b{display:block;font-size:16px}.rmsl small{display:block;font-size:13px;color:#ffffff99;margin-top:2px}
+.rmsg .stepper{display:flex;align-items:center;gap:8px;flex:none}
+.rmsg .stepper button{width:48px;height:48px;border-radius:14px;background:#ffffff14;font-size:22px;font-weight:700;color:#fff;display:grid;place-items:center}
+.rmsg .stepper button:disabled{opacity:.35}
+.rmsg .stepper b{min-width:56px;text-align:center;font-size:19px;font-variant-numeric:tabular-nums}
+.rmrange{display:flex;align-items:center;gap:12px}
+.rmrange input{flex:1;accent-color:#ffc93c;height:36px}
+.rmrange span{min-width:46px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.rmreset{width:100%;justify-content:center;margin:0 0 10px;min-height:44px}
+.rmreset:disabled{opacity:.4}
+.rmsndnote{margin:0 0 10px}
+.rmclosed{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:#070a1cf2;text-align:center}
+.rmclosed[hidden]{display:none}
+.rmclosed>div{max-width:320px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.rmclosed .i{width:40px;height:40px;color:#ffc93c;margin-bottom:6px}.rmclosed b{font-size:20px}.rmclosed p{margin:0;color:#ffffffb3}
+.rmacts2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.rmacts2 .pill{display:inline-flex;align-items:center;gap:6px}
+.rmnote{color:#ffffff80;font-size:12.5px}
+@media (min-width:760px){.rmseg{grid-template-columns:repeat(3,1fr);max-width:520px}}
 
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
@@ -2655,7 +2681,7 @@ html.zoomed #rmPop{zoom:var(--z)}
 <script type="module">
 var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.15-1916';
+const APP_VERSION = 'v26.12.15-1929';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2687,9 +2713,14 @@ let favs = new Set(LS.get('favs', []));
 let songsById = {};
 let nav = { tab: 'home', view: 'home', id: null };
 let reserve = [];
-const RM = { room: LS.get('room', '') || String(1000 + Math.floor(Math.random() * 9000)), after: LS.get('rmAfter', 0), last: '', remoteAt: 0, hostOk: false, t: null, busy: false };
-LS.set('room', RM.room);
-const REMOTE = { on: false, room: '', st: null, hostAt: 0, now: 0, t: null, tab: 'pad', v: '', q: '', pend: {}, busy: false };
+const rmNewKey = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(22)); return [...b].map(x => a[x % a.length]).join(''); };
+const RM = { room: LS.get('room', '') || String(1000 + Math.floor(Math.random() * 9000)), key: LS.get('roomKey', '') || rmNewKey(), after: LS.get('rmAfter', 0), last: '', remoteAt: 0, hostOk: false, t: null, busy: false };
+LS.set('room', RM.room); LS.set('roomKey', RM.key);
+// a phone that opened the remote's QR code without signing in is a guest: it can only be the remote
+const GUEST = (() => { const q = new URLSearchParams(location.search), r = q.get('remote'), k = q.get('k') || '';
+  if (r && /^\d{4}$/.test(r) && k.length >= 16) { LS.set('remoteRoom', { room: r, key: k }); return true; }
+  const o = LS.get('remoteRoom', ''); return !!(o && o.key && !LS.get('token', '')); })();
+const REMOTE = { on: false, key: '', cat: [], byId: {}, sndHold: 0, room: '', st: null, hostAt: 0, now: 0, t: null, tab: 'pad', v: '', q: '', pend: {}, busy: false };
 let autoNext = [];                 // Listen only: the rest of the playlist, so the music keeps playing by itself
 const listening = () => play.mode === 'listen';
 const upcoming = () => listening() ? reserve.concat(autoNext) : reserve;
@@ -2959,7 +2990,7 @@ function pumpImgs(){
     const { id, res } = imgQueue.shift(); imgActive++;
     (async () => {
       try {
-        const blob = await fetchFile(id, 0, null, true, 'img:' + id);
+        const blob = REMOTE.on && !cfg.token ? await rmImgBlob(id) : await fetchFile(id, 0, null, true, 'img:' + id);
         const u = URL.createObjectURL(blob); imgUrls.set(id, u); res(u);
       } catch (e) { imgWait.delete(id); res(null); }
       finally { imgActive--; pumpImgs(); }
@@ -2987,7 +3018,7 @@ const songCover = (s, cls) => cover(titleOf(s), cls, s.cover);
 // ================= sync =================
 async function sync(quiet){
   if (!online()) { if (!quiet) toast("You're offline"); return; }
-  if (!cfg.token) { openSignin(); return; }
+  if (!cfg.token) { if (!REMOTE.on && !GUEST) openSignin(); return; }
   $('#syncBtn').classList.add('spin');
   try {
     // the song list can take a while the first time after new songs are added, so wait longer and try twice
@@ -3058,7 +3089,7 @@ function smooth(fn, kind){
 }
 let lastRendered = '', pageDepth = 0;
 function render(){
-  if (REMOTE.on && $('#remote')) { rmDrawPad(); rmDrawList(); rmDrawLive(); }
+  if (REMOTE.on && $('#remote')) { rmDrawPad(); rmDrawList(); rmDrawLive(); if (!cfg.token) return; }
   const v = $('#view');
   { const k = viewKey(); if (k !== lastRendered) {                 // pages move like a native app: deeper slides in from the right, back from the left, tabs cross-fade
       const d = nav.view === nav.tab ? 0 : 1, dir = d > pageDepth ? 'pg-fwd' : d < pageDepth ? 'pg-back' : 'pg-tab';
@@ -6273,7 +6304,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'v
 setTimeout(maybeUpdate, 1500);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 loadLibrary();
-if (!cfg.token) openSignin(); else sync(true);
+if (GUEST) {} else if (!cfg.token) openSignin(); else sync(true);
 window._k = { applyPalette: p => applyPalette(p), palLw: () => (1.15 - palK) / 1.6, palK: () => palK, eng, play, nat, xf, songIn: () => songIn, get take(){ return take; }, cap, setMode: m => setMode(m), score, get current(){ return current; }, get reserve(){ return reserve; }, upcoming: () => upcoming(), get lyr(){ return lyr; }, cacheMeta: () => cacheMeta, refPitch: () => refPitch, songTime: () => songTime(), confetti: n => confetti(n), tint: () => getComputedStyle(document.getElementById("stage")).getPropertyValue("--tint"), latOuts: () => lat.clicks.map(latMap), bus: () => ({ recMusic, recV: mic.recV, ctx, agc }) };
 
 // phones: a glass top bar with the page name appears once you scroll
@@ -6599,15 +6630,19 @@ addEventListener('unhandledrejection', e => { console.warn('promise error caught
 // The screen with the lyrics is the "host". Another phone or tablet becomes the remote (like a videoke's song tablet):
 // it types song numbers and reserves; the host collects the picks from the server every 2 s while a remote is around.
 function rmActive(){ return Date.now() - RM.remoteAt < 20 * 60e3; }
-function remoteUrl(){ return location.origin + location.pathname + '?remote=' + RM.room; }
-function rmState(){ return JSON.stringify({ now: current ? { id: current.id, p: eng.playing ? 1 : 0, m: play.mode === 'sing' ? 's' : 'l' } : null, q: reserve.map(s => s.id) }); }
+function remoteUrl(){ return location.origin + location.pathname + '?remote=' + RM.room + '&k=' + RM.key; }
+function rmState(){
+  const sing = !!current && play.mode === 'sing';
+  return JSON.stringify({ now: current ? { id: current.id, p: eng.playing ? 1 : 0, m: sing ? 's' : 'l' } : null, q: reserve.map(s => s.id),
+    snd: { k: eng.key || 0, t: Math.round((eng.tempo || 1) * 100), g: Math.round((eng.guide || 0) * 100), e: +$('#echo').value, mic: mic.stream ? 1 : 0, ok: sing && !!st ? 1 : 0 } });
+}
 function rmSched(ms){ clearTimeout(RM.t); RM.t = setTimeout(rmTick, ms != null ? ms : rmActive() ? 1500 : 6000); }
 function rmNudge(){ if (rmActive() && !RM.busy) rmSched(250); }
 async function rmTick(){
   if (REMOTE.on || !cfg.token || !cfg.url || !online() || document.hidden || RM.busy) return rmSched();
   RM.busy = true; const st = rmState();
   try {
-    const j = await api({ action: 'rmHost', room: RM.room, after: RM.after, st: st !== RM.last ? st : '' }, 15000);
+    const j = await api({ action: 'rmHost', room: RM.room, k: RM.key, after: RM.after, st: st !== RM.last ? st : '' }, 15000);
     RM.last = st; RM.hostOk = true;
     const was = rmActive(); RM.remoteAt = j.remote ? Date.now() - (j.now - j.remote) : 0;
     if (rmActive() !== was && nav.view === 'home' && !$('#stage').classList.contains('show')) render();
@@ -6632,6 +6667,12 @@ function rmApply(c){
   else if (c.t === 'skip') { if (current && reserve.length) playNext(); else if (current && eng.playing) togglePlay(); }
   else if (c.t === 'pause') { if (current && eng.playing) togglePlay(); }
   else if (c.t === 'play') { if (current && !eng.playing) togglePlay(); }
+  // sound, from the remote (for when this screen is far away, e.g. in TV mode): key, tempo, the singer's voice, mic echo
+  else if (c.t === 'key' && play.mode === 'sing') { if (c.v) changeKey(c.v > 0 ? 1 : -1); }
+  else if (c.t === 'tempo' && play.mode === 'sing') { if (c.v) changeTempo(c.v > 0 ? 0.05 : -0.05); }
+  else if (c.t === 'reset' && play.mode === 'sing') { $('#sndReset').click(); }
+  else if (c.t === 'guide') { const g = $('#guide'); g.value = Math.max(0, Math.min(100, +c.v || 0)); g.oninput(); }
+  else if (c.t === 'echo') { const e = $('#echo'); e.value = Math.max(0, Math.min(100, +c.v || 0)); e.oninput(); }
   rmNudge();
 }
 // the big "Reserved No. 11015" message on the screen, like a videoke
@@ -6653,47 +6694,80 @@ function remoteRow(){
 function remoteSheet(){
   const on = rmActive(), d = document.createElement('div'); d.id = 'rmAsk';
   d.innerHTML = `<div class="rmabox rmshow"><button class="ghost rmx" aria-label="Close">${icon('x')}</button><h2>${on ? 'Song remote connected' : 'Song remote'}</h2>
-    <p>Scan with a phone or tablet. It becomes the song remote: type song numbers, reserve, and they pop up here, like the tablet at a videoke.</p>
+    <p>Anyone who scans this can pick songs and adjust the sound, nothing else: no playlists, no settings, no sign-in.</p>
     <div class="rmqr big" aria-label="QR code for the song remote">${qrSvg(remoteUrl())}</div>
     <div class="rmroom"><span>Room</span><b>${RM.room}</b>${on ? `<i class="dot"></i>` : ''}</div>
-    <button class="link" id="beRemote">Make this device the remote instead</button></div>`;
+    <div class="rmacts2"><button class="pill alt sm" id="rmNewCode">${icon('sync')}New code</button><button class="pill alt sm" id="beRemote">${icon('remote')}Use this device</button></div>
+    <small class="rmnote">New code disconnects every remote that scanned the old one.</small></div>`;
   document.body.appendChild(d);
   const close = () => d.remove();
   d.onclick = e => { if (e.target === d) close(); };
   d.querySelector('.rmx').onclick = close;
   $('#beRemote').onclick = () => { close(); askRoom(); };
+  $('#rmNewCode').onclick = async () => {
+    const old = RM.room;
+    RM.room = String(1000 + Math.floor(Math.random() * 9000)); RM.key = rmNewKey(); RM.after = 0; RM.last = ''; RM.remoteAt = 0;
+    LS.set('room', RM.room); LS.set('roomKey', RM.key); LS.set('rmAfter', 0);
+    api({ action: 'rmClose', room: old }).catch(() => {});
+    close(); remoteSheet(); render(); rmSched(200); toast('New code: older remotes are disconnected');
+  };
 }
+// a signed-in device joins by room number (the server gives it the key, because it is signed in)
 function askRoom(){
   const d = document.createElement('div'); d.id = 'rmAsk';
-  d.innerHTML = `<form class="rmabox"><h2>Make this the remote</h2><p>Type the room number shown on the screen with the lyrics.</p>
+  d.innerHTML = `<form class="rmabox"><h2>Use this device as the remote</h2><p>Type the room number shown on the screen with the lyrics, or scan its QR code with the camera.</p>
     <input id="rmIn" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" placeholder="0000" aria-label="Room number">
     <div class="actions"><button type="button" class="pill alt" id="rmNo">Cancel</button><button class="pill" type="submit">Connect</button></div></form>`;
   document.body.appendChild(d); setTimeout(() => $('#rmIn').focus(), 50);
   $('#rmNo').onclick = () => d.remove();
-  d.querySelector('form').onsubmit = e => { e.preventDefault(); const v = $('#rmIn').value.trim(); if (!/^\d{4}$/.test(v)) return toast('The room number has 4 digits'); if (v === RM.room) return toast("That's this device's own room. Type it on the other device."); d.remove(); remoteStart(v); };
+  d.querySelector('form').onsubmit = async e => {
+    e.preventDefault(); const v = $('#rmIn').value.trim();
+    if (!/^\d{4}$/.test(v)) return toast('The room number has 4 digits');
+    if (v === RM.room) return toast("That's this device's own room. Type it on the other device.");
+    try { const j = await api({ action: 'rmKey', room: v }, 15000); if (!j.key) return toast('No screen with that room number is on right now'); d.remove(); remoteStart(v, j.key); }
+    catch (err) { toast('Could not connect: ' + err.message); }
+  };
 }
 
 // ---------- the remote device ----------
-function remoteStart(room){
-  REMOTE.on = true; REMOTE.room = room; LS.set('remoteRoom', room);
-  clearTimeout(RM.t); if (eng.playing) togglePlay();
+// It talks to the server with the room's key only (never the sign-in), and sees only the songs ready to sing.
+async function rmApi(params, ms = 15000){
+  const r = await timedFetch((cfg.url || DEFAULT_URL) + '?' + new URLSearchParams({ ...params, room: REMOTE.room, k: REMOTE.key }), null, ms);
+  if (!r.ok) throw new Error('server error ' + r.status);
+  const j = await r.json(); if (j.error) throw new Error(j.error === 'remote closed' ? 'closed' : j.error); return j;
+}
+async function rmImgBlob(id){ const j = await rmApi({ action: 'rmImg', id }, 30000); return b64ToBlob(j.data, j.type); }
+async function rmLoadCat(){
+  try {
+    const j = await rmApi({ action: 'rmCat' }, 30000);
+    REMOTE.cat = (j.songs || []).map(x => ({ id: x.id, name: x.t, info: { title: x.t, artist: x.a }, cover: x.c, inst: 1, voc: 1 })).sort((a, b) => a.name.localeCompare(b.name));
+    REMOTE.byId = Object.fromEntries(REMOTE.cat.map(x => [x.id, x])); REMOTE.catAt = Date.now();
+  } catch (e) { if (e.message === 'closed') REMOTE.closed = true; }
+  rmDrawPad(); rmDrawList(); rmDrawLive();
+}
+const rmSong = id => REMOTE.byId[id] || null;
+function remoteStart(room, key){
+  REMOTE.on = true; REMOTE.room = room; REMOTE.key = key; REMOTE.closed = false; LS.set('remoteRoom', { room, key });
+  clearTimeout(RM.t); if (current && eng.playing) togglePlay();
   document.documentElement.classList.add('remote');
+  $('#signin').classList.remove('show');
   let r = $('#remote'); if (!r) { r = document.createElement('div'); r.id = 'remote'; document.body.appendChild(r); }
-  if (!cfg.token) { openSignin('Sign in to use this device as the song remote.'); }
-  rmDraw(); rmPeek();
+  rmDraw(); rmLoadCat(); rmPeek();
 }
 function remoteStop(){
   REMOTE.on = false; LS.set('remoteRoom', ''); clearTimeout(REMOTE.t);
   document.documentElement.classList.remove('remote'); const r = $('#remote'); if (r) r.remove();
   if (location.search.includes('remote=')) history.replaceState(null, '', location.pathname);
+  if (!cfg.token) return openSignin();
   render(); rmSched(500);
 }
 function rmLink(){ return REMOTE.now && REMOTE.hostAt && REMOTE.now - REMOTE.hostAt < 40000; }
 async function rmPeek(){
   clearTimeout(REMOTE.t); if (!REMOTE.on) return;
-  if (cfg.token && online() && !document.hidden) {
-    try { const j = await api({ action: 'rmPeek', room: REMOTE.room }, 15000); rmTake(j); REMOTE.err = ''; }
-    catch (e) { REMOTE.err = e.message; }
+  if (online() && !document.hidden && !REMOTE.closed) {
+    try { const j = await rmApi({ action: 'rmPeek' }); rmTake(j); REMOTE.err = ''; }
+    catch (e) { if (e.message === 'closed') REMOTE.closed = true; else REMOTE.err = e.message; }
+    if (Date.now() - (REMOTE.catAt || 0) > 10 * 60e3 && !REMOTE.closed) rmLoadCat();
     rmDrawLive();
   }
   REMOTE.t = setTimeout(rmPeek, 2000);
@@ -6701,10 +6775,10 @@ async function rmPeek(){
 async function rmSend(cmd, msg){
   if (!online()) return toast("You're offline");
   try {
-    const j = await api({ action: 'rmSend', room: REMOTE.room, cmd: JSON.stringify(cmd) }, 20000);
+    const j = await rmApi({ action: 'rmSend', cmd: JSON.stringify(cmd) }, 20000);
     rmTake(j);
     if (msg) toast(rmLink() ? msg : msg + ' · it shows when the screen connects');
-  } catch (e) { toast('Not sent: ' + e.message); if (cmd.id) delete REMOTE.pend[cmd.id]; }
+  } catch (e) { if (e.message === 'closed') REMOTE.closed = true; else toast('Not sent: ' + e.message); if (cmd.id) delete REMOTE.pend[cmd.id]; }
   rmDrawLive(); setTimeout(rmPeek, 1200);
 }
 // the screen's state; a pause or play just sent wins for 6 s, so the button doesn't flicker back while the screen catches up
@@ -6714,7 +6788,7 @@ function rmTake(j){
   if (st && st.now && h && Date.now() - h.at < 6000 && st.now.id === h.id && st.now.p !== h.p) st.now.p = h.p;
   REMOTE.st = st;
 }
-function rmReady(){ return allSongs().filter(hasAI); }
+function rmReady(){ return REMOTE.cat; }
 function rmReserve(s, pri){
   const q = (REMOTE.st && REMOTE.st.q) || [];
   if (q.includes(s.id) || REMOTE.pend[s.id]) return toast('Already reserved');
@@ -6723,16 +6797,19 @@ function rmReserve(s, pri){
 }
 function rmDraw(){
   const r = $('#remote'); if (!r) return;
-  r.innerHTML = `<div class="rmhd"><div><h1>Song remote</h1><p id="rmLink"></p></div><button class="ghost" id="rmExit" aria-label="Stop being the remote">${icon('x')}</button></div>
+  const tabs = [['pad', 'Number'], ['find', 'Search'], ['res', 'Reserved'], ['snd', 'Sound']];
+  r.innerHTML = `<div class="rmhd"><div><h1>Song remote</h1><p id="rmLink"></p></div>${cfg.token ? `<button class="ghost" id="rmExit" aria-label="Stop being the remote">${icon('x')}</button>` : ''}</div>
     <section class="rmnow" id="rmNow"></section>
-    <div class="rmseg" role="tablist">${[['pad', 'Song number'], ['find', 'Search'], ['res', 'Reserved']].map(([k, n]) => `<button role="tab" data-rt="${k}" aria-selected="${REMOTE.tab === k}">${n}${k === 'res' ? ' <em id="rmCnt"></em>' : ''}</button>`).join('')}</div>
+    <div class="rmseg" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-rt="${k}" aria-selected="${REMOTE.tab === k}">${n}${k === 'res' ? ' <em id="rmCnt"></em>' : ''}</button>`).join('')}</div>
     <div class="rmbody" data-tab="${REMOTE.tab}">
       <section class="songbook rmpad"><div class="sbdisp" aria-live="polite"></div><div class="rmmatch" id="rmMatch"></div>
         <div class="sbpad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'clr'].map(k => `<button data-k="${k}" aria-label="${k === 'del' ? 'Delete' : k === 'clr' ? 'Clear' : k}">${k === 'del' ? icon('bksp') : k === 'clr' ? 'C' : k}</button>`).join('')}</div></section>
       <section class="rmfind"><input id="rmQ" type="search" placeholder="Song, artist or number" value="${esc(REMOTE.q)}" aria-label="Search songs"><div class="rows" id="rmList"></div></section>
       <section class="rmres" id="rmRes"></section>
-    </div>`;
-  $('#rmExit').onclick = remoteStop;
+      <section class="rmsnd" id="rmSnd"></section>
+    </div>
+    <div class="rmclosed" id="rmClosed" hidden><div>${icon('remote')}<b>This remote is disconnected</b><p>The screen made a new code. Scan the QR code on the screen again.</p></div></div>`;
+  const ex = $('#rmExit'); if (ex) ex.onclick = remoteStop;
   r.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { REMOTE.tab = b.dataset.rt; rmDraw(); });
   r.querySelectorAll('.sbpad [data-k]').forEach(b => b.onclick = () => {
     const k = b.dataset.k; if (k === 'del') REMOTE.v = REMOTE.v.slice(0, -1); else if (k === 'clr') REMOTE.v = ''; else if (REMOTE.v.length < 5) REMOTE.v += k; rmDrawPad();
@@ -6744,11 +6821,11 @@ function rmDrawPad(){
   const r = $('#remote'); if (!r) return; const v = REMOTE.v;
   r.querySelector('.rmpad .sbdisp').innerHTML = [0, 1, 2, 3, 4].map(k => `<i class="${v[k] ? 'f' : ''}">${v[k] || ''}</i>`).join('');
   const box = $('#rmMatch'), all = rmReady();
-  if (!library) { box.innerHTML = `<p class="sbhint">Loading your songs…</p>`; return; }
+  if (!REMOTE.catAt) { box.innerHTML = `<p class="sbhint">Loading the songs…</p>`; return; }
   if (!v) { box.innerHTML = `<p class="sbhint">Type a song number. ${plural(all.length, 'song')} are ready to sing.</p>`; return; }
   const ex = all.find(s => songCode(s) === v), m = ex ? [ex] : all.filter(s => songCode(s).startsWith(v)).slice(0, v.length >= 3 ? 3 : 0);
   if (!m.length) { box.innerHTML = `<p class="sbhint">${v.length < 3 ? 'Keep typing…' : `No song with number ${v}`}</p>`; return; }
-  box.innerHTML = m.map((s, i) => `<div class="sbm${ex ? ' exact' : ''}">${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}</div></div></div>`).join('') +
+  box.innerHTML = m.map(s => `<div class="sbm${ex ? ' exact' : ''}">${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}</div></div></div>`).join('') +
     (ex ? `<div class="rmacts"><button class="pill alt" data-pri>${icon('down', 'up')}Sing next</button><button class="pill" data-res>${icon('queue')}Reserve</button></div>` : '');
   hydrate(box);
   const a = box.querySelector('[data-res]'); if (a) a.onclick = () => rmReserve(ex, false);
@@ -6759,37 +6836,56 @@ function rmDrawList(){
   const q = REMOTE.q.trim().toLowerCase(), all = rmReady();
   const m = (q ? all.filter(s => (titleOf(s) + ' ' + artistOf(s) + ' ' + songCode(s)).toLowerCase().includes(q)) : all).slice(0, 60);
   box.innerHTML = m.length ? m.map((s, i) => `<div class="qrow">${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}</div></div><button class="pill sm" data-ri="${i}">Reserve</button></div>`).join('')
-    : `<p class="sbhint">${library ? 'No ready song matches' : 'Loading your songs…'}</p>`;
+    : `<p class="sbhint">${REMOTE.catAt ? 'No song matches' : 'Loading the songs…'}</p>`;
   hydrate(box); box.querySelectorAll('[data-ri]').forEach(b => b.onclick = () => rmReserve(m[+b.dataset.ri], false));
+}
+// Sound, from the remote: the same controls as the screen's Sound panel (they work while a song is being sung)
+function rmDrawSnd(){
+  const box = $('#rmSnd'); if (!box) return;
+  const st = REMOTE.st || {}, sd = st.snd || {}, ok = !!sd.ok, hold = Date.now() - REMOTE.sndHold < 3000;
+  const kv = sd.k > 0 ? '+' + sd.k : String(sd.k || 0);
+  if (hold && box.firstChild) return;                      // a slider is moving: don't jump it back while the screen catches up
+  box.innerHTML = `${ok ? '' : `<p class="sbhint rmsndnote">Key and tempo work while a song is being sung.</p>`}
+    <div class="rmsg"><div class="rmsl"><b>Key</b><small>Lower or raise the song</small></div><div class="stepper"><button data-sd="key" data-v="-1" ${ok ? '' : 'disabled'} aria-label="Lower the key">♭</button><b>${kv}</b><button data-sd="key" data-v="1" ${ok ? '' : 'disabled'} aria-label="Raise the key">♯</button></div></div>
+    <div class="rmsg"><div class="rmsl"><b>Tempo</b><small>Slower or faster</small></div><div class="stepper"><button data-sd="tempo" data-v="-1" ${ok ? '' : 'disabled'} aria-label="Slower">−</button><b>${sd.t || 100}%</b><button data-sd="tempo" data-v="1" ${ok ? '' : 'disabled'} aria-label="Faster">+</button></div></div>
+    <button class="pill alt sm rmreset" data-sd="reset" ${ok && (sd.k || (sd.t && sd.t !== 100)) ? '' : 'disabled'}>Back to the original key and tempo</button>
+    <div class="rmsg col"><div class="rmsl"><b>Singer's voice</b><small>The original singer, softly, to guide you</small></div><div class="rmrange"><input type="range" min="0" max="100" step="5" value="${sd.g || 0}" data-sr="guide" aria-label="Singer's voice"><span>${sd.g || 0}%</span></div></div>
+    ${sd.mic ? `<div class="rmsg col"><div class="rmsl"><b>Mic echo</b><small>The mic on the screen's device</small></div><div class="rmrange"><input type="range" min="0" max="100" step="5" value="${sd.e || 0}" data-sr="echo" aria-label="Mic echo"><span>${sd.e || 0}%</span></div></div>` : ''}`;
+  box.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => rmSend({ t: b.dataset.sd, v: +b.dataset.v || 0 }));
+  box.querySelectorAll('[data-sr]').forEach(inp => {
+    inp.oninput = () => { REMOTE.sndHold = Date.now(); inp.nextElementSibling.textContent = inp.value + '%'; };
+    inp.onchange = () => { REMOTE.sndHold = Date.now(); rmSend({ t: inp.dataset.sr, v: +inp.value }); };
+  });
 }
 function rmDrawLive(){
   const r = $('#remote'); if (!r) return;
-  const st = REMOTE.st || {}, q = (st.q || []).filter(id => songsById[id]), link = rmLink();
+  $('#rmClosed').hidden = !REMOTE.closed;
+  const st = REMOTE.st || {}, q = (st.q || []).filter(id => rmSong(id)), link = rmLink();
   for (const id in REMOTE.pend) if (q.includes(id) || (st.now && st.now.id === id) || Date.now() - REMOTE.pend[id] > 20000) delete REMOTE.pend[id];
-  const pend = Object.keys(REMOTE.pend).filter(id => songsById[id]);
+  const pend = Object.keys(REMOTE.pend).filter(id => rmSong(id));
   $('#rmLink').innerHTML = link ? `<i class="dot"></i>Connected · Room ${REMOTE.room}` : `<i class="dot off"></i>${REMOTE.err ? esc(REMOTE.err) : `Waiting for the screen · Room ${REMOTE.room}`}`;
-  const n = st.now && songsById[st.now.id] ? live(songsById[st.now.id]) : null;
+  const n = st.now && rmSong(st.now.id);
   $('#rmNow').innerHTML = n ? `${songCover(n, 'sm')}<div class="t"><span class="kick">${st.now.p ? (st.now.m === 's' ? 'Now singing' : 'Now playing') : 'Paused'}</span><div class="name">${esc(titleOf(n))}</div><div class="sub">No. ${songCode(n)}${artistOf(n) ? ' · ' + esc(artistOf(n)) : ''}</div></div>
     <button class="ctl" id="rmPP" aria-label="${st.now.p ? 'Pause' : 'Play'}">${icon(st.now.p ? 'pause' : 'play')}</button><button class="ctl" id="rmSkip" aria-label="Skip to the next reserved song">${icon('next')}</button>`
-    : `<div class="t"><span class="kick">${link ? 'Nothing playing' : 'Not connected yet'}</span><div class="sub">${link ? 'Reserve a song and it starts on the screen.' : 'Open My Karaoke on the screen with the lyrics. It joins by itself.'}</div></div>`;
+    : `<div class="t"><span class="kick">${link ? (st.now ? 'Now playing' : 'Nothing playing') : 'Not connected yet'}</span><div class="sub">${link ? 'Reserve a song and it starts on the screen.' : 'Open My Karaoke on the screen with the lyrics. It joins by itself.'}</div></div>`;
   hydrate($('#rmNow'));
-  const pp = $('#rmPP'); if (pp) pp.onclick = () => { const n = REMOTE.st && REMOTE.st.now; if (!n) return; const p = n.p ? 0 : 1; REMOTE.hold = { id: n.id, p, at: Date.now() }; n.p = p; rmDrawLive(); rmSend({ t: p ? 'play' : 'pause' }); };
+  const pp = $('#rmPP'); if (pp) pp.onclick = () => { const x = REMOTE.st && REMOTE.st.now; if (!x) return; const p = x.p ? 0 : 1; REMOTE.hold = { id: x.id, p, at: Date.now() }; x.p = p; rmDrawLive(); rmSend({ t: p ? 'play' : 'pause' }); };
   const sk = $('#rmSkip'); if (sk) sk.onclick = () => rmSend({ t: 'skip' }, q.length ? 'Skipping to the next song' : 'Stopping the song');
   const c = $('#rmCnt'); if (c) c.textContent = q.length + pend.length || '';
   const rs = $('#rmRes');
-  rs.innerHTML = q.length || pend.length ? `<div class="queue">` + q.map((id, i) => { const s = live(songsById[id]); return `<div class="qrow"><span class="n">${i + 1}</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}</div></div>
+  rs.innerHTML = q.length || pend.length ? `<div class="queue">` + q.map((id, i) => { const s = rmSong(id); return `<div class="qrow"><span class="n">${i + 1}</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">No. ${songCode(s)}${artistOf(s) ? ' · ' + esc(artistOf(s)) : ''}</div></div>
       ${i ? `<button class="ghost" data-top="${esc(id)}" aria-label="Sing next">${icon('down', 'up')}</button>` : ''}<button class="ghost" data-rm="${esc(id)}" aria-label="Cancel ${esc(titleOf(s))}">${icon('x')}</button></div>`; }).join('') +
-      pend.map(id => { const s = live(songsById[id]); return `<div class="qrow pend"><span class="n">…</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">Sending to the screen…</div></div></div>`; }).join('') + `</div>`
+      pend.map(id => { const s = rmSong(id); return `<div class="qrow pend"><span class="n">…</span>${songCover(s, 'xs')}<div class="t"><div class="name">${esc(titleOf(s))}</div><div class="sub">Sending to the screen…</div></div></div>`; }).join('') + `</div>`
     : `<div class="empty"><b>Nothing reserved</b><p>Type a song number or search, then tap Reserve.</p></div>`;
   hydrate(rs);
   rs.querySelectorAll('[data-top]').forEach(b => b.onclick = () => rmSend({ t: 'top', id: b.dataset.top }, 'Moved to next'));
   rs.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => rmSend({ t: 'rm', id: b.dataset.rm }, 'Cancelled'));
+  rmDrawSnd();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (REMOTE.on) rmPeek(); else rmSched(300); });
 {
-  const p = new URLSearchParams(location.search).get('remote'), keep = LS.get('remoteRoom', '');
-  const room = p && /^\d{4}$/.test(p) ? p : keep;
-  if (room && room !== RM.room) setTimeout(() => remoteStart(room), 0); else rmSched(1500);
+  const o = LS.get('remoteRoom', '');
+  if (o && o.room && o.key && o.room !== RM.room) setTimeout(() => remoteStart(o.room, o.key), 0); else rmSched(1500);
 }
 
 // ================= sleep timer =================
