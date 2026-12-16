@@ -1,5 +1,5 @@
 // My Karaoke — service worker: keeps the app itself available offline, and always opens the newest version when online.
-const CACHE = 'karaoke-v26.12.16-1637';
+const CACHE = 'karaoke-v26.12.16-1716';
 const SHELL = ['./', './index.html', './manifest.json', './icon-180-9f31f33f.png', './icon-192-9f31f33f.png', './icon-512-9f31f33f.png', './logo-256-9f31f33f.png', './favicon-64-9f31f33f.png', './soundtouch.js', './lame.min.js', './fonts/bricolage.woff2'];
 
 self.addEventListener('install', e => {
@@ -15,8 +15,18 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   const save = res => { if (res.ok && res.type === 'basic') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return res; };
-  // The page itself: always the newest from the internet (never an old browser copy); the saved copy only when offline.
-  if (e.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+  // (faster) Opening MyK: the saved copy of the page opens at once, and the newest page is saved in the background for the
+  // next open. MyK itself checks for a newer version right after it opens and switches to it (never while a song is loaded).
+  if (e.request.mode === 'navigate') {
+    e.respondWith(caches.open(CACHE).then(c => c.match('./index.html').then(hit => {
+      const net = fetch('./index.html', { cache: 'no-store' }).then(res => { if (res.ok && res.type === 'basic') c.put('./index.html', res.clone()); return res; });
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net.catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')));
+    })));
+    return;
+  }
+  // The page when MyK checks for a newer version: always the newest from the internet; the saved copy only when offline.
+  if (url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     e.respondWith(fetch(e.request, { cache: 'no-store' }).then(save).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
     return;
   }
