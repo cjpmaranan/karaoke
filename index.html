@@ -2657,6 +2657,39 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
 .retimehint{margin-top:6px;font-size:13px}
 .colabrow small.cnow{color:#cfe9ff;margin-top:2px}
 
+/* ---- Report card page and song panel (added) ---- */
+.rptiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0 12px}
+.rptile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 10px 9px;border-radius:14px;background:#ffffff0a;box-shadow:inset 0 0 0 1px #ffffff12;text-align:left;min-width:0}
+.rptile b{font-size:20px;font-weight:800;line-height:1.1}
+.rptile span{font-size:11.5px;color:#ffffff99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rptile.on{background:#ffffff1c;box-shadow:inset 0 0 0 1.5px #ffffff55}
+.rptile.fix b{color:#ffb86b}.rptile.check b{color:#ffe08a}.rptile.good b{color:#7fe9a8}.rptile.notmade b{color:#8fd3ff}
+@media (max-width:420px){.rptiles{grid-template-columns:repeat(3,minmax(0,1fr))}.rptile.all{grid-column:span 1}}
+.rpq{margin:0 0 10px}
+.rplist{display:flex;flex-direction:column;gap:2px;padding-bottom:20px}
+.rprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 6px;border-radius:14px}
+.rprow:active{background:#ffffff0d}
+.rprow .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.rprow .t b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rprow .t small{font-size:13px;color:#ffffff99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.rpchips i{font-style:normal;font-size:11.5px;color:#ffffffb3;padding:2px 7px;border-radius:99px;background:#ffffff10;white-space:nowrap}
+.rpscore{flex:none;min-width:42px;height:34px;display:grid;place-items:center;border-radius:11px;font-weight:800;font-size:15px;background:#ffffff10}
+.rpscore.fix{color:#ffd2a3;background:color-mix(in srgb,#ff9a3c 20%,transparent)}
+.rpscore.check{color:#fff0b8;background:color-mix(in srgb,#ffd24a 16%,transparent)}
+.rpscore.good{color:#b9f5cf;background:color-mix(in srgb,#4be38a 16%,transparent)}
+.rpscore.notmade{color:#cfe9ff;background:color-mix(in srgb,#8fd3ff 14%,transparent)}
+.sshead{display:flex;align-items:center;gap:14px;margin:4px 40px 4px 0}
+.sshead .t{min-width:0;display:flex;flex-direction:column}
+.sshead .t b{font-size:20px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.sshead .t small{color:#ffffff99;margin-top:2px}
+.ssplay{display:flex;gap:10px}.ssplay .pill{flex:1}
+.ssrow{display:flex;gap:10px;align-items:center}.ssrow .sel{flex:1;min-width:0}
+#songSheet .inp{margin-bottom:6px}
+.sshead .cov{width:76px;height:76px;flex:none;border-radius:14px}
+.ssplay .pill{display:flex;align-items:center;justify-content:center;gap:8px}
+.ssplay .pill .i{width:20px;height:20px;margin:0}
+
 .cov.favcov{background:linear-gradient(145deg,#ff6b81,#b3134a);display:grid;place-items:center}
 .cov.favcov .i{width:42%;height:42%;color:#fff}
 </style>
@@ -3000,6 +3033,28 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
   <div class="actions stuact"><button class="pill alt" id="stuUndo">Undo all</button><button class="pill" id="stuSave">Save to Drive</button></div>
 </div>
 
+<!-- Song panel (from the Report card): sing, fix lyrics, edit, move, make again, delete -->
+<div class="sheet pad" id="songSheet">
+  <button class="sheetx" id="ssClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+  <div class="sshead" id="ssHead"></div>
+  <div id="ssReport"></div>
+  <div class="actions ssplay"><button class="pill" id="ssSing"><svg class="i" aria-hidden="true"><use href="#i-mic"/></svg>Sing</button><button class="pill alt" id="ssPlay"><svg class="i" aria-hidden="true"><use href="#i-play"/></svg>Play</button></div>
+  <h3 class="sh">Lyrics</h3>
+  <div class="actions"><button class="pill alt" id="ssFix">Fix the lyrics</button></div>
+  <h3 class="sh">Title and artist</h3>
+  <label class="f" for="ssTitle">Title</label><input class="inp" id="ssTitle" autocomplete="off">
+  <label class="f" for="ssArtist">Artist</label><input class="inp" id="ssArtist" autocomplete="off">
+  <div class="actions"><button class="pill alt" id="ssSave">Save title and artist</button></div>
+  <h3 class="sh">Playlist</h3>
+  <div class="ssrow"><select class="inp sel" id="ssPl" aria-label="Playlist"></select><button class="pill alt" id="ssMove">Move</button></div>
+  <h3 class="sh">Make it again on the next Colab run</h3>
+  <div class="actions"><button class="pill alt" id="ssRedoLyr">Time the lyrics again</button></div>
+  <div class="actions"><button class="pill alt" id="ssRedoMus">Make the voice and music again</button></div>
+  <h3 class="sh">Delete</h3>
+  <div class="actions"><button class="pill alt danger" id="ssDel">Delete this song</button></div>
+  <div class="sub wrap">Removes the song and every file made for it (music, vocals, lyrics, cover, details). They go to the Google Drive trash and can be restored there for 30 days.</div>
+</div>
+
 <!-- Fix words -->
 <div class="sheet pad" id="fixSheet">
   <button class="sheetx" id="fixClose" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -3094,7 +3149,7 @@ html.tzoomed #toast{font-size:calc(13px * var(--z))}
 <script type="module">
 var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.16-0839';
+const APP_VERSION = 'v26.12.16-0847';
 window.__mykT0 = performance.now();
 
 const $ = s => document.querySelector(s);
@@ -3616,7 +3671,7 @@ async function loadCards(){
     const w = retimeWait(); let ch = false;
     for (const k of Object.keys(w)) if (savedLyr[k + '.lrc'] || Date.now() - w[k] > 3 * 864e5) { delete w[k]; ch = true; }
     if (ch) LS.set('retime', w);
-    if (['home', 'lyrcheck'].includes(nav.view) || (nav.view === 'pl' && !$('#stage').classList.contains('show'))) render();
+    if (['home', 'lyrcheck', 'report'].includes(nav.view) || (nav.view === 'pl' && !$('#stage').classList.contains('show'))) render();
   } catch (e) {}
 }
 function showLyrCard(){
@@ -3642,6 +3697,15 @@ function openLyrSheet(){
   updatePads(); showLyrCard(); $('#lyrSheet').classList.add('show');
 }
 let lyrFixFor = null;
+function startLyrFix(id){
+  lyrFixFor = id; const t0 = Date.now();
+  const tick = () => {
+    if (lyrFixFor !== id) return;
+    if (current && current.id === id && (lyr.text || Date.now() - t0 > 4000)) { lyrFixFor = null; return setTimeout(openLyrSheet, 400); }
+    if (Date.now() - t0 < 15000) setTimeout(tick, 300); else lyrFixFor = null;
+  };
+  setTimeout(tick, 600);
+}
 document.addEventListener('click', e => {
   const m = e.target.closest('#listRows .main'); if (!m || !(nav.view === 'lyrcheck' || e.target.closest('.lyrtag.bad'))) return;
   const id = lyrFixFor = m.dataset.sid, t0 = Date.now();
@@ -3712,6 +3776,114 @@ async function autoSave(names){
   }
   if (n) { await pruneSaved(); toast(`${plural(n, 'new song')} saved on this phone: they play without internet`, 3500); }
 }
+
+// ================= Report card: every song, its scores, and everything you can do with it =================
+// One page for the whole library: lyrics score, music check and what is still to be made. Tap a song to sing it, fix its
+// lyrics, change its title or artist, move it to another playlist, have Colab make it again, or delete it (to the Drive trash).
+const reportUi = { f: 'all', q: '' };
+function songState(s){
+  s = live(s); const c = cardOf(s), m = mcards[safeName(s.name)];
+  const mBad = m && /🔴/.test(m.grade || ''), mMid = m && /🟡/.test(m.grade || '');
+  if (!hasAI(s)) return { k: 'notmade', c, m, label: 'Not made yet' };
+  if (waitingRetime(s)) return { k: 'notmade', c, m, label: 'Lyrics re-timing on the next Colab run' };
+  if (!c) return { k: 'notmade', c, m, label: s.lyr ? 'Not scored yet (made before the report card)' : 'No timed lyrics yet' };
+  if (c.score < 75 || mBad) return { k: 'fix', c, m };
+  if (c.score < 90 || mMid) return { k: 'check', c, m };
+  return { k: 'good', c, m };
+}
+const RK = { fix: 0, check: 1, notmade: 2, good: 3 };
+function reportRow(){
+  const all = allSongs(); if (!all.length || (!Object.keys(cards).length && !all.some(s => !hasAI(s)))) return '';
+  const st = all.map(songState), fix = st.filter(x => x.k === 'fix').length, nm = st.filter(x => x.k === 'notmade').length;
+  return `<button class="rmrow lcrow" data-go="report">${icon('lyrics')}<span><b>Report card</b><small>${plural(all.length, 'song')}${nm ? ` · ${nm} not made yet` : ''} · tap to fix, edit or delete</small></span>${fix ? `<em class="bad">${fix} to fix</em>` : ''}</button>`;
+}
+function renderReport(v){
+  const all = allSongs().map(live), st = new Map(all.map(s => [s.id, songState(s)]));
+  const n = k => all.filter(s => st.get(s.id).k === k).length;
+  const tiles = [['all', 'All', all.length], ['fix', 'To fix', n('fix')], ['check', 'To check', n('check')], ['good', 'Good', n('good')], ['notmade', 'Not made yet', n('notmade')]];
+  v.innerHTML = `<button class="back" id="back">${icon('down')}${nav.tab === 'library' ? 'Library' : 'Home'}</button>
+    <h1 class="pagetitle">Report card</h1><p class="pagesub">Every song with its scores, updated by Colab as it works. Tap a song to fix, edit, move or delete it.</p>
+    <div class="rptiles">${tiles.map(([k, l, c]) => `<button class="rptile ${k}${reportUi.f === k ? ' on' : ''}" data-f="${k}"><b>${c}</b><span>${l}</span></button>`).join('')}</div>
+    <div class="lfilter rpq">${icon('search')}<input id="rpq" type="search" placeholder="Find a song" autocomplete="off" value="${esc(reportUi.q)}"></div>
+    <div class="rplist" id="rpList"></div>`;
+  const draw = () => {
+    const q = reportUi.q.trim().toLowerCase();
+    const l = all.filter(s => (reportUi.f === 'all' || st.get(s.id).k === reportUi.f) && (!q || [titleOf(s), artistOf(s), s.name].some(x => x && x.toLowerCase().includes(q))))
+      .sort((a, b) => { const x = st.get(a.id), y = st.get(b.id); return (RK[x.k] - RK[y.k]) || ((x.c ? x.c.score : 101) - (y.c ? y.c.score : 101)) || titleOf(a).localeCompare(titleOf(b)); });
+    const box = $('#rpList');
+    box.innerHTML = l.length ? l.map(s => { const x = st.get(s.id), c = x.c, m = x.m;
+      const chips = [c ? `${Math.round(c.covered * 100)}% with lyrics` : '', c && c.problems ? plural(c.problems, 'timing problem') : '', c && c.different ? `${c.different} sung differently` : '',
+        m ? `Music ${(m.grade || '').split(' ')[0]}${m.voice != null ? ' ' + m.voice + '% voice' : ''}` : '', x.label || ''].filter(Boolean);
+      return `<button class="rprow" data-sid="${esc(s.id)}">${songCover(s, 'sm')}<span class="t"><b>${esc(titleOf(s))}</b><small>${esc(artistOf(s) || s.pl || '')}</small><span class="rpchips">${chips.map(t => `<i>${esc(t)}</i>`).join('')}</span></span><span class="rpscore ${x.k}">${c ? c.score : '–'}</span></button>`; }).join('')
+      : `<div class="empty"><p>No song here.</p></div>`;
+    hydrate(box);
+  };
+  draw();
+  v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { reportUi.f = b.dataset.f; v.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+  $('#rpq').oninput = () => { reportUi.q = $('#rpq').value; draw(); };
+  $('#back').onclick = () => { nav = { tab: nav.tab, view: nav.tab }; render(); scrollTo(0, scrollMem[viewKey()] || 0); };
+  $('#rpList').onclick = e => { const b = e.target.closest('[data-sid]'); if (b) openSongSheet(songsById[b.dataset.sid]); };
+}
+
+// ---- the song panel ----
+let ssSong = null, ssDelArmed = 0;
+function openSongSheet(s){
+  if (!s) return; s = live(s); ssSong = s; ssDelArmed = 0;
+  const x = songState(s), c = x.c, m = x.m;
+  const fm = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  $('#ssHead').innerHTML = `${songCover(s, 'md')}<div class="t"><b>${esc(titleOf(s))}</b><small>${esc([artistOf(s), s.pl].filter(Boolean).join(' · '))}</small></div>`;
+  $('#ssReport').innerHTML = `<div class="lyrcard ${x.k === 'fix' ? 'bad' : x.k === 'good' ? 'good' : 'mid'}">` + (c
+    ? `<div class="lch"><b>${c.score}</b><span>/100</span><em>${x.k === 'fix' ? 'Needs a fix' : x.k === 'check' ? 'Worth a check' : 'Good'}</em></div>
+       <div class="lcs">${Math.round(c.covered * 100)}% of the singing has lyrics · ${plural(c.problems, 'timing problem')} · ${plural(c.different, 'line')} sung differently</div>
+       ${c.gaps && c.gaps.length ? `<div class="lcs">Sung with no lyrics: ${c.gaps.map(([a, b]) => fm(a) + '–' + fm(b)).join(', ')}</div>` : ''}
+       ${(c.weak || []).map(w => `<div class="lcw">✏️ ${esc(w)}</div>`).join('')}`
+    : `<div class="lcs">${esc(x.label || 'No report yet')}</div>`)
+    + (m ? `<div class="lcs">Music: ${esc(m.grade || '')}${m.voice != null ? ` · voice left in the karaoke track ${m.voice}%` : ''}${m.again ? ' · cleaned twice' : ''}</div>` : '')
+    + (c ? `<div class="lcs dim">Words from ${esc(c.source || '')} · ${esc(c.method || '')}${c.at ? ' · made ' + esc(c.at) : ''}</div>` : '') + `</div>`;
+  $('#ssTitle').value = (s.info && s.info.title) || ''; $('#ssArtist').value = (s.info && s.info.artist) || ''; $('#ssTitle').placeholder = s.name;
+  const pls = (library && library.playlists) || [], here = pls.find(p => p.songs.some(z => z.id === s.id));
+  $('#ssPl').innerHTML = pls.map(p => `<option value="${esc(p.id)}"${here && here.id === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  $('#ssSing').hidden = !hasAI(s); $('#ssRedoLyr').hidden = !hasAI(s);
+  $('#ssDel').textContent = 'Delete this song';
+  $('#songSheet').classList.add('show');
+}
+const ssClose = () => $('#songSheet').classList.remove('show');
+$('#ssClose').onclick = ssClose;
+async function ssDo(btn, body, done){
+  if (!online()) return toast("You're offline");
+  const b = $(btn), t = b.textContent; b.disabled = true; b.textContent = 'Working…';
+  try { const r = await apiPost(body); done(r); }
+  catch (e) { toast('Not done: ' + e.message); }
+  finally { b.disabled = false; b.textContent = t; }
+}
+$('#ssSing').onclick = () => { const s = ssSong; ssClose(); karaokePick(s); };
+$('#ssPlay').onclick = () => { const s = ssSong; ssClose(); startRadio(s); };
+$('#ssFix').onclick = () => { const s = ssSong; ssClose(); startLyrFix(s.id); hasAI(s) ? singNow(s) : startRadio(s); };
+$('#ssSave').onclick = () => { const s = ssSong; ssDo('#ssSave', { action: 'songEdit', id: s.id, title: $('#ssTitle').value, artist: $('#ssArtist').value }, r => {
+  const o = songsById[s.id]; if (o) { o.info = { ...(o.info || {}), ...r.info }; if (!r.info.title) delete o.info.title; if (!r.info.artist) delete o.info.artist; }
+  (library.playlists || []).forEach(p => p.songs.forEach(z => { if (z.id === s.id) z.info = o ? o.info : r.info; }));
+  saveLibrary(); indexLibrary(); render(); openSongSheet(songsById[s.id]); toast('Saved: every device shows the new title and artist'); }); };
+$('#ssMove').onclick = () => { const s = ssSong, to = $('#ssPl').value; ssDo('#ssMove', { action: 'songMove', id: s.id, to }, () => {
+  const pls = library.playlists || [], dest = pls.find(p => p.id === to), song = songsById[s.id];
+  pls.forEach(p => { p.songs = p.songs.filter(z => z.id !== s.id); }); if (dest && song) dest.songs.push(song);
+  saveLibrary(); indexLibrary(); render(); ssClose(); toast(`Moved to ${dest ? dest.name : 'the playlist'}`); sync(true); }); };
+const ssRedo = (btn, what, msg) => () => { const s = ssSong; ssDo(btn, { action: 'songRedo', id: s.id, what }, () => {
+  delete cards[safeName(s.name)]; LS.set('cards', cards); if (what === 'music') { delete mcards[safeName(s.name)]; LS.set('mcards', mcards); }
+  ssClose(); render(); toast(msg, 4000); sync(true); }); };
+$('#ssRedoLyr').onclick = ssRedo('#ssRedoLyr', 'lyrics', 'The next Colab run times these lyrics again');
+$('#ssRedoMus').onclick = ssRedo('#ssRedoMus', 'music', 'The next Colab run makes this song again: voice, music and lyrics');
+$('#ssDel').onclick = () => {
+  const s = ssSong;
+  if (Date.now() - ssDelArmed > 4000) { ssDelArmed = Date.now(); $('#ssDel').textContent = 'Tap again to delete'; return; }
+  ssDo('#ssDel', { action: 'songDelete', id: s.id }, async () => {
+    (library.playlists || []).forEach(p => { p.songs = p.songs.filter(z => z.id !== s.id); });
+    const meta = cacheMeta[s.id]; if (meta) { for (const f of meta.files || []) await idbDel(f).catch(() => {}); delete cacheMeta[s.id]; saveMeta(); }
+    delete cards[safeName(s.name)]; LS.set('cards', cards); favs.delete && favs.delete(s.id);
+    saveLibrary(); indexLibrary(); ssClose(); render();
+    toast('Deleted. It stays in the Drive trash for 30 days if you change your mind', 4500); sync(true);
+  });
+};
+
 $('#setAutoSave').onchange = () => { cfg.autoSave = $('#setAutoSave').checked; LS.set('autoSave', cfg.autoSave); };
 
 // ================= phone check: real numbers from this phone =================
@@ -3804,8 +3976,8 @@ function render(){
   $('#hello').textContent = '';
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === nav.tab));   // the tab bar always shows where you are
   // the small title shown in the top bar once the page is scrolled (phones)
-  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline','songbook','queue','library','ready','lyrcheck'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
-  $('#hdTitle').textContent = { home: worldOf() === 'karaoke' ? 'Songbook' : 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline', songbook: 'Songbook', ready: 'Ready to sing', queue: 'Reserved', library: 'Library', lyrcheck: 'Lyrics to check' }[nav.view] || (pl ? pl.name : '');
+  const pl = nav.view === 'pl' || !['home','search','favs','recs','recent','all','offline','songbook','queue','library','ready','lyrcheck','report'].includes(nav.view) ? (library && library.playlists || []).find(x => x.id === nav.id) : null;
+  $('#hdTitle').textContent = { home: worldOf() === 'karaoke' ? 'Songbook' : 'Home', search: 'Search', favs: 'Favorites', recs: 'Recordings', recent: 'Recently played', all: 'All songs', offline: 'Available offline', songbook: 'Songbook', ready: 'Ready to sing', queue: 'Reserved', library: 'Library', lyrcheck: 'Lyrics to check', report: 'Report card' }[nav.view] || (pl ? pl.name : '');
   if (!library || !library.playlists) {
     v.innerHTML = `<div class="empty"><div class="emptyart">${cover('MyK', 'xl')}</div>
       ${cfg.token ? '<b>No songs yet</b><p>Put MP3s in Drive › My Karaoke › Songs, then tap sync at the top.</p>'
@@ -3824,6 +3996,7 @@ function render(){
   else if (nav.view === 'songbook') renderList(v, 'Songbook', allSongs().filter(hasAI), 'songbook');
   else if (nav.view === 'ready') renderList(v, 'Ready to sing', allSongs().filter(ready), 'ready');
   else if (nav.view === 'lyrcheck') renderList(v, 'Lyrics to check', lyrCheckList(), 'lyrcheck');
+  else if (nav.view === 'report') renderReport(v);
   else {
     const p = library.playlists.find(x => x.id === nav.id);
     if (!p) { nav = { tab: 'home', view: 'home' }; return render(); }
@@ -4044,6 +4217,7 @@ function renderLibrary(v){
     card('data-go="favs"', fv, 'Favorites', fv.length ? plural(fv.length, 'song') : 'None yet', 'fav') +
     (rec.length ? card('data-go="recent"', rec, 'Recently played', plural(rec.length, 'song')) : '') +
     card('data-go="offline"', offl, 'Available offline', offl.length ? plural(offl.length, 'song') : 'None yet', 'off') +
+    card('data-go="report"', all, 'Report card', 'Scores · fix · edit · delete') +
     library.playlists.map(p => card(`data-pl="${esc(p.id)}"`, p.songs, p.name, p.songs.length ? plural(p.songs.length, 'song') : 'Empty')).join('') + `</div>`;
   hydrate(v); bindHomeCommon(v);
 }
@@ -4076,7 +4250,7 @@ function renderPlayerHome(v){
         : `<button class="pill" data-pp>${icon('play')}Play</button>${hasAI(feat) ? `<button class="pill alt" data-sg>${icon('mic')}Sing along</button>` : ''}`}</div></section>`;
   }
   h += remoteRow();
-  h += colabRow() + lyrCheckRow();
+  h += colabRow() + (reportRow() || lyrCheckRow());
   if (mx.length) h += `<div class="sechead"><h2 class="sec">Made for you</h2></div><div class="shelf wide mixes">` + mx.map((m, i) =>
     `<button class="card mix" data-mix="${i}">${mosaic(m.list, m.name, 'md')}<div class="name">${esc(m.name)}</div><div class="sub">${esc(m.sub)}</div></button>`).join('') + `</div>`;
   if (rec.length) h += `<div class="sechead"><h2 class="sec">Recently played</h2><button class="link" data-go="recent">See all</button></div><div class="shelf">` + rec.map((s, i) =>
