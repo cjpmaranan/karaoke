@@ -3244,7 +3244,7 @@ header #setBtn .i{width:21px;height:21px}
 <script type="module">
 var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
 import { SoundTouch, SimpleFilter } from './soundtouch.js';
-const APP_VERSION = 'v26.12.16-1855';
+const APP_VERSION = 'v26.12.16-1924';
 window.__mykT0 = performance.now();
 
 const $ = s => document.querySelector(s);
@@ -4776,7 +4776,7 @@ function ensureCtx(){
     node.onaudioprocess = e => {
       const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
       eng.lastPT = e.playbackTime;                       // when this block will sound (handovers line up on these block edges)
-      if (!eng.playing || !filter || nat.on) { L.fill(0); R.fill(0); return; }
+      if (!eng.playing || !filter || nat.on || eng.ck) { L.fill(0); R.fill(0); return; }
       const t0 = eng.t;
       // original key and tempo: play the samples untouched (best quality); otherwise through the key/tempo engine
       let n;
@@ -4797,7 +4797,7 @@ function ensureCtx(){
     for (const o of [eq.out, eq.wet]) { o.connect(musicGain); o.connect(recMusic); }
     songIn = ctx.createGain(); songIn.connect(bus);            // the song itself (it fades in here after a smooth transition)
     node.connect(songIn);
-    nat.ig = ctx.createGain(); nat.vg = ctx.createGain(); nat.vg.gain.value = 0; nat.og = ctx.createGain(); nat.og.gain.value = 0;
+    nat.ig = ctx.createGain(); nat.vg = ctx.createGain(); nat.vg.gain.value = 0; nat.og = ctx.createGain(); nat.og.gain.value = 0; nat.ig0 = nat.ig; nat.vg0 = nat.vg;
     for (const g of [nat.ig, nat.vg, nat.og]) g.connect(songIn);
     applyStyle(cfg.style, true);
   }
@@ -4924,9 +4924,191 @@ async function decode(blob, mono){
 // Key or tempo changes still go through SoundTouch.
 const nat = { on: false, inst: null, voc: null, org: null, ig: null, vg: null, og: null, t0: 0, p0: 0, gi: -1, gv: -1, go: -1 };
 const wantNative = () => !!filter && !!eng.a && eng.playing && eng.tempo === 1 && eng.key === 0 && (eng.mode === 'ai' || mixNow() !== 'karaoke');
+
+// ===== Streaming in pieces (added): a song is played in 20-second pieces, opened one at a time just before they are
+// needed, instead of unpacking the whole song into memory (a 7-minute song: about 60 MB instead of 250–450 MB).
+// Music and vocals are pieces of the same timeline, started on the exact same sample by the sound engine itself, so
+// they can never drift apart, and every piece joins the next one sample for sample (checked against the whole song:
+// identical). Key and tempo changes still use the whole-song engine.
+const CK_CH = 780, CK_P = 10;                                    // 780 frames ≈ 20.4 s per piece; 10 frames of overlap
+const ck = { on: false, tr: { i: null, v: null }, sched: new Map(), t0: 0, sess: null, tok: 0, timer: 0, dur: 0, song: null };
+function mp3Frames(u8){
+  let o = 0;
+  if (u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) o = 10 + ((u8[6] & 127) << 21 | (u8[7] & 127) << 14 | (u8[8] & 127) << 7 | (u8[9] & 127)) + (u8[5] & 16 ? 10 : 0);
+  const offs = []; let spf = 1152, sr = 44100, first = -1;
+  const BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+  while (o < u8.length - 4) {
+    if (u8[o] !== 0xFF || (u8[o + 1] & 0xE0) !== 0xE0) { o++; continue; }
+    const ver = (u8[o + 1] >> 3) & 3, lay = (u8[o + 1] >> 1) & 3, bi = u8[o + 2] >> 4, si = (u8[o + 2] >> 2) & 3, pad = (u8[o + 2] >> 1) & 1;
+    if (lay !== 1 || bi === 0 || bi === 15 || si === 3 || ver === 1) { o++; continue; }
+    const v1 = ver === 3, srs = v1 ? [44100, 48000, 32000] : ver === 2 ? [22050, 24000, 16000] : [11025, 12000, 8000];
+    const s = srs[si], br = (v1 ? BR1 : BR2)[bi] * 1000, len = Math.floor((v1 ? 144 : 72) * br / s) + pad;
+    if (len < 24) { o++; continue; }
+    if (first < 0) { first = o; spf = v1 ? 1152 : 576; sr = s; }
+    else if (s !== sr) { o++; continue; }
+    offs.push(o); o += len;
+  }
+  return { offs, spf, sr, end: u8.length };
+}
+async function ckSlice(tr, a, b, P){
+  const fr = tr.fr, fa = Math.max(0, a - P), fb = Math.min(fr.offs.length, b + P);
+  const start = fa === 0 ? 0 : fr.offs[fa], end = fb >= fr.offs.length ? fr.end : fr.offs[fb];
+  const buf = await new Promise((res, rej) => { const p = tr.dc.decodeAudioData(tr.u8.slice(start, end).buffer, res, rej); if (p && p.catch) p.catch(rej); });
+  return { fa, L: buf.getChannelData(0), R: buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0), n: buf.length };
+}
+// where a piece decoded on its own lines up with the song (worked out once per track by matching a stretch of sound)
+async function ckCalib(tr){
+  if (tr.D != null) return tr.D;
+  if (tr.calib) return tr.calib;
+  tr.calib = (async () => {
+    const spf = tr.fr.spf, N = tr.fr.offs.length, guess = LS.get('mp3D', null);
+    for (const [x, y] of [[200, 240], [800, 860], [40, 80], [1600, 1660], [3000, 3060]]) {
+      if (y + CK_P >= N) continue;
+      const ref = await ckSlice(tr, 0, y + 4, 0), cur = await ckSlice(tr, x, y, CK_P);
+      const B = (x + 6) * spf, W = 2048; let e = 0; for (let j = 0; j < W; j++) e += ref.L[B + j] * ref.L[B + j];
+      if (!(e > 1e-4)) continue;                                                     // silence: nothing to match, try further in
+      let best = 1e30, bestD = 0;
+      const tryD = D => { const base = cur.fa * spf - D; let s = 0; for (let j = 0; j < W; j += 2) { const ci = B + j - base; if (ci < 0 || ci >= cur.n) return; const d = ref.L[B + j] - cur.L[ci]; s += d * d; if (s > best) return; } if (s < best) { best = s; bestD = D; } };
+      if (guess != null) for (let D = guess - 4; D <= guess + 4; D++) tryD(D);
+      if (!(best < e * 1e-8)) { best = 1e30; for (let D = -6000; D <= 6000; D++) tryD(D); }
+      if (best < e * 1e-4) { tr.D = bestD; LS.set('mp3D', bestD); return bestD; }
+    }
+    tr.D = guess != null ? guess : 0; return tr.D;
+  })();
+  return tr.calib;
+}
+// piece k of a track as a ready-to-play buffer (music: stereo; vocals: one channel), plus its low-detail copy
+function ckPiece(tr, k){
+  if (tr.cache.has(k)) return tr.cache.get(k);
+  const p = (async () => {
+    const spf = tr.fr.spf, CHS = CK_CH * spf, a = k * CK_CH, b = a + CK_CH, last = b >= tr.fr.offs.length;
+    const s = await ckSlice(tr, a, b, CK_P);                                   // (piece 0 also reads a little past its end, so it is full length)
+    const base = k === 0 ? 0 : s.fa * spf - await ckCalib(tr);
+    const from = k * CHS - base, n = Math.max(0, last ? s.n - from : Math.min(CHS, s.n - from));
+    const mono = tr.role === 'v', buf = ctx.createBuffer(mono ? 1 : 2, Math.max(1, n), tr.fr.sr);
+    if (mono) { const m = buf.getChannelData(0); for (let j = 0; j < n; j++) m[j] = (s.L[from + j] + s.R[from + j]) * 0.5; }
+    else { buf.getChannelData(0).set(s.L.subarray(from, from + n)); buf.getChannelData(1).set(s.R.subarray(from, from + n)); }
+    if (last) tr.total = k * CHS + n;
+    return { buf, k, n, start: k * CHS };
+  })();
+  tr.cache.set(k, p); p.catch(() => tr.cache.delete(k));
+  return p;
+}
+async function ckTrack(blob, role){
+  const u8 = new Uint8Array(await blob.arrayBuffer()), fr = mp3Frames(u8);
+  if (fr.offs.length < CK_CH + 2 * CK_P) return null;                                 // short or not an MP3: the whole song, as before
+  const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  return { u8, fr, role, cache: new Map(), D: null, calib: null, dc: new OC(2, 1, fr.sr), total: 0 };
+}
+const ckSec = () => (ck.tr.i ? CK_CH * ck.tr.i.fr.spf / ck.tr.i.fr.sr : 20);
+const ckLastK = () => ck.tr.i ? Math.floor((ck.tr.i.fr.offs.length - 1) / CK_CH) : 0;
+function ckSess(){
+  const s = { gi: ctx.createGain(), gv: ctx.createGain(), out: ctx.createGain() };
+  s.gv.gain.value = 0; s.gi.connect(s.out); s.gv.connect(s.out); s.out.connect(bus);
+  return s;
+}
+// put piece k on the timeline (both tracks on the same sample)
+async function ckPut(k, tok){
+  if (ck.sched.has(k) || k > ckLastK()) return;
+  ck.sched.set(k, []);
+  try {
+    const [pi, pv] = await Promise.all([ckPiece(ck.tr.i, k), ck.tr.v ? ckPiece(ck.tr.v, k).catch(() => null) : null]);
+    if (!ck.on || ck.tok !== tok || !ck.sched.has(k)) return;
+    const sec = ckSec(), now = ctx.currentTime, when = ck.t0 + k * sec, list = ck.sched.get(k);
+    for (const [pc, g] of [[pi, ck.sess.gi], [pv, ck.sess.gv]]) {
+      if (!pc) continue;
+      const src = ctx.createBufferSource(); src.buffer = pc.buf; src.connect(g);
+      if (when >= now + 0.01) src.start(when); else { const off = now + 0.02 - when; if (off >= pc.buf.duration) continue; src.start(now + 0.02, off); }
+      list.push(src);
+      if (pc === pi && k === ckLastK()) src.onended = () => { if (!ck.on || ck.tok !== tok || !nat.on) return; nat.on = false; ck.on = false; eng.t = eng.dur; eng.playing = false; onSongEnd(); };
+    }
+    if (pi.k === ckLastK() && ck.tr.i.total) { eng.dur = ck.tr.i.total / ck.tr.i.fr.sr; msPos(true); }
+  } catch (e) { console.warn('piece failed', k, e); ck.sched.delete(k); }
+}
+function ckTick(){
+  if (!ck.on || !ctx) return;
+  const sec = ckSec(), pos = ctx.currentTime - ck.t0, k = Math.max(0, Math.floor(pos / sec));
+  for (const j of [k, k + 1]) if (!ck.sched.has(j) && ck.t0 + j * sec < ctx.currentTime + 8) ckPut(j, ck.tok);
+  for (const [j, list] of ck.sched) if (ck.t0 + (j + 1) * sec < ctx.currentTime - 1) { ck.sched.delete(j); list.forEach(s => { try { s.disconnect(); } catch (e) {} }); }
+  for (const tr of [ck.tr.i, ck.tr.v]) if (tr) for (const j of [...tr.cache.keys()]) if (j < k - 1 || j > k + 2) tr.cache.delete(j);   // only a few pieces in memory
+}
+setInterval(ckTick, 300);
+window.__ck = ck; window.__ckPiece = (t, k) => ckPiece(t, k);
+function ckStart(at, whenAt){
+  const tok = ++ck.tok; ck.on = true;
+  if (!ck.sess) ck.sess = ckSess();
+  nat.ig = ck.sess.gi; nat.vg = ck.sess.gv; nat.gi = nat.gv = nat.go = -1; natGains(true);
+  ck.sess.out.gain.cancelScheduledValues(ctx.currentTime); if (!(xf.src && xf.g === ck.sess.out)) ck.sess.out.gain.setValueAtTime(1, ctx.currentTime);
+  const sec = ckSec(), k = Math.max(0, Math.floor(at / sec));
+  nat.on = true; nat.inst = { ck: true };
+  if (whenAt) { nat.t0 = ctx.currentTime; nat.p0 = at - (whenAt - ctx.currentTime); } else { nat.p0 = at; nat.t0 = ctx.currentTime + 1e4; }   // the clock starts with the sound
+  const go = () => {
+    if (ck.tok !== tok) return;
+    const T = Math.max(whenAt || 0, ctx.currentTime + 0.03), now = ctx.currentTime;
+    ck.t0 = T - at; nat.t0 = now; nat.p0 = at - (T - now);                          // one straight clock: no jump on the screen at a handover
+    ckPut(k, tok); if ((k + 1) * sec - at < 8) ckPut(k + 1, tok);
+  };
+  Promise.all([ckPiece(ck.tr.i, k), ck.tr.v ? ckPiece(ck.tr.v, k).catch(() => null) : null]).then(go, e => { console.warn('start piece failed', e); go(); });
+}
+function ckStop(at){
+  ck.on = false; ck.tok++;
+  const t = at || ctx.currentTime;
+  for (const [, list] of ck.sched) for (const s of list) { s.onended = null; try { s.stop(t); } catch (e) {} setTimeout(() => { try { s.disconnect(); } catch (e) {} }, Math.max(0, (t - ctx.currentTime) * 1000) + 300); }
+  ck.sched.clear();
+}
+// the low-detail copy (lyrics timing, scoring, waveform, visualizer), read piece by piece in the background
+async function ckLow(song, tok){
+  const gen = ck.lowGen = (ck.lowGen || 0) + 1;
+  try {
+    const parts = { i: [], v: [] }, K = ckLastK();
+    for (let k = 0; k <= K; k++) {
+      for (const r of ['i', 'v']) {
+        const tr = ck.tr[r]; if (!tr) continue;
+        const pc = await ckPiece(tr, k); const d = pc.buf.getChannelData(0), d2 = pc.buf.numberOfChannels > 1 ? pc.buf.getChannelData(1) : d, n = Math.floor(pc.n / 4), lo = new Float32Array(n);
+        for (let j = 0; j < n; j++) { const q = j * 4; lo[j] = (d[q] + d[q + 1] + d[q + 2] + d[q + 3] + d2[q] + d2[q + 1] + d2[q + 2] + d2[q + 3]) * 0.125; }
+        parts[r].push(lo);
+        if (Math.abs(k - Math.floor((ctx.currentTime - ck.t0) / ckSec())) > 2) tr.cache.delete(k);
+      }
+      if (loadTok !== tok || current !== song) return;
+      await new Promise(r => setTimeout(r, 15));                                     // never in the way of the music
+    }
+    const join = l => { const n = l.reduce((x, y) => x + y.length, 0), o = new Float32Array(n); let p = 0; for (const x of l) { o.set(x, p); p += x.length; } return o; };
+    const sr = (ck.tr.i.fr.sr || 44100) / 4, L = join(parts.i), V = ck.tr.v ? join(parts.v) : null;
+    if (loadTok !== tok || current !== song || gen !== ck.lowGen) return;
+    eng.a = { L, R: L, length: L.length, sampleRate: sr, duration: L.length / sr, channels: 1, buf: null, low: true };
+    eng.b = V ? { L: V, R: V, length: V.length, sampleRate: sr, duration: V.length / sr, channels: 1, buf: null, low: true } : null;
+    eng.sr = sr; measureLevel(); natGains(true); buildEnvelope(); wv.last = -1; setTimeout(buildWave, 0); updateLane();
+  } catch (e) { console.warn('low-detail copy failed', e); }
+}
+// the opened first seconds hand over to the pieces on the exact same sample
+async function ckTakeover(song, tok, blobs, head, vocP){
+  const ti = await ckTrack(blobs[0], 'i'); if (!ti) return false;
+  let tv = blobs[1] ? await ckTrack(blobs[1], 'v') : null;
+  if (tok !== loadTok || current !== song || eng.a !== head) return true;
+  ckStop(); ck.tr = { i: ti, v: tv }; ck.song = song;
+  ck.sess = ckSess();
+  ckCalib(ti); if (tv) ckCalib(tv);
+  const startNow = () => {
+    eng.partial = false;
+    if (nat.on && eng.playing) {
+      const T = ctx.currentTime + 0.25, at = nat.p0 + (T - nat.t0);
+      const g = [nat.ig.gain.value, nat.vg.gain.value];
+      natStop(T);                                                                    // the opened part stops exactly where the pieces begin
+      eng.ck = true;
+      ck.sess.gi.gain.value = g[0]; ck.sess.gv.gain.value = g[1];
+      ckStart(at, T);
+    } else { const at = eng.t; if (nat.on) natStop(); eng.t = at; eng.ck = true; }
+    if (eng.resumeFull) { eng.resumeFull = false; setLoading(null); eng.playing = true; updatePlay(); natSync(); }
+  };
+  startNow();
+  if (vocP && !tv) ckJoinVoc(song, tok, vocP, null);
+  ckLow(song, tok);
+  return true;
+}
 const natPos = () => nat.p0 + Math.max(0, ctx.currentTime - nat.t0);
 function natStop(at){
   if (!nat.on) return;
+  if (eng.ck) { ckStop(at); nat.on = false; nat.inst = nat.voc = nat.org = null; return; }
   for (const s of [nat.inst, nat.voc, nat.org]) if (s) {
     s.onended = null;
     if (at) { try { s.stop(at); } catch (e) {} setTimeout(() => { try { s.disconnect(); } catch (e) {} }, Math.max(0, (at - ctx.currentTime) * 1000) + 300); }
@@ -4990,7 +5172,50 @@ async function loadOrig(song){
   finally { if (loadOrig.busy === song.id) loadOrig.busy = null; }
 }
 // Karaoke: the singer's track joins a moment after the music starts, exactly in step
-async function openFull(song, tok, srcs, files, head, streamed){
+async function ckDirect(song, mode, orig, opt, tok, blobs, vocP, files, same){
+  const ti = await ckTrack(blobs[0], 'i'); if (!ti) return false;
+  const tv = blobs[1] ? await ckTrack(blobs[1], 'v') : null;
+  if (tok !== loadTok) return true;
+  const inf = await mp3Info(blobs[0]).catch(() => null);
+  ckStop(); ck.tr = { i: ti, v: tv }; ck.song = song; ck.sess = ckSess();
+  const dur = durMem[song.id] || (inf && inf.dur) || ti.fr.offs.length * ti.fr.spf / ti.fr.sr;
+  eng.ck = true; eng.partial = false; eng.pendSeek = null;
+  eng.a = { L: new Float32Array(0), R: new Float32Array(0), length: 0, sampleRate: ti.fr.sr / 4, duration: dur, buf: null, low: true, stub: true };
+  eng.b = null; eng.mode = mode; eng.orig = orig; eng.sr = ti.fr.sr / 4; eng.dur = dur; eng.t = 0; eng.g = eng.guide; anchors.length = 0; eng.lv = null; measureLevel();
+  venv = null; vons = null; menv = null;
+  st = new SoundTouch(); const lsn = play.mode === 'listen'; eng.tempo = lsn ? 1 : songPref('tempo', 1); eng.key = lsn ? 0 : songPref('key', 0); st.tempo = eng.tempo; st.pitchSemitones = eng.key;
+  eng.direct = true; eng.pos = 0;
+  filter = new SimpleFilter(source, st, () => {});
+  lyrOffset = songPref('offset', 0);
+  refPitch = new Float32Array(Math.ceil(dur / FRAME) + 2).fill(NaN);
+  showSongInfo(song); updatePads(); updateLane();
+  setLoading(null);
+  rememberSong(song, vocP ? [files[0]] : files, blobs.reduce((x, y) => x + y.size, 0));
+  if (!same || !lyr.lines.length) loadLyrics(song);
+  setTimeout(buildWave, 0);
+  if (opt.at) { eng.t = Math.max(0, Math.min(dur - 0.5, opt.at)); }
+  eng.playing = loadingNow && loadingNow.tok === tok ? loadingNow.want : opt.play !== false; loadingNow = null; updatePlay(); natSync(); render(); fadeInSong();
+  if (vocP) ckJoinVoc(song, tok, vocP, files[1]);
+  ckLow(song, tok);
+  return true;
+}
+// the singer's track arrives after the music: its pieces join the same timeline, sample for sample
+function ckJoinVoc(song, tok, vocP, vocId){
+  vocP.then(async vb => {
+    if (tok !== loadTok || current !== song) return; const t = await ckTrack(vb, 'v'); if (!t || tok !== loadTok || current !== song) return;
+    if (vocId) rememberSong(song, [vocId], vb.size);
+    await ckCalib(t); ck.tr.v = t; ckLow(song, tok);
+    if (!ck.on) return;
+    const ctok = ck.tok, sec = ckSec();
+    for (const [k, list] of ck.sched) {
+      const pv = await ckPiece(t, k).catch(() => null); if (!pv || !ck.on || ck.tok !== ctok || !ck.sched.has(k)) continue;
+      const now = ctx.currentTime, when = ck.t0 + k * sec, src = ctx.createBufferSource(); src.buffer = pv.buf; src.connect(ck.sess.gv);
+      if (when >= now + 0.01) src.start(when); else { const off = now + 0.03 - when; if (off >= pv.buf.duration) continue; src.start(now + 0.03, off); }
+      list.push(src);
+    }
+  }).catch(e => console.warn('vocals not available', e));
+}
+async function openFull(song, tok, srcs, files, head, streamed, vocP, vocId){
   let fa = null, fb = null, blobs;
   try { blobs = await Promise.all(srcs.map(x => Promise.resolve(x))); }
   catch (e) {
@@ -5000,6 +5225,10 @@ async function openFull(song, tok, srcs, files, head, streamed){
   }
   if (tok !== loadTok) return;
   if (streamed) rememberSong(song, files, blobs.reduce((x, y) => x + y.size, 0));
+  if (eng.tempo === 1 && eng.key === 0 && (eng.mode === 'ai' || mixNow() !== 'karaoke') && current === song && eng.a === head) {
+    if (await ckTakeover(song, tok, blobs, head, vocP).catch(e => { console.warn('pieces failed', e); return false; })) return;
+    if (vocP) attachVocals(song, tok, vocP, vocId);
+  }
   try {
     const pa = decode(blobs[0]), pb = blobs[1] ? decode(blobs[1], true) : Promise.resolve(null);
     fa = await pa; fb = await pb.catch(() => null);
@@ -5055,6 +5284,22 @@ function killTail(fast){
   xf.src = null;
 }
 function startTail(len, hold){
+  if (eng.ck && ck.sess && ctx && nat.on) {
+    killTail(true);
+    const g = ck.sess.out, when = ctx.currentTime + 0.05, pos = natPos();
+    len = Math.min(len, eng.dur - pos); if (len < 0.05) return 0;
+    const c = new Float32Array(64); for (let k = 0; k < 64; k++) c[k] = Math.cos(k / 63 * Math.PI / 2);
+    g.gain.cancelScheduledValues(ctx.currentTime);
+    if (hold) { g.gain.setValueAtTime(1, when); g.gain.setValueAtTime(1, when + Math.max(0, len - 0.3)); g.gain.linearRampToValueAtTime(0, when + len); }
+    else { try { g.gain.setValueCurveAtTime(c, when, len); } catch (e) { g.gain.setValueAtTime(1, when); g.gain.linearRampToValueAtTime(0, when + len); } }
+    const lists = [...ck.sched.values()], sess = ck.sess;
+    const src = { stop(t){ const tt = Math.max(t || 0, ctx.currentTime); for (const l of lists) for (const s of l) { s.onended = null; try { s.stop(tt); } catch (e) {} } clearTimeout(this.tm); this.tm = setTimeout(() => { if (xf.src === src) xf.src = null; try { sess.out.disconnect(); } catch (e) {} }, (tt - ctx.currentTime) * 1000 + 400); } };
+    ck.on = false; ck.tok++; ck.sched = new Map();                                    // these pieces now belong to the fading copy
+    src.stop(when + len + 0.05);
+    xf.src = src; xf.g = g; xf.end = when + len; xf.hold = !!hold;
+    nat.on = false; nat.inst = nat.voc = nat.org = null; eng.playing = false; eng.ck = false; ck.sess = null;
+    return len;
+  }
   if (!ctx || !nat.on || !eng.a || !eng.a.L) return 0;
   killTail(true);
   const when = ctx.currentTime + 0.05, pos = nat.p0 + (when - nat.t0), sr = eng.a.sampleRate || eng.sr;
@@ -5080,6 +5325,7 @@ function startTail(len, hold){
 function fadeInSong(){
   if (!ctx || !songIn) return;
   const now = ctx.currentTime, g = songIn.gain, left = xf.src ? xf.end - now : 0;
+  if (xf.src && xf.g && xf.g !== songIn && ck.sess && xf.g === ck.sess.out) return;
   g.cancelScheduledValues(now);
   if (left > 0.6) {
     // the blend starts now: the last song fades out exactly while this one fades in (equal power, same length)
@@ -5118,6 +5364,8 @@ setInterval(() => {
 }, 200);
 function natStart(at, whenAt){
   natStop();
+  if (eng.ck) { at = Math.max(0, Math.min(eng.dur - 0.05, at)); ckStart(at, whenAt); return; }
+  if (nat.ig0 && nat.ig !== nat.ig0) { nat.ig = nat.ig0; nat.vg = nat.vg0; nat.gi = nat.gv = nat.go = -1; }
   const A = eng.a; if (!A || !A.buf) return;
   at = Math.max(0, Math.min(eng.dur - 0.05, at));
   const when = whenAt || ctx.currentTime + 0.03, s = ctx.createBufferSource();
@@ -5135,6 +5383,10 @@ function natStart(at, whenAt){
 // keeps the native player and the key/tempo engine in step with what should be playing
 function natSync(){
   if (!ctx) return;
+  if (eng.ck && filter && eng.playing && current && !wantNative()) {
+    const at = natPos(); natStop(); eng.playing = false; eng.ck = false;
+    loadSong(current, { at, full: true, quiet: true }); return;
+  }
   const want = wantNative();
   // engine -> native: the native player starts exactly where the engine's queued sound ends (same moment, same spot)
   if (want && !nat.on) { if (eng.playing && filter && eng.lastPT && anchors.length) natStart(eng.t, nextEdge()); else natStart(eng.t); }
@@ -5168,6 +5420,8 @@ async function loadSong(song, opt){
   if (play.back) play.back = false;
   else if (current && current !== song && play.history[play.history.length - 1] !== current) { play.history.push(current); if (play.history.length > 50) play.history.shift(); }
   stopRecording(true); closeScore(); endBrowse(true);
+  if (eng.ck && !(xf.src && xf.g === (ck.sess && ck.sess.out))) ckStop();
+  eng.ck = false; ck.sess = null;
   eng.playing = false; eng.a = eng.b = null; filter = null; dropOrig(); venv = null; vons = null; anchors.length = 0;
   if ('mediaSession' in navigator) try { navigator.mediaSession.playbackState = 'paused'; } catch (e) {}
   const same = current === song;
@@ -5201,6 +5455,12 @@ async function loadSong(song, opt){
     }
     if (tok !== loadTok) return;
     busy('Getting ready', 0.97);
+    // (added) the whole file is here (saved on the phone, or just downloaded): it plays in pieces straight away, from any spot
+    if (!fullPs && !opt.full && (play.mode === 'listen' || (songPref('tempo', 1) === 1 && songPref('key', 0) === 0)) && (mode === 'ai' || mixNow() !== 'karaoke')) {
+      const ok = await ckDirect(song, mode, orig, opt, tok, blobs, vocLater, files, same).catch(e => { console.warn('pieces failed', e); return false; });
+      if (ok) return;
+      if (tok !== loadTok) return;
+    }
     // (added) quick start: only the first 15 seconds are opened now; the whole song follows in the background
     let quick = null;
     if (!opt.full && !(opt.at > 15)) {
@@ -5258,9 +5518,10 @@ async function loadSong(song, opt){
     if (opt.at) seekTo(opt.at);
     eng.playing = loadingNow && loadingNow.tok === tok ? loadingNow.want : opt.play !== false; loadingNow = null; updatePlay(); natSync(); render(); fadeInSong();
     setTimeout(() => { if (tok === loadTok && eng.a === a) buildEnvelope(); }, 0);
-    if (quick) openFull(song, tok, fullPs || blobs, vocLater ? [files[0]] : files, a, !!fullPs);
+    const pieces = !!(quick && (play.mode === 'listen' || (songPref('tempo', 1) === 1 && songPref('key', 0) === 0)) && (mode === 'ai' || mixNow() !== 'karaoke'));
+    if (quick) openFull(song, tok, fullPs || blobs, vocLater ? [files[0]] : files, a, !!fullPs, pieces ? vocLater : null, files[1]);
     if (play.mode === 'listen') loadOrig(song);
-    if (vocLater) attachVocals(song, tok, vocLater, files[1]);
+    if (vocLater && !pieces) attachVocals(song, tok, vocLater, files[1]);
     if (eng.mode === 'basic' && !orig && a.channels < 2) toast('This song is mono, so the basic vocal remover won\'t work well');
   } catch (e) {
     if (tok !== loadTok) return;
@@ -5513,12 +5774,12 @@ function refAt(t){
   if (k < 0 || k >= refPitch.length) return 0;
   if (!isNaN(refPitch[k])) return refPitch[k];
   const B = eng.b; if (!B) return (refPitch[k] = 0);
-  const V = B.L, start = Math.floor(k * FRAME * eng.sr);
+  const V = B.L, start = Math.floor(k * FRAME * eng.sr), ds = eng.sr > 30000 ? DS : 1;
   for (let i = 0; i < small.length; i++) {
-    let s = 0; for (let j = 0; j < DS; j++) { const p = start + i * DS + j; s += p < V.length ? V[p] : 0; }
-    small[i] = s * S / DS;
+    let s = 0; for (let j = 0; j < ds; j++) { const p = start + i * ds + j; s += p < V.length ? V[p] : 0; }
+    small[i] = s * S / ds;
   }
-  return (refPitch[k] = findPitch(small, eng.sr / DS, 0.02));
+  return (refPitch[k] = findPitch(small, eng.sr / ds, 0.02));
 }
 const micBuf = new Float32Array(2048);
 function micPitch(){
