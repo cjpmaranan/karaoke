@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| App, live version | **v27.01.01-1102** (Audit 7) |
+| App, live version | **v27.01.01-1308** (Audit 8) |
 | Server, live version | v26.12.27-1340 |
 | Colab notebook, live version | MyK Studio, Dec 28, 2026, 1:17 PM |
 | Last updated | Jan 1, 2027 (Manila time) |
-| Next round | Audit 8: final full check |
+| Next round | None planned. All 8 audits are done. |
 
 This repo is public. Never write these here: passwords, usernames, keys, tokens, the server address, Google Drive IDs or links, private messages, recordings, or the words of songs.
 
@@ -82,7 +82,7 @@ The readable source is `app.js`, `base.css`, `look.css`, `extra.css`, `markup.ht
 
 ## 3. Features that work now
 
-**Never remove or replace any of these unless Christian asks.** Confirmed on the v27.01.01-0804 build or in its history.
+**Never remove or replace any of these unless Christian asks.** Audit 8 checked 93 points from this list on the live build, in Chrome's and Safari's engines. The rest is covered by the 45 tests or by the earlier audits.
 
 ### Home, Search, Library, Recordings
 - Home: a big song stage you can swipe, with Sing and Listen. Also Sing next, Sets for tonight, Never sung yet, Recently played, Goes well after, and Playlists.
@@ -269,6 +269,16 @@ The readable source is `app.js`, `base.css`, `look.css`, `extra.css`, `markup.ht
 
 Measured, no fix needed: 80 songs in a row with panels and pages, 40 automatic song changes, 12 recordings, and 27 minutes without a stop. Memory stayed flat, with no skip or drift.
 
+### Final full check (Audit 8)
+| Bug | Fix | Guard |
+|---|---|---|
+| Any storage problem was called "phone full", and up to 3 older saved songs could be removed | The storage reconnects and tries once more first. Songs are removed only when the phone really reports it is full. | Check the real reason before removing anything. iPhones can drop the storage after the app was in the background. |
+| Sideways phones: only 1 or 2 lyric lines, a cover the size of a dot, cut title | Lyrics or cover on the left, controls on the right | Check sideways at 667x320, 844x390 and 926x428. |
+| Sideways large phones: the Sound panel opened in a thin strip | It uses the whole right side | Same sizes. |
+| Sideways phones: the room number and buttons of the song remote were off the screen | The code is on the left, the rest beside it | The bottom of every panel must be reachable on a small sideways phone. |
+
+Also checked: all 170 songs have the same words and word times as after Audit 2, in order and with no overlaps on four screen shapes. Every button was pressed on sideways phones. The update from the version before keeps the sign-in, favorites and saved songs.
+
 ---
 
 ## 6. Round history
@@ -282,6 +292,7 @@ Measured, no fix needed: 80 songs in a row with panels and pages, 40 automatic s
 | Audit 5: look on every screen | v27.01.01-0150 | Done |
 | Audit 6: internet and saving | v27.01.01-0804 | Done, 45 of 45 tests passed |
 | Audit 7: speed and long use | v27.01.01-1102 | Done, 45 of 45 tests passed |
+| Audit 8: final full check | v27.01.01-1308 | Done, 45 of 45 tests passed |
 
 Older changes are in this repo's commit history.
 
@@ -290,7 +301,7 @@ Older changes are in this repo's commit history.
 ## 7. Pending and planned
 
 ### Next
-1. **Audit 8: final full check.**
+- Nothing is planned. Christian decides what comes next.
 
 ### Waiting for Christian
 - iPhone checks from Audits 1, 3 and 7. The tests ran on a computer, so the real phone still needs to confirm them.
@@ -306,6 +317,8 @@ Older changes are in this repo's commit history.
 - Audit 6 used a pretend Drive on a computer, not a real iPhone on weak signal.
 - If the internet is on but nothing answers, the message takes about 30 seconds.
 - A frozen upload can take about 45 seconds to recover.
+- A new version shows the next time MyK is opened, not in front of you. This is on purpose.
+- Audit 8 used Safari's engine on Linux. It is close to an iPhone but not the same: saving songs offline, the Lock Screen and the real microphone can only be proven on the phone.
 - Audit 7 was measured on a computer, not a real iPhone. Battery and heat can only be felt on the phone.
 - With about 1,500 songs the app still works, but very long lists scroll less smoothly the further down you go. Look at this before the library grows to thousands.
 
