@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| App, live version | **v27.01.01-0804** (Audit 6) |
+| App, live version | **v27.01.01-1102** (Audit 7) |
 | Server, live version | v26.12.27-1340 |
 | Colab notebook, live version | MyK Studio, Dec 28, 2026, 1:17 PM |
 | Last updated | Jan 1, 2027 (Manila time) |
-| Next round | Audit 7: speed and long use |
+| Next round | Audit 8: final full check |
 
 This repo is public. Never write these here: passwords, usernames, keys, tokens, the server address, Google Drive IDs or links, private messages, recordings, or the words of songs.
 
@@ -261,6 +261,14 @@ The readable source is `app.js`, `base.css`, `look.css`, `extra.css`, `markup.ht
 | Vocals of removed songs filled the phone | Counted with their song, and leftovers are cleaned | Every stored file must belong to a saved song. |
 | "Saving…" never ended, or could make two copies | Progress, retries, and a check in Drive before sending again | Always check for the file before a retry. |
 
+### Speed and long use (Audit 7)
+| Bug | Fix | Guard |
+|---|---|---|
+| The app kept working at full speed while paused or left open, which uses battery | After 3 seconds with nothing playing and no touch, it checks only 10 times a second. The page light stops after 40 seconds and wakes on touch. | Anything that moves must stop when nothing plays. Jumps and Play must still show at once after a rest. |
+| A short hitch in the first seconds of a new song | The song's shape is worked out in small steps instead of one long one | No single step over 200 ms on a phone slowed 4 times. |
+
+Measured, no fix needed: 80 songs in a row with panels and pages, 40 automatic song changes, 12 recordings, and 27 minutes without a stop. Memory stayed flat, with no skip or drift.
+
 ---
 
 ## 6. Round history
@@ -273,6 +281,7 @@ The readable source is `app.js`, `base.css`, `look.css`, `extra.css`, `markup.ht
 | Audit 4: every button and panel | v27.01.01-0055 | Done |
 | Audit 5: look on every screen | v27.01.01-0150 | Done |
 | Audit 6: internet and saving | v27.01.01-0804 | Done, 45 of 45 tests passed |
+| Audit 7: speed and long use | v27.01.01-1102 | Done, 45 of 45 tests passed |
 
 Older changes are in this repo's commit history.
 
@@ -281,11 +290,10 @@ Older changes are in this repo's commit history.
 ## 7. Pending and planned
 
 ### Next
-1. **Audit 7: speed and long use.** Ends with a 2-minute check on his iPhone.
-2. **Audit 8: final full check.**
+1. **Audit 8: final full check.**
 
 ### Waiting for Christian
-- iPhone checks from Audits 1 and 3. The tests ran on a computer, so the real phone still needs to confirm them.
+- iPhone checks from Audits 1, 3 and 7. The tests ran on a computer, so the real phone still needs to confirm them.
 - Two words that may be wrong, left as they are: "isinabi" in *Huwag Na Huwag Mong Sasabihin*, and "Selener" in *Beauty And A Beat*.
 - Music for the TikTok teaser video.
 
@@ -298,9 +306,11 @@ Older changes are in this repo's commit history.
 - Audit 6 used a pretend Drive on a computer, not a real iPhone on weak signal.
 - If the internet is on but nothing answers, the message takes about 30 seconds.
 - A frozen upload can take about 45 seconds to recover.
+- Audit 7 was measured on a computer, not a real iPhone. Battery and heat can only be felt on the phone.
+- With about 1,500 songs the app still works, but very long lists scroll less smoothly the further down you go. Look at this before the library grows to thousands.
 
 ### Backup
-- Last backup: v27.01.01-0804, made Jan 1, 2027. Restored into an empty space, it built exactly the live app and passed all 45 tests.
+- The newest zip's name has its version. The Jan 1, 2027 backup was fully checked: restored into an empty space, it built exactly the live app and passed all 45 tests.
 - The test sounds are kept in 7 parts because Drive's connector takes about 7 MB per file. They only need a new upload if the test songs change.
 
 ---
