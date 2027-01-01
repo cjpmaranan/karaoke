@@ -45,12 +45,13 @@ App: https://cjpmaranan.github.io/karaoke/
 
 ### The source
 
-The readable source is `app.js`, `base.css`, `look.css`, `extra.css`, `markup.html`, `take-worker.js` and `build.py`. They live in the workspace of the chat that builds MyK, **not in this repo**. See "Risks" in section 7.
+The readable source is `app.js`, `base.css`, `look.css`, `extra.css`, `markup.html`, `take-worker.js` and `build.py`. They live in the workspace of the chat that builds MyK, **not in this repo**. A private backup of the source, the 45 tests and the audit tools is in Drive, in `My Karaoke/MyK Source Backup`, with restore steps in `RESTORE.md` inside the zip.
 
 ### Folders in Drive (names must not change)
 
 - `My Karaoke/Songs/<Playlist>/`: the MP3s. Each subfolder is a playlist.
 - Folders for karaoke tracks, vocals, lyrics, details and recordings, all inside "My Karaoke".
+- `My Karaoke/MyK Source Backup`: the private backup of the source and tests. Do not delete.
 - `My Karaoke/MyK Backgrounds`: videos kept for a possible future use. Do not delete.
 
 ### How a song gets ready
@@ -71,6 +72,7 @@ The readable source is `app.js`, `base.css`, `look.css`, `extra.css`, `markup.ht
 5. Update this file.
 6. Push to `main`. Open apps update by themselves, never in the middle of a song.
 7. Check that the published file has the new version number.
+8. Save a new backup zip of the source in `MyK Source Backup`. Upload the new one first, then trash the old one.
 
 **Server:** the newest `Server.gs` in the "My Karaoke" folder is loaded by itself. Keep `Code.gs`, `Config.gs`, `appsscript.json` and `Server.gs`. There must always be one `Server.gs`, and other apps have a file with the same name in other folders: never touch those.
 
@@ -297,8 +299,9 @@ Older changes are in this repo's commit history.
 - If the internet is on but nothing answers, the message takes about 30 seconds.
 - A frozen upload can take about 45 seconds to recover.
 
-### Risks
-- The readable source and the 45 tests are not in this repo. If the chat's workspace is lost, work would have to start from the small built file. Keeping a copy somewhere safe is not decided yet.
+### Backup
+- Last backup: v27.01.01-0804, made Jan 1, 2027. Restored into an empty space, it built exactly the live app and passed all 45 tests.
+- The test sounds are kept in 7 parts because Drive's connector takes about 7 MB per file. They only need a new upload if the test songs change.
 
 ---
 
